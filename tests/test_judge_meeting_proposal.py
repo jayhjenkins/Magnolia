@@ -31,6 +31,18 @@ def test_detect_kind_meeting_empty_returns_none():
     assert judge.detect_kind(fm) is None
 
 
+def test_detect_kind_send_message_with_meeting_fields_no_body_is_meeting():
+    fm = {"task_type": "send-message", "message_body": "",
+          "meeting_attendees": ["a@x.com"], "meeting_title": "Sync"}
+    assert judge.detect_kind(fm) == "meeting"
+
+
+def test_detect_kind_send_message_with_body_stays_message():
+    fm = {"task_type": "send-message", "message_body": "Hi Mike",
+          "meeting_attendees": ["a@x.com"]}
+    assert judge.detect_kind(fm) == "message"
+
+
 # ── gather_evidence includes proposed slots ──────────────────────────────────
 
 BODY_WITH_SLOTS = """\

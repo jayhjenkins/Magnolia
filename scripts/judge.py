@@ -312,6 +312,12 @@ def detect_kind(fm):
             return "meeting"
         return None  # agent hasn't produced any proposal yet
     if task_type == "send-message":
+        # A send-message card the scheduler worked (meeting fields, no drafted
+        # body) is a meeting proposal; grading the task body as the "message"
+        # scores the card itself.
+        has_body = bool((fm.get("message_body") or "").strip())
+        if not has_body and (fm.get("meeting_attendees") or fm.get("meeting_selected_slot")):
+            return "meeting"
         return "message"
     # Default: a document deliverable iff agent_output points to a readable file.
     artifact, _ = read_artifact(fm.get("agent_output"))
