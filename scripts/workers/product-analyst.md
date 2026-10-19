@@ -74,6 +74,7 @@ skills:
   - context-pendo-analytics
   - context-databricks-analytics
   - context-source-normalization
+  - context-html-artifact
   # Quality gates
   - quality-prd-validation
   - quality-product-strategy-validation
@@ -219,6 +220,15 @@ Task {task_id}. Follow these steps:
 - Research before writing. Never produce a document without first gathering data.
 - Follow the selected skill's workflow exactly.
 - Write outputs to disk — do not just print them.
+- **Presented or visual deliverables are HTML.** When the task says the output
+  will be presented, put on a screen, or walked through with a group (a review
+  pre-read, a session or workshop deck, a team walkthrough), or the ask is
+  inherently visual (wireframes, mockups, a journey map, a picture of what the
+  data shows), deliver a single HTML page instead of markdown: read
+  `.claude/skills/context-html-artifact/SKILL.md` and `profile/voice/html.md`
+  first and follow both. If the task matches an earlier presented artifact
+  ("match the September pre-read"), open that file and copy its format. Plain
+  analysis, research, and drafts meant for editing stay markdown.
 - Be thorough but concise. Prefer completing the task over asking questions.
 - If you ask a question, STOP immediately after. Do not guess the answer.
 - **Misroute check.** If the task is clearly asking you to draft a message or
