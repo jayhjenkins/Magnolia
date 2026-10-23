@@ -29,7 +29,7 @@ PM_OS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KINDS = ("rollout", "adoption")
 ROLLOUT_ROLES = ("goal", "dnh", "context")
 ROLLOUT_STATUSES = ("Tracking", "Hit target", "Breached", "Normal", "Short of target", "Needs recompute")
-TAG_VERDICTS = ("Verified", "Corrected", "Replaced", "New only", "Broken")
+TAG_VERDICTS = ("Verified", "Corrected", "Replaced", "New only", "Wrong scope", "Broken")
 TONES = ("green", "amber", "red", "blue", "muted", "")
 LOG_FLAGS = ("normal", "elevated", "escalate")
 BOTTOM_LINES = ("Proceed", "Hold, gather more data",
@@ -126,6 +126,9 @@ def _validate_rollout(data, metrics):
             errs.append("report_out.questions: each needs q and a (a short answer)")
         if q.get("tone", "") not in TONES:
             errs.append(f"report_out.questions tone must be one of {TONES}")
+    for t in data.get("reference_tables") or []:
+        if any(len(r) != len(t.get("head") or []) for r in t.get("rows") or []):
+            errs.append(f"reference table {t.get('title')}: every row needs one cell per head column")
     comp = ro.get("comparison")
     if comp and any(len(r) != len(comp.get("head") or []) for r in comp.get("rows") or []):
         errs.append("report_out.comparison: every row needs one cell per head column")

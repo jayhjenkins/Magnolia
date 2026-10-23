@@ -35,7 +35,7 @@ STATUS_COLOR = {
     "Breached": "red", "Revert / investigate": "red", "Needs recompute": "amber",
     "normal": "green", "elevated": "amber", "escalate": "red",
     # tag-audit results
-    "Verified": "green", "Corrected": "amber", "Replaced": "blue", "New only": "muted", "Broken": "red",
+    "Verified": "green", "Corrected": "amber", "Replaced": "blue", "New only": "muted", "Wrong scope": "amber", "Broken": "red",
 }
 # Verdicts are long; the stat tile gets the short form.
 VERDICT_TILE = {"Short of target - investigate": "Short of target", "Revert / investigate": "Revert",
@@ -246,9 +246,21 @@ def notes_html(notes):
         callout(n.get("title", "Note"), n.get("text", ""), n.get("tone", "")) for n in notes) + "</div>"
 
 
-def report_html(ro, verdict, target_n, n):
+def ref_tables(tables):
+    return "".join(f'<div class="sub">{e(t.get("title", ""))}</div>'
+                   + table(t["head"], [[e(c) for c in r] for r in t["rows"]],
+                           numeric=tuple(t.get("numeric") or ()))
+                   for t in tables)
+
+
+def report_html(ro, verdict, target_n, n, unit="observations"):
+    outcomes = ro.get("outcomes") or []
+    outcomes_html = ('<div class="sub">Possible outcomes</div>' + '<div class="notes">' + "".join(
+        f'<div class="qa"><div class="q"><span class="status {STATUS_COLOR.get(o.get("name"), "ink")}">'
+        f'{e(o.get("name"))}</span></div><div class="a">{e(o.get("when", ""))}</div></div>'
+        for o in outcomes) + "</div>") if outcomes else ""
     if ro.get("state") != "final":
-        return callout("Pending", f"{target_n:,} observations needed, {n:,} collected.")
+        return callout("Pending", ro.get("summary") or f"{target_n:,} {unit} needed, {n:,} collected.") + outcomes_html
     out = [callout(f"Bottom line: {verdict}", ro.get("summary", ""), STATUS_COLOR.get(verdict, ""))]
     qs = ro.get("questions") or []
     if qs:
@@ -275,6 +287,7 @@ def render_rollout(data, root=None):
     rule = data.get("stopping_rule") or {}
     ro = data.get("report_out") or {}
     target_n = rule.get("target_n") or 0
+    unit = rule.get("unit") or "observations"
     n = goal.get("n") or 0
     breaches = sum(1 for m in metrics if m.get("status") == "Breached")
     final = ro.get("state") == "final"
@@ -283,7 +296,7 @@ def render_rollout(data, root=None):
     stats = [
         (headline(goal), goal["name"], STATUS_COLOR.get(goal.get("status"), "blue")
          if goal.get("status") in ("Hit target", "Short of target", "Breached") else "blue"),
-        (f"{n:,} / {target_n:,}", "Observations to N", "blue"),
+        (f"{n:,} / {target_n:,}", f"{unit.capitalize()} to N", "blue"),
         (str(breaches), "Do-no-harm breaches", "red" if breaches else "green"),
         (VERDICT_TILE.get(verdict, verdict), "Verdict", STATUS_COLOR.get(verdict, "blue")),
     ]
@@ -292,12 +305,16 @@ def render_rollout(data, root=None):
                        [[name_cell(goal), e(goal.get("baseline")), e(goal.get("target")),
                          e(goal.get("current") or "-"), e(f"{n:,} / {target_n:,}"),
                          status(goal.get("status") or "Tracking")]], numeric=(3, 4))
-    guard_table = table(["Metric", "Historical baseline", "Threshold", "Current", "Status"],
-                        [[name_cell(m), e(m.get("baseline")), e(m.get("target")), e(m.get("current") or "-"),
-                          status(m.get("status") or "Normal")] for m in guards], numeric=(3,)) if guards else ""
+    def guard_table(ms, head):
+        return ('<div class="sub">' + e(head) + "</div>" + table(
+            ["Metric", "Historical baseline", "Threshold", "Current", "Status"],
+            [[name_cell(m), e(m.get("baseline")), e(m.get("target")), e(m.get("current") or "-"),
+              status(m.get("status") or "Normal")] for m in ms], numeric=(3,))) if ms else ""
     metrics_html = ('<div class="sub">Goal</div>' + goal_table
-                    + ('<div class="sub">Do-no-harm</div>' + guard_table if guard_table else "")
-                    + (notes_html(data["notes"]) if data.get("notes") else ""))
+                    + guard_table([m for m in guards if m["role"] == "dnh"], "Do-no-harm")
+                    + guard_table([m for m in guards if m["role"] == "context"], "Context")
+                    + (notes_html(data["notes"]) if data.get("notes") else "")
+                    + ref_tables(data.get("reference_tables") or []))
 
     rule_text = rule.get("text") or (
         f"Target N = {target_n:,} goal-metric observations. Every reading before that point is "
@@ -305,7 +322,7 @@ def render_rollout(data, root=None):
     reached = target_n and n >= target_n
     rule_html = callout("N reached" if reached else "One evaluation, at N", rule_text, "green" if reached else "")
     if not reached:
-        rule_html += bar(goal["name"], (n / target_n) if target_n else 0, f"{n:,} of {target_n:,}")
+        rule_html += bar(goal["name"], (n / target_n) if target_n else 0, f"{n:,} of {target_n:,} {unit}")
 
     audit = data.get("tag_audit") or []
     audit_html = table(["Element", "Pendo ID", "Result", "Notes"],
@@ -314,10 +331,12 @@ def render_rollout(data, root=None):
 
     log = data.get("log") or []
     keys = [m["key"] for m in metrics]
+    with_notes = any(r.get("note") for r in log)
     log_rows = [[e(i + 1), e(r.get("time"))] + [e(r.get("values", {}).get(k, "-")) for k in keys]
-                + [status(r.get("flag", ""))] for i, r in enumerate(log)]
-    log_html = table(["#", "Time"] + [m["name"] for m in metrics] + ["Flag"], log_rows,
-                     numeric=tuple(range(2, 2 + len(keys)))) if log else ""
+                + [status(r.get("flag", ""))] + ([e(r.get("note", ""))] if with_notes else [])
+                for i, r in enumerate(log)]
+    log_html = table(["#", "Time"] + [m["name"] for m in metrics] + ["Flag"] + (["Note"] if with_notes else []),
+                     log_rows, numeric=tuple(range(2, 2 + len(keys)))) if log else ""
 
     launch = data.get("launch") or {}
     launch_html = ""
@@ -333,7 +352,7 @@ def render_rollout(data, root=None):
 
     parts = [
         hero(stats),
-        section("Report out", report_html(ro, verdict, target_n, n)),
+        section("Report out", report_html(ro, verdict, target_n, n, unit)),
         section("Metrics", metrics_html),
         section("Stopping rule", rule_html),
         section("Launch", launch_html) if launch_html else "",

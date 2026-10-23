@@ -113,11 +113,15 @@ Write `datasets/product/packages/<year>/<feature-slug>/rollout-monitor_<feature-
 }
 ```
 
-Allowed values: `role` is `goal` (exactly one), `dnh`, or `context`. Each metric `status` is `Tracking`, `Hit target`, `Breached`, `Normal`, `Short of target`, or `Needs recompute` (the reading can't be trusted yet, e.g. built on a tag later found broken). A tag-audit `verdict` is `Verified`, `Corrected`, `Replaced`, `New only` (no pre-launch history), or `Broken`. A `tone` is `green`, `amber`, `red`, `blue`, or `muted`.
+Allowed values: `role` is `goal` (exactly one), `dnh`, or `context`. Each metric `status` is `Tracking`, `Hit target`, `Breached`, `Normal`, `Short of target`, or `Needs recompute` (the reading can't be trusted yet, e.g. built on a tag later found broken). A tag-audit `verdict` is `Verified`, `Corrected`, `Replaced`, `New only` (no pre-launch history), `Wrong scope` (valid, but matches more than the element this launch needs), or `Broken`. A `tone` is `green`, `amber`, `red`, `blue`, or `muted`.
 
 Where things go, so the page stays readable:
 - **Table cells hold values, not explanations.** A baseline cell says `64.9% mean (53.1-77.3%), different method - see note`; the explanation goes in `notes`, which render as callouts under the metrics tables. Retractions and "don't trust this reading" caveats are notes too.
 - **`headline`** is the goal metric's big-number tile: 12 characters at most (`53.8%`, not `53.8% (CI 52.1-55.4%)`). Without it the tile uses `current` up to its first parenthetical.
+- **`stopping_rule.unit`** names what N counts when it isn't observations (e.g. `complete days`).
+- **`reference_tables`** (`[{"title", "head", "rows", "numeric": [column indexes]}]`) hold supporting tables such as a prior-week same-day reference; they render under the metrics.
+- **Log rows** may carry a short `note` (e.g. a concentration flag); a Note column appears when any row has one.
+- **`report_out.outcomes`** (`[{"name": "<a Phase 8 outcome>", "when": "<the condition>"}]`) lists the pre-committed outcomes while the verdict is pending, so the reader knows what each result would mean before it lands.
 - **`history`** records each correction to the monitor (date + what changed and why); **`appendix`** holds lessons worth keeping. Both render at the bottom of the page, out of the reader's way. A log `flag` is `normal`, `elevated`, or `escalate`. A final `report_out.bottom_line` is one of the four Phase 8 outcomes, spelled as there.
 
 Then `python3 scripts/launch_monitor_lib.py validate --data <file>` (must print `OK`) and `python3 scripts/launch_monitor_lib.py render --data <file>`, which writes `rollout-monitor_<feature-slug>.html` beside it. Share the page path.
