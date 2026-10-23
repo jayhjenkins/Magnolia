@@ -1,0 +1,21 @@
+{
+  "kind": "adoption",
+  "feature": "Sample Forms",
+  "slug": "sample-forms",
+  "area": "Resident Experience",
+  "launched": "2026-10-01",
+  "cadence": "weekly",
+  "metrics": [
+    {"key": "adopters", "name": "Weekly forms builders", "definition": "distinct admins who publish a form", "type": "primary",
+     "format": "int", "higher_better": true, "source_ref": "PRD_sample-forms.md - Metrics and Learning Agenda",
+     "baseline": {"method": "pre-launch", "value": 100, "window": "Sep 1-28 weekly mean"},
+     "target": {"value": 200, "display": ">= 200", "date": "2026-12-30"},
+     "query": {"source": "pendo", "spec": "featureEvents feature=abc123 period=week count=visitors"}},
+    {"key": "completion", "name": "Form completion rate", "type": "outcome", "format": "pct", "higher_better": true,
+     "source_ref": "metrics_sample-forms.md - Primary Metrics",
+     "baseline": {"method": "first-period", "value": null},
+     "target": {"value": 0.7, "display": ">= 70%"},
+     "query": {"source": "pendo", "spec": "funnel form_started -> form_submitted, week"}}
+  ],
+  "readings": {}
+}

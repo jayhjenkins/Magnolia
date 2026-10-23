@@ -53,6 +53,7 @@ function renderCronList() {
     const foot = [];
     foot.push(isOff ? `<span>Paused</span>` : (nextRun ? `<span>Next ${nextRun}</span>` : `<span>Schedule set</span>`));
     foot.push(`<span>${lastRun ? `Last ran ${lastRun}` : `Hasn’t run yet`}</span>`);
+    if (job.task_template?.task_type) foot.push(`<span>Worker ${esc(job.task_template.task_type)}</span>`);
     if (job.expires) {
       const days = (new Date(job.expires) - new Date()) / 86400000;
       const ends = new Date(job.expires).toLocaleDateString('en-US', {month:'short',day:'numeric'});
@@ -305,7 +306,9 @@ async function saveEditedCronJob(jobId) {
         name: form.name,
         cron_expr: form.cron_expr,
         cron_human: form.cron_human,
-        task_template: form.task_template,
+        // tags hold the job's own CRON id and any routing tags - the server
+        // merges the template, so leaving tags out keeps them (and task_type/output_format)
+        task_template: (({tags, ...tpl}) => tpl)(form.task_template),
         expires: form.expires,
         auto_dispatch: form.auto_dispatch,
         raw_input: form.raw_input,

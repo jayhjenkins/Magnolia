@@ -16,6 +16,7 @@ from croniter import croniter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import platform_lib  # cross-platform file locking (replaces Unix-only fcntl)
+import html_artifact_lib
 
 # ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -189,6 +190,8 @@ def create_job(name, cron_expr, cron_human, task_template,
         raise ValueError(f"Invalid priority: {tpl['priority']}")
     if tpl.get("domain") and tpl["domain"] not in VALID_DOMAINS:
         raise ValueError(f"Invalid domain: {tpl['domain']}")
+    if tpl.get("output_format") and tpl["output_format"] not in html_artifact_lib.FORMATS:
+        raise ValueError(f"Invalid output_format: {tpl['output_format']}")
 
     job_id = _next_cron_id()
     now = _now_iso()
@@ -224,6 +227,10 @@ def create_job(name, cron_expr, cron_human, task_template,
         "raw_input": raw_input,
         "task_history": [],
     }
+    # Optional routing: task_type picks the worker, output_format asks for html
+    for key in ("task_type", "output_format"):
+        if tpl.get(key):
+            job["task_template"][key] = tpl[key]
 
     jobs = _load_jobs()
     jobs.append(job)
@@ -310,6 +317,8 @@ def execute_job(job):
         tags=tpl.get("tags", ["cron"]),
         creator="cron",
         description=description,
+        task_type=tpl.get("task_type") or None,
+        output_format=tpl.get("output_format") or None,
     )
 
     # Update job state
