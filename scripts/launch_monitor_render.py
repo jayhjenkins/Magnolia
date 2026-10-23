@@ -32,9 +32,14 @@ STATUS_COLOR = {
     "Behind": "amber", "Below target": "amber", "Tracking": "blue", "Baseline": "blue", "Not yet measurable": "muted",
     "Hold, gather more data": "amber", "Short of target": "amber",
     "Short of target - investigate": "amber",
-    "Breached": "red", "Revert / investigate": "red",
+    "Breached": "red", "Revert / investigate": "red", "Needs recompute": "amber",
     "normal": "green", "elevated": "amber", "escalate": "red",
+    # tag-audit results
+    "Verified": "green", "Corrected": "amber", "Replaced": "blue", "New only": "muted", "Broken": "red",
 }
+# Verdicts are long; the stat tile gets the short form.
+VERDICT_TILE = {"Short of target - investigate": "Short of target", "Revert / investigate": "Revert",
+                "Hold, gather more data": "Hold"}
 
 
 def palette(root=None):
@@ -118,6 +123,7 @@ h1 {{ font-size:28px; margin:6px 0; }}
 .stat {{ padding:28px 24px; text-align:center; border-right:1px solid var(--line); }}
 .stat:last-child {{ border-right:none; }}
 .stat .num {{ font-size:36px; font-weight:800; color:var(--blue); line-height:1; }}
+.stat .num.word {{ font-size:24px; line-height:1.2; }}
 .stat .num.green {{ color:var(--green); }} .stat .num.amber {{ color:var(--amber); }} .stat .num.red {{ color:var(--red); }}
 .stat .cap {{ font-size:12px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); margin-top:6px; }}
 .callout {{ padding:16px 20px; background:var(--bg); border-radius:10px; }}
@@ -126,6 +132,16 @@ h1 {{ font-size:28px; margin:6px 0; }}
 .callout p {{ font-size:13px; }}
 .callout.red .callout-title {{ color:var(--red); }} .callout.green .callout-title {{ color:var(--green); }}
 .callout.amber .callout-title {{ color:var(--amber); }}
+.notes {{ margin-top:20px; }}
+.sub {{ font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:24px 0 8px; }}
+.sub:first-child {{ margin-top:0; }}
+.qa {{ display:grid; grid-template-columns:240px 1fr; gap:16px; padding:14px 0; border-bottom:1px solid var(--line); font-size:14px; }}
+.qa:last-child {{ border-bottom:none; }}
+.qa .q {{ font-weight:700; }}
+.qa .a .status {{ font-size:13px; margin-right:8px; }}
+.qa .a .status.ink {{ color:var(--ink); }}
+ol.steps {{ font-size:14px; max-width:780px; padding-left:20px; }}
+ol.steps li {{ padding:4px 0; }}
 .scroll {{ overflow-x:auto; }}
 table {{ width:100%; border-collapse:collapse; font-size:13px; }}
 thead th {{ text-align:left; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase;
@@ -157,6 +173,7 @@ dl.kv dt {{ color:var(--muted); font-weight:600; text-transform:uppercase; font-
   header {{ padding:24px 20px 20px; }}
   .bar-row {{ grid-template-columns:1fr; gap:6px; }}
   .bar-val {{ text-align:left; }}
+  .qa {{ grid-template-columns:1fr; gap:4px; }}
   dl.kv {{ grid-template-columns:1fr; }}
 }}
 @media print {{
@@ -179,8 +196,11 @@ def page(title, eyebrow, meta, parts, root=None):
 
 
 def hero(stats):
+    def num_class(num, color):
+        # Words (a verdict, "Baseline") get a smaller size than figures
+        return f"{color} word" if re.search(r"[A-Za-z]{3}", str(num)) else color
     tiles = "".join(
-        f'<div class="stat"><div class="num {color}">{e(num)}</div><div class="cap">{e(cap)}</div></div>'
+        f'<div class="stat"><div class="num {num_class(num, color)}">{e(num)}</div><div class="cap">{e(cap)}</div></div>'
         for num, cap, color in stats)
     return f'<div class="hero" style="grid-template-columns:repeat({len(stats)},1fr)">{tiles}</div>'
 
@@ -215,9 +235,43 @@ def name_cell(m):
 
 # --- rollout page --------------------------------------------------------------
 
+def headline(m):
+    """Short value for a stat tile: the metric's `headline`, else `current`
+    up to its first parenthetical."""
+    return m.get("headline") or (m.get("current") or "-").split(" (")[0]
+
+
+def notes_html(notes):
+    return '<div class="notes">' + "".join(
+        callout(n.get("title", "Note"), n.get("text", ""), n.get("tone", "")) for n in notes) + "</div>"
+
+
+def report_html(ro, verdict, target_n, n):
+    if ro.get("state") != "final":
+        return callout("Pending", f"{target_n:,} observations needed, {n:,} collected.")
+    out = [callout(f"Bottom line: {verdict}", ro.get("summary", ""), STATUS_COLOR.get(verdict, ""))]
+    qs = ro.get("questions") or []
+    if qs:
+        out.append('<div class="notes">' + "".join(
+            f'<div class="qa"><div class="q">{e(q["q"])}</div><div class="a">'
+            f'<span class="status {q.get("tone") or "ink"}">{e(q["a"])}</span>{e(q.get("detail", ""))}</div></div>'
+            for q in qs) + "</div>")
+    comp = ro.get("comparison")
+    if comp:
+        out.append(f'<div class="sub">{e(comp.get("title", "Comparison"))}</div>'
+                   + table(comp["head"], [[e(c) for c in r] for r in comp["rows"]]))
+    steps = ro.get("next_steps") or ro.get("lines") or []
+    if steps:
+        label = "Next steps" if ro.get("next_steps") else "Detail"
+        out.append(f'<div class="sub">{label}</div><ol class="steps">'
+                   + "".join(f"<li>{e(x)}</li>" for x in steps) + "</ol>")
+    return "".join(out)
+
+
 def render_rollout(data, root=None):
     metrics = data["metrics"]
     goal = next(m for m in metrics if m["role"] == "goal")
+    guards = [m for m in metrics if m["role"] != "goal"]
     rule = data.get("stopping_rule") or {}
     ro = data.get("report_out") or {}
     target_n = rule.get("target_n") or 0
@@ -225,25 +279,33 @@ def render_rollout(data, root=None):
     breaches = sum(1 for m in metrics if m.get("status") == "Breached")
     final = ro.get("state") == "final"
     verdict = ro.get("bottom_line") if final else "Pending"
-    role_name = {"goal": "Goal", "dnh": "Do-No-Harm", "context": "Context"}
 
     stats = [
-        (goal.get("current") or "-", goal["name"], "blue"),
+        (headline(goal), goal["name"], STATUS_COLOR.get(goal.get("status"), "blue")
+         if goal.get("status") in ("Hit target", "Short of target", "Breached") else "blue"),
         (f"{n:,} / {target_n:,}", "Observations to N", "blue"),
         (str(breaches), "Do-no-harm breaches", "red" if breaches else "green"),
-        (verdict, "Verdict", STATUS_COLOR.get(verdict, "blue")),
+        (VERDICT_TILE.get(verdict, verdict), "Verdict", STATUS_COLOR.get(verdict, "blue")),
     ]
-    rows = [[name_cell(m), e(role_name.get(m["role"], m["role"])), e(m.get("baseline")),
-             e(m.get("target")), e(m.get("current") or "-"),
-             e(f"{m.get('n') or 0:,} / {target_n:,}" if m["role"] == "goal" else "ongoing"),
-             status(m.get("status") or "Tracking")] for m in metrics]
-    tracking = table(["Metric", "Role", "Historical baseline", "Target / threshold",
-                      "Current", "Observations", "Status"], rows, numeric=(4, 5))
+
+    goal_table = table(["Metric", "Historical baseline", "Target", "Current", "Observations", "Status"],
+                       [[name_cell(goal), e(goal.get("baseline")), e(goal.get("target")),
+                         e(goal.get("current") or "-"), e(f"{n:,} / {target_n:,}"),
+                         status(goal.get("status") or "Tracking")]], numeric=(3, 4))
+    guard_table = table(["Metric", "Historical baseline", "Threshold", "Current", "Status"],
+                        [[name_cell(m), e(m.get("baseline")), e(m.get("target")), e(m.get("current") or "-"),
+                          status(m.get("status") or "Normal")] for m in guards], numeric=(3,)) if guards else ""
+    metrics_html = ('<div class="sub">Goal</div>' + goal_table
+                    + ('<div class="sub">Do-no-harm</div>' + guard_table if guard_table else "")
+                    + (notes_html(data["notes"]) if data.get("notes") else ""))
 
     rule_text = rule.get("text") or (
         f"Target N = {target_n:,} goal-metric observations. Every reading before that point is "
         "progress tracking, not a verdict - no call is made until N is reached.")
-    progress = bar(goal["name"], (n / target_n) if target_n else 0, f"{n:,} of {target_n:,}")
+    reached = target_n and n >= target_n
+    rule_html = callout("N reached" if reached else "One evaluation, at N", rule_text, "green" if reached else "")
+    if not reached:
+        rule_html += bar(goal["name"], (n / target_n) if target_n else 0, f"{n:,} of {target_n:,}")
 
     audit = data.get("tag_audit") or []
     audit_html = table(["Element", "Pendo ID", "Result", "Notes"],
@@ -257,13 +319,6 @@ def render_rollout(data, root=None):
     log_html = table(["#", "Time"] + [m["name"] for m in metrics] + ["Flag"], log_rows,
                      numeric=tuple(range(2, 2 + len(keys)))) if log else ""
 
-    if final:
-        lines = "".join(f"<p>{e(x)}</p>" for x in ro.get("lines") or [])
-        report = (callout(f"Bottom line: {verdict}", ro.get("summary", ""), STATUS_COLOR.get(verdict, ""))
-                  + (f'<div class="body" style="margin-top:12px">{lines}</div>' if lines else ""))
-    else:
-        report = callout("Pending", f"{target_n:,} observations needed, {n:,} collected.")
-
     launch = data.get("launch") or {}
     launch_html = ""
     if launch:
@@ -272,14 +327,20 @@ def render_rollout(data, root=None):
         launch_html = '<dl class="kv">' + "".join(
             f"<dt>{e(k)}</dt><dd>{e(v)}</dd>" for k, v in items if v and v != "-") + "</dl>"
 
+    history = data.get("history") or []
+    history_html = table(["Date", "Change"], [[e(h.get("date")), e(h.get("text"))] for h in history]) if history else ""
+    appendix = data.get("appendix") or []
+
     parts = [
         hero(stats),
-        section("Metrics", tracking),
-        section("Stopping rule", callout("One evaluation, at N", rule_text) + progress),
-        section("Report out", report),
+        section("Report out", report_html(ro, verdict, target_n, n)),
+        section("Metrics", metrics_html),
+        section("Stopping rule", rule_html),
         section("Launch", launch_html) if launch_html else "",
         section("Tag audit", audit_html) if audit_html else "",
         section("Monitoring log", log_html) if log_html else "",
+        section("Revision history", history_html) if history_html else "",
+        section("Lessons", notes_html(appendix)) if appendix else "",
     ]
     meta = "Rollout health" + (f" · updated {short(data['updated'])}" if data.get("updated") else "")
     return page(f"{data['feature']} Rollout Health", data.get("area") or "Launch monitor", meta, parts, root)

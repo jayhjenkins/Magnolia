@@ -96,21 +96,29 @@ Write `datasets/product/packages/<year>/<feature-slug>/rollout-monitor_<feature-
   "kind": "rollout", "feature": "<Feature name>", "slug": "<feature-slug>",
   "area": "<product area - the page eyebrow>", "launched": "YYYY-MM-DD",
   "launch": {"summary": "...", "surfaces": ["..."], "cohort": "<flag / ramp, if any>"},
-  "tag_audit": [{"name": "...", "id": "<pendo id>", "verdict": "Normal|Breached", "notes": "<finding / correction>"}],
+  "tag_audit": [{"name": "...", "id": "<pendo id>", "verdict": "Verified|Corrected|Replaced|New only|Broken", "notes": "<finding / correction>"}],
   "metrics": [
     {"key": "goal", "name": "...", "definition": "<one-line formula>", "role": "goal",
      "baseline": "<mean + range, or 'none exists'>", "target": ">= 70%",
-     "current": "<display>", "n": 0, "status": "Tracking"},
+     "current": "<display, may carry a CI>", "headline": "<short tile value, e.g. 53.8%>", "n": 0, "status": "Tracking"},
     {"key": "rage", "name": "...", "definition": "...", "role": "dnh",
      "baseline": "...", "target": "<= 5.0% sustained", "current": "-", "status": "Normal"}
   ],
   "stopping_rule": {"target_n": 1234, "basis": "two-proportion|ci-precision", "confidence": "standard|high", "text": "<optional override>"},
   "log": [],
-  "report_out": {"state": "pending"}
+  "notes": [{"title": "<short claim>", "text": "<one or two sentences>", "tone": "amber"}],
+  "report_out": {"state": "pending"},
+  "history": [{"date": "YYYY-MM-DD", "text": "<what changed and why>"}],
+  "appendix": [{"title": "<lesson>", "text": "..."}]
 }
 ```
 
-Allowed values: `role` is `goal` (exactly one), `dnh`, or `context`. Each metric `status` is `Tracking`, `Hit target`, `Breached`, `Normal`, or `Short of target`. A log `flag` is `normal`, `elevated`, or `escalate`. A final `report_out.bottom_line` is one of the four Phase 8 outcomes, spelled as there.
+Allowed values: `role` is `goal` (exactly one), `dnh`, or `context`. Each metric `status` is `Tracking`, `Hit target`, `Breached`, `Normal`, `Short of target`, or `Needs recompute` (the reading can't be trusted yet, e.g. built on a tag later found broken). A tag-audit `verdict` is `Verified`, `Corrected`, `Replaced`, `New only` (no pre-launch history), or `Broken`. A `tone` is `green`, `amber`, `red`, `blue`, or `muted`.
+
+Where things go, so the page stays readable:
+- **Table cells hold values, not explanations.** A baseline cell says `64.9% mean (53.1-77.3%), different method - see note`; the explanation goes in `notes`, which render as callouts under the metrics tables. Retractions and "don't trust this reading" caveats are notes too.
+- **`headline`** is the goal metric's big-number tile: 12 characters at most (`53.8%`, not `53.8% (CI 52.1-55.4%)`). Without it the tile uses `current` up to its first parenthetical.
+- **`history`** records each correction to the monitor (date + what changed and why); **`appendix`** holds lessons worth keeping. Both render at the bottom of the page, out of the reader's way. A log `flag` is `normal`, `elevated`, or `escalate`. A final `report_out.bottom_line` is one of the four Phase 8 outcomes, spelled as there.
 
 Then `python3 scripts/launch_monitor_lib.py validate --data <file>` (must print `OK`) and `python3 scripts/launch_monitor_lib.py render --data <file>`, which writes `rollout-monitor_<feature-slug>.html` beside it. Share the page path.
 
@@ -130,7 +138,10 @@ Then `python3 scripts/launch_monitor_lib.py validate --data <file>` (must print 
    - `Status` — exactly one of: `Tracking` (N not yet reached), `Hit target`, `Breached`, `Normal` (do-no-harm, no breach) — a single word/phrase, not a sentence
 4. **Stopping Rule** — a short, explicitly-labeled callout (blockquote or bolded paragraph, not buried in prose) stating the target N (from a real two-sample test if a historical sample exists, or a CI-precision target if not — see Phase 5), confidence tier if applicable, and the sentence: **"Every row in the Metrics Tracking Table and Monitoring Log before that point is progress tracking, not a verdict — no call is made until N is reached."** No calendar floor beyond N unless a specific statistical reason is named (Phase 5).
 5. **Monitoring Log** (`log`) — the detailed append-only time-series (raw data supporting the summary table above): `#`, `Time`, one column per tracked metric's current cumulative reading, `Flag`. Rows are only ever added by `launch_monitor_lib record`. This is supporting detail for the table above, not a replacement for it — the table is what a reader checks first.
-6. **Report Out** (`report_out`) — the verdict section, always present even before it can be filled in. Before N is reached (`"state": "pending"`) the page shows `N observations needed, <n so far> collected`. Once final, set `"state": "final"`, `bottom_line`, `summary`, and `lines`. Once N is reached (Phase 8), fill in: observed N vs. target N, the goal metric's result (significance test result if a historical sample exists, or a plain CI-vs-target comparison if not — never a hypothesis test against the target), a pass/fail line for every do-no-harm metric independently, and one **Bottom Line** (Phase 8's four outcomes).
+6. **Report Out** (`report_out`) — the verdict section, always present even before it can be filled in. Before N is reached (`"state": "pending"`) the page shows `N observations needed, <n so far> collected`. Once final, set `"state": "final"`, `bottom_line`, a one- or two-sentence `summary`, and:
+   - `questions`: the questions the reader came with, each answered in a word or short phrase first, with the detail after: `{"q": "Are we hitting the 70% goal?", "a": "No", "tone": "amber", "detail": "53.8% (95% CI 52.1-55.4%, n=3,339)."}`. Always cover "Are we hitting the goal?", "Is it better than before?", and "Did it do harm?"; add any question the user asked.
+   - `comparison` (optional): a small table when two numbers need setting side by side, e.g. legacy vs current with a "Reliable?" column: `{"title": "...", "head": [...], "rows": [[...]]}`.
+   - `next_steps`: the concrete follow-ups, one line each. Once N is reached (Phase 8), fill in: observed N vs. target N, the goal metric's result (significance test result if a historical sample exists, or a plain CI-vs-target comparison if not — never a hypothesis test against the target), a pass/fail line for every do-no-harm metric independently, and one **Bottom Line** (Phase 8's four outcomes).
 
 ### Phase 7 — Set up the recurring check
 

@@ -75,7 +75,7 @@ def test_palette_falls_back_without_profile(tmp_path, monkeypatch):
 
 def test_rollout_shows_tracking_table_and_pending():
     out = render.render(fixture("rollout.json"))
-    for col in ("Historical baseline", "Target / threshold", "Observations"):
+    for col in ("Historical baseline", "Threshold", "Observations", ">Goal<", ">Do-no-harm<"):
         assert col in out
     assert "1,000 observations needed, 400 collected" in out
     assert 'class="status blue">Tracking' in out
@@ -110,3 +110,47 @@ def test_progress_bar_lower_is_better_without_baseline():
     assert render._progress(m, 1.5) == 1.0
     m2 = {"higher_better": True, "baseline": {"value": 3.0}, "target": {"value": 3.0}}
     assert render._progress(m2, 2.0) == 0.0
+
+
+def _final_rollout():
+    d = fixture("rollout.json")
+    d["metrics"][0].update(current="53.8% (CI 52.1-55.4%)", n=3339, status="Short of target")
+    d["metrics"][1]["status"] = "Needs recompute"
+    d["report_out"] = {
+        "state": "final", "bottom_line": "Short of target - investigate", "summary": "Clean but short.",
+        "questions": [{"q": "Are we hitting 70%?", "a": "No", "tone": "amber", "detail": "53.8%."}],
+        "comparison": {"title": "Legacy vs current", "head": ["", "Value"], "rows": [["Legacy", "64.9%"]]},
+        "next_steps": ["Root-cause by request type."]}
+    d["notes"] = [{"title": "Not the same ruler", "text": "Legacy is account-level."}]
+    d["history"] = [{"date": "2026-07-24", "text": "Rebuilt the table."}]
+    d["appendix"] = [{"title": "What caused the miss", "text": "Checked the wrong file."}]
+    return d
+
+
+def test_final_rollout_report_structure():
+    d = _final_rollout()
+    assert lib.validate(d) == []
+    out = render.render(d)
+    # tiles stay short: headline drops the parenthetical, verdict uses the short form
+    assert '<div class="num amber word">Short of target</div>' in out
+    assert ">53.8%</div>" in out
+    assert 'class="qa"' in out and 'status amber">No' in out
+    assert "Legacy vs current" in out and "<ol class=\"steps\">" in out
+    assert "Not the same ruler" in out and "Revision history" in out and "What caused the miss" in out
+    assert 'status amber">Needs recompute' in out
+    assert "N reached" in out and 'class="bar-row"' not in out  # no progress bar once N is met
+    assert out.index("Report out") < out.index(">Metrics<")  # lead with the answer
+
+
+def test_tag_audit_verdicts_are_colored_and_validated():
+    out = render.render(fixture("rollout.json"))
+    assert 'status green">Verified' in out
+    d = fixture("rollout.json")
+    d["tag_audit"][0]["verdict"] = "Looks fine"
+    assert any("tag_audit" in x for x in lib.validate(d))
+
+
+def test_headline_length_validated():
+    d = fixture("rollout.json")
+    d["metrics"][0]["headline"] = "53.8% (CI 52.1-55.4%)"
+    assert any("headline" in x for x in lib.validate(d))
