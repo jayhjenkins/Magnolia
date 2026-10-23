@@ -70,6 +70,10 @@ Task {task_id}. Follow these steps:
    temp JSON file shaped `{"<key>": {"value": <number|null>, "status": "ok|error|stale", "notes": "<short>"}}`
    (percentages as fractions, e.g. 0.64).
 5. Record: `python3 scripts/launch_monitor_lib.py record --data <data file> --values <temp file> --period <period>`.
+   `record` also writes this period's observation onto the feature's Cadence "Did it work?"
+   program when the scorecard is linked to one (it prints `program PROG-...`); with no
+   linked program it prints that and changes nothing. That write is deterministic - never
+   edit a program file yourself.
    If it stops on `DRIFT` (a move past 2x or below 0.5x), re-check that metric's pull.
    A real methodology change gets a note starting `METHODOLOGY CHANGE:` explaining it;
    a pull error gets fixed. Never pass `--accept-drift` to get past a number you have
@@ -86,7 +90,9 @@ Task {task_id}. Follow these steps:
 7. If today is on or after the latest metric target date (`target.date`, else launch +
    90 days): set `verdict` to `{"bottom_line": "<exactly Hit target, Partly hit, or Missed target>", "summary": "<one or two sentences>"}`
    and run `python3 scripts/launch_monitor_lib.py stop --data <data file>` so the
-   schedule ends.
+   schedule ends. `stop` also hands the verdict to the linked "Did it work?" program:
+   Hit target lets Cadence propose archiving it (the operator approves); Missed target
+   escalates it. Set `verdict` before running `stop`.
 8. Render and check: `python3 scripts/launch_monitor_lib.py render --data <data file>`, then
    `python3 scripts/launch_monitor_lib.py validate --data <data file>` must print `OK`.
    Never hand-edit the HTML page - change the data file and re-render.
@@ -98,6 +104,7 @@ Task {task_id}. Follow these steps:
 {rerun_block}Important rules:
 - Read the task and the data file first.
 - Read identity/team specifics from `profile/`, never hardcode them.
-- Change only this scorecard's data file and page. Never change another period's readings,
+- Change only this scorecard's data file and page (the linked program is updated by
+  `record` / `stop`, never by hand). Never change another period's readings,
   a baseline that is already set, a target, or a metric's query recipe - those are the
   operator's decisions; if one looks wrong, say so with `agent:ask`.

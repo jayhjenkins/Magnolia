@@ -64,6 +64,15 @@ A new state model requires a design doc and a gate change — deliberately hard.
 
 **Canonical source:** `scripts/cadence/reconcile.py` (`_propose_archive*`, `_scan_portfolio_health`, intake routing); `scripts/program_lib.py` (`upsert_candidate`, `birth_program`, `_apply_archive`).
 
+## Did-it-work evidence: the adoption scorecard
+
+A shipped feature has one outcome tracker. The `/launch-monitor` adoption scorecard (`scripts/launch_monitor_lib.py`) is the measured evidence for the feature's `did-it-work` program; it uses only the existing seams (no registry or reconciler change):
+
+- **Link.** `link-program --data <scorecard>` finds the program by an existing evidence binding, the scorecard's tracker `anchor`, or the title `Did it work: <feature>`, and writes both sides: `program_id` on the scorecard JSON; on the program a `{role: evidence, kind: metrics, anchor: <data file>}` binding (the type's declared `metrics` source), `metric.instrument`, and a pending `did-it-work-verdict` checkpoint due on the latest target date. With no program it files a **program-setup** card (the board's create-a-program path); the scorecard links itself on its next refresh once the operator creates the program.
+- **Observe.** Every scorecard `record` (and `stop`) runs `sync_program`: one `metric` observation per recorded period, claim like `Oct 12-18, 2026: builders 135 vs 100 baseline - On track`, source `scorecard:<data file>#<period>`. Deterministic `scorecard:` sources skip the same-source-file dedupe fence (like `adapter:`), so every period lands; the content hash still dedupes re-syncs.
+- **Drift.** The sync writes the target model's `series` as a pace-health point per period (100 = no primary metric Behind; 85 after one Behind period = drifting; 70 after two in a row = broken) with `metric.tolerance: 10`, so the existing target verdict drifts and `drift:broken` escalates. A `Missed target` verdict writes 0 (broken) and marks the checkpoint `missed`.
+- **Done.** A `Hit target` verdict marks the checkpoint `verified` and adds a `completion` observation, which opens the existing `completion-verified` archive door. That door only proposes; the operator approves the archive. `Partly hit` writes a drifting point and leaves the checkpoint for the operator.
+
 ## The UI — the Cadence tab
 
 A read-only, top-level board tab rendered **entirely from the registry + program frontmatter** (theme tokens only, like cards). Table-first, grouped by `family` shelves (presentation-only labels; only non-empty shelves render). One row per program: headline · state chip · drift badge · next checkpoint · last-cycle one-liner · needs-you count. Row expansion shows the time view, the observation ledger, the emission history, and a grounding block. **Nothing on this tab performs an external action.** Served by `GET /api/cadence` (`program_lib.build_cadence_payload`); rendered by `ui/task-board/js/cadence.js`.

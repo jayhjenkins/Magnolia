@@ -396,6 +396,22 @@ def set_binding(program_id, role, kind, anchor, root=None):
     return True
 
 
+def update_frontmatter(program_id, updates, root=None):
+    """Set top-level frontmatter keys on a program (a deterministic fact write).
+
+    Each key in `updates` replaces the program's value; other keys and the body
+    are untouched. Goes through _write_program_file (YAML validation + revert).
+    Used by mechanical evidence writers (e.g. launch_monitor_lib's scorecard
+    sync), never by an LLM directly. Returns the new frontmatter.
+    """
+    prog = read_program(program_id, root=root)
+    fm = prog["frontmatter"]
+    for key, value in (updates or {}).items():
+        fm[key] = value
+    _write_program_file(prog["filepath"], fm, prog["body"])
+    return fm
+
+
 def load_registry(root=None):
     """Read and parse cadence/programtypes/registry.json from the engine repo.
 
@@ -559,6 +575,12 @@ _SOURCE_FILE_RE = re.compile(
 
 _SOURCE_ADAPTER_RE = re.compile(r"^adapter:")
 
+# Deterministic sources: an adapter fact, or a launch-monitor scorecard period
+# (`scorecard:<data file>#<period>`). Their claims are computed, not paraphrased,
+# so the content hash alone dedupes them - the same-source-file fence would
+# otherwise swallow every period after the first one from the same scorecard.
+_DETERMINISTIC_SOURCE_RE = re.compile(r"^(adapter|scorecard):")
+
 
 def _normalize_source_file(source):
     """Extract a stable file-identity token from a source citation.
@@ -594,7 +616,7 @@ def _existing_source_kinds(body):
     for _date, kind, _sentinel, source, _claim in iter_observations(body):
         if not kind or not source:
             continue
-        if _SOURCE_ADAPTER_RE.match(source.strip()):
+        if _DETERMINISTIC_SOURCE_RE.match(source.strip()):
             continue
         pairs.add((kind, _normalize_source_file(source)))
     return pairs
@@ -705,9 +727,9 @@ def append_observation(program_id, *, kind, sentinel, source, claim,
         return False
 
     # Normalized-source dedup: same kind + same source file = duplicate even when
-    # the LLM paraphrased the claim differently. Adapter sources are exempt (their
-    # deterministic claims are already caught by the content-hash above).
-    if not _SOURCE_ADAPTER_RE.match(source.strip()):
+    # the LLM paraphrased the claim differently. Deterministic sources (adapter,
+    # scorecard) are exempt (their claims are already caught by the content-hash).
+    if not _DETERMINISTIC_SOURCE_RE.match(source.strip()):
         norm = _normalize_source_file(source)
         if (kind, norm) in _existing_source_kinds(body):
             return False

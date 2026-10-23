@@ -203,6 +203,7 @@ Write `adoption-scorecard_<feature-slug>.json` next to the rollout monitor:
 {
   "kind": "adoption", "feature": "<Feature name>", "slug": "<feature-slug>",
   "area": "<product area>", "launched": "YYYY-MM-DD", "cadence": "weekly|monthly",
+  "anchor": "<the feature's tracker key, if the package names one>",
   "metrics": [
     {"key": "builders", "name": "...", "definition": "...", "type": "primary|outcome",
      "format": "int", "higher_better": true, "source_ref": "PRD_<slug>.md - Metrics and Learning Agenda",
@@ -216,11 +217,15 @@ Write `adoption-scorecard_<feature-slug>.json` next to the rollout monitor:
 
 **Cadence** follows the metrics' natural period: `weekly` (the default - weekly active counts and weekly rates) runs Monday morning after the week closes; `monthly` (monthly outcomes such as retention or revenue) runs on the 2nd. Choose monthly only when every metric is monthly. The refresh is deliberately not more frequent than the period - a partial week is noise, and Part A already watches for harm in near real time.
 
+**Link it to the feature's "Did it work?" program.** A feature has one outcome tracker: the scorecard is the measured evidence for its Cadence `did-it-work` program. Run `python3 scripts/launch_monitor_lib.py link-program --data <file>`. It finds the program by the tracker `anchor` or the title `Did it work: <feature>` and links both sides, or, when none exists, files a **program-setup** card on the board proposing one. The operator creates the program from that card, and the scorecard links itself on its next refresh. If it reports `ambiguous`, ask the user which program and rerun with `--program PROG-NNNN`. This is a local write with no external action. Never create or edit a program file by hand.
+
+From then on, each refresh adds a dated observation to the program, e.g. `Oct 12-18, 2026: builders 135 vs 100 baseline - On track; completion 64.0% vs 60.0% baseline - On track`. A primary metric that stays Behind for two recorded periods in a row, or a `Missed target` verdict, breaks the program's drift and escalates. A `Hit target` verdict lets Cadence propose archiving it, and the operator approves.
+
 Validate, then create the schedule: `python3 scripts/launch_monitor_lib.py schedule --data <file>`. This adds a job to the board's **Schedules** tab (`datasets/cron/jobs.json`) that runs at 9am in the operator's profile timezone and ends one period after the latest target date. Each run creates an agent task (`task_type: adoption-scorecard-refresh`, HTML output) that the `adoption-scorecard` worker picks up: it re-pulls each metric with its stored recipe, records the period, writes a one- or two-sentence read, re-renders the page, and completes. The page then shows as a **review card** in the inbox. On the run at or after the target date, the worker writes a final verdict and turns the schedule off. This is a local write with no external action.
 
 ### Phase 13 — Record the baseline and render
 
-If you pulled pre-launch baselines in Phase 11, they're already in the metric entries. If the feature launched at least one full period ago, record the last closed period now: `python3 scripts/launch_monitor_lib.py period --cadence <cadence>`, write the values file (`{"<key>": {"value": ..., "status": "ok", "notes": ""}}`), then `python3 scripts/launch_monitor_lib.py record --data <file> --values <values file>`. Then `render`. Tell the user the page path, the Schedules job ID, when the first refresh runs, and when the schedule ends.
+If you pulled pre-launch baselines in Phase 11, they're already in the metric entries. If the feature launched at least one full period ago, record the last closed period now: `python3 scripts/launch_monitor_lib.py period --cadence <cadence>`, write the values file (`{"<key>": {"value": ..., "status": "ok", "notes": ""}}`), then `python3 scripts/launch_monitor_lib.py record --data <file> --values <values file>`. Then `render` (`record` also writes the period onto the linked program). Tell the user the page path, the Schedules job ID, when the first refresh runs, when the schedule ends, and the linked "Did it work?" program ID, or the setup card that proposes one.
 
 ## Common Mistakes
 
@@ -247,6 +252,7 @@ If you pulled pre-launch baselines in Phase 11, they're already in the metric en
 - The monitor data file and page live with the feature's PRD/package, not orphaned in a generic output folder, and `validate` prints `OK`
 - The adoption scorecard tracks the package's own adoption/outcome metrics, each with a stated baseline (or a labeled first-period baseline), a dated target, and a fixed query recipe
 - A Schedules job refreshes the scorecard once per period, leaves a review card each time, and ends itself after the target date
+- The scorecard is linked to the feature's "Did it work?" program (or a setup card proposes one), so each refresh is evidence on that one outcome tracker
 - The recurring check is self-contained (re-reads the file and re-pulls data itself) and will evaluate exactly once, at the target N, then stop itself
 - A reader can answer "is this good or bad, and are we done yet" from the Metrics Tracking Table and Report Out alone, without cross-referencing the Monitoring Log — baseline, target, current value, and observation count all sit in one row per metric, not scattered across prose
 
