@@ -154,3 +154,29 @@ def test_headline_length_validated():
     d = fixture("rollout.json")
     d["metrics"][0]["headline"] = "53.8% (CI 52.1-55.4%)"
     assert any("headline" in x for x in lib.validate(d))
+
+
+def test_pending_rollout_extras():
+    d = fixture("rollout.json")
+    d["stopping_rule"].update(target_n=4, unit="complete days")
+    d["metrics"][0]["n"] = 0
+    d["tag_audit"].append({"name": "Next", "id": "x", "verdict": "Wrong scope", "notes": "app-wide"})
+    d["reference_tables"] = [{"title": "Prior week", "head": ["Day", "Rage"], "rows": [["Fri", "391"]], "numeric": [1]}]
+    d["report_out"]["outcomes"] = [{"name": "Proceed", "when": "pooled <= 17.6"}]
+    d["log"][0]["note"] = "partial day"
+    assert lib.validate(d) == []
+    out = render.render(d)
+    assert "4 complete days needed, 0 collected" in out
+    assert "Complete days to N" in out and "0 of 4 complete days" in out
+    assert "Possible outcomes" in out and 'status green">Proceed' in out
+    assert "Prior week" in out and ">Note<" in out and "partial day" in out
+    assert 'status amber">Wrong scope' in out
+
+
+def test_context_metrics_get_their_own_table():
+    d = fixture("rollout.json")
+    d["metrics"].append({"key": "nav", "name": "Nav rage", "role": "context",
+                         "baseline": "x", "target": "none", "status": "Tracking"})
+    out = render.render(d)
+    assert ">Context<" in out and out.index(">Do-no-harm<") < out.index("Nav rage")
+    assert out.index(">Context<") < out.index("Nav rage")
