@@ -5,7 +5,7 @@
   "area": "Resident Experience",
   "launched": "2026-10-01",
   "launch": {"summary": "New form builder", "surfaces": ["Forms page"], "cohort": "flag sample-forms 25%"},
-  "tag_audit": [{"name": "Submit button", "id": "abc123", "verdict": "Normal", "notes": "Isolates the submit button"}],
+  "tag_audit": [{"name": "Submit button", "id": "abc123", "verdict": "Verified", "notes": "Isolates the submit button"}],
   "metrics": [
     {"key": "completion", "name": "Form completion rate", "definition": "submits / starts", "role": "goal",
      "baseline": "none exists", "target": ">= 70%", "current": "64.0%", "n": 400, "status": "Tracking"},

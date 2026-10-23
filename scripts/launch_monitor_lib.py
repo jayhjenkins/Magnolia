@@ -28,7 +28,9 @@ PM_OS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 KINDS = ("rollout", "adoption")
 ROLLOUT_ROLES = ("goal", "dnh", "context")
-ROLLOUT_STATUSES = ("Tracking", "Hit target", "Breached", "Normal", "Short of target")
+ROLLOUT_STATUSES = ("Tracking", "Hit target", "Breached", "Normal", "Short of target", "Needs recompute")
+TAG_VERDICTS = ("Verified", "Corrected", "Replaced", "New only", "Broken")
+TONES = ("green", "amber", "red", "blue", "muted", "")
 LOG_FLAGS = ("normal", "elevated", "escalate")
 BOTTOM_LINES = ("Proceed", "Hold, gather more data",
                 "Short of target - investigate", "Revert / investigate")
@@ -113,9 +115,27 @@ def _validate_rollout(data, metrics):
     for row in data.get("log") or []:
         if row.get("flag") not in LOG_FLAGS:
             errs.append(f"log row {row.get('time')}: flag must be one of {LOG_FLAGS}")
+    for a in data.get("tag_audit") or []:
+        if a.get("verdict") not in TAG_VERDICTS:
+            errs.append(f"tag_audit {a.get('name')}: verdict must be one of {TAG_VERDICTS}")
     ro = data.get("report_out") or {}
     if ro.get("state") == "final" and ro.get("bottom_line") not in BOTTOM_LINES:
         errs.append(f"report_out.bottom_line must be one of {BOTTOM_LINES}")
+    for q in ro.get("questions") or []:
+        if not q.get("q") or not q.get("a"):
+            errs.append("report_out.questions: each needs q and a (a short answer)")
+        if q.get("tone", "") not in TONES:
+            errs.append(f"report_out.questions tone must be one of {TONES}")
+    comp = ro.get("comparison")
+    if comp and any(len(r) != len(comp.get("head") or []) for r in comp.get("rows") or []):
+        errs.append("report_out.comparison: every row needs one cell per head column")
+    for n in (data.get("notes") or []) + (data.get("appendix") or []):
+        if not n.get("title") or not n.get("text"):
+            errs.append("notes/appendix entries need title and text")
+    for m in data.get("metrics") or []:
+        h = m.get("headline")
+        if h and len(h) > 12:
+            errs.append(f"{m.get('key')}: headline is a stat-tile value - 12 characters at most")
     return errs
 
 
