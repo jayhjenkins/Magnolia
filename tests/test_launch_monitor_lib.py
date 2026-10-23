@@ -12,6 +12,13 @@ import launch_monitor_lib as lib  # noqa: E402
 FIX = os.path.join(os.path.dirname(__file__), "fixtures", "launch_monitor")
 
 
+@pytest.fixture(autouse=True)
+def _no_real_programs(tmp_path, monkeypatch):
+    # `record` / `stop` sync a linked did-it-work program; keep every test off
+    # the real datasets/programs.
+    monkeypatch.setattr(lib, "PROGRAMS_ROOT", str(tmp_path / "programs-root"))
+
+
 def fixture(name):
     with open(os.path.join(FIX, name), encoding="utf-8") as f:
         return json.load(f)

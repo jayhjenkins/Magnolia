@@ -15,10 +15,20 @@ CLI (ASCII-only output):
   render   --data PATH [--out PATH]
   schedule --data PATH [--hour 9]
   stop     --data PATH       turn the scorecard's schedule off (idempotent)
+  link-program --data PATH [--program PROG-NNNN] [--no-propose]
+                             link the scorecard to its did-it-work program, or
+                             propose one (a program-setup card) when none exists
+  sync-program --data PATH   write the scorecard's evidence onto its program
+
+An adoption scorecard is the measured evidence for its feature's Cadence
+"Did it work?" program. `record` and `stop` sync the linked program
+deterministically (see sync_program); with no linked program they change nothing.
 """
 import argparse
+import copy
 import json
 import os
+import re
 import sys
 from datetime import date, datetime, timedelta, timezone
 
@@ -43,6 +53,10 @@ FORMATS = ("pct", "int", "k", "ratio1", "ratio2")
 DRIFT_HIGH, DRIFT_LOW = 2.0, 0.5
 DEFAULT_HORIZON_DAYS = 90
 WORKER_TASK_TYPE = "adoption-scorecard-refresh"
+PROGRAM_TYPE = "did-it-work"
+PROGRAM_ID_RE = re.compile(r"^PROG-\d{4,}$")
+# Programs root for the Cadence link (None = this repo's datasets/). Tests repoint it.
+PROGRAMS_ROOT = None
 
 
 # --- I/O -------------------------------------------------------------------
@@ -167,6 +181,9 @@ def _validate_adoption(data, metrics):
         for k, r in row.items():
             if r.get("value") is not None and not isinstance(r["value"], (int, float)):
                 errs.append(f"reading {period}/{k}: value must be a number")
+    pid = data.get("program_id")
+    if pid is not None and not PROGRAM_ID_RE.match(str(pid)):
+        errs.append("program_id must look like PROG-NNNN")
     v = data.get("verdict")
     if v and v.get("bottom_line") not in ADOPTION_VERDICTS:
         errs.append(f"verdict.bottom_line must be one of {ADOPTION_VERDICTS}")
@@ -452,6 +469,317 @@ def stop_schedule(data_path):
     return job
 
 
+# --- The did-it-work link (Cadence) -----------------------------------------
+#
+# The scorecard is the measured evidence for the feature's "Did it work?"
+# program, so a feature has one outcome tracker. The link lives on both sides:
+#   scorecard JSON  program_id: PROG-NNNN
+#   program         bindings: {role: evidence, kind: metrics, anchor: <data file>}
+#                   (kind matches the type's declared `metrics` source), plus
+#                   metric.instrument and a `did-it-work-verdict` checkpoint.
+# sync_program then writes, deterministically from the data file:
+#   - one `metric` observation per recorded period, source
+#     `scorecard:<data file>#<period>` (unique per period, so the same-file
+#     dedupe never swallows week two);
+#   - `series` (pred/act) + metric.tolerance that the reconciler's existing
+#     target verdict reads: a "pace health" point per period, 100 when no
+#     primary metric is Behind, 85 after one Behind period (drifting), 70 after
+#     two or more in a row (broken -> the type's drift:broken escalate);
+#   - the final verdict: Hit target -> checkpoint `verified` + a completion
+#     observation (the completion-verified archive door, which only PROPOSES);
+#     Missed target -> checkpoint `missed` + a broken point; Partly hit ->
+#     a drifting point, checkpoint left for the operator.
+
+CHECKPOINT_ID = "did-it-work-verdict"
+SENTINEL = "adoption-scorecard"
+PACE_ON, PACE_STEP, PACE_TOLERANCE = 100, 15, 10
+SUSTAINED_BEHIND = 2  # consecutive recorded periods with a primary metric Behind
+
+
+def _programs_root(root):
+    return root if root is not None else PROGRAMS_ROOT
+
+
+def _norm(text):
+    return re.sub(r"[^a-z0-9]+", " ", str(text or "").lower()).strip()
+
+
+def _evidence_anchor(data_path):
+    return rel(data_path)
+
+
+def _pm_anchors(fm):
+    return {str(b.get("anchor")) for b in (fm.get("bindings") or [])
+            if isinstance(b, dict) and b.get("kind") == "project_management" and b.get("anchor")}
+
+
+def find_programs(data, data_path, root=None):
+    """did-it-work programs (not archived) for this scorecard, best match first.
+
+    Matches, in order: an evidence binding already pointing at this data file;
+    the scorecard's tracker `anchor` among the program's project-management
+    bindings; the title "Did it work: <feature>" (or the bare feature name).
+    Returns [(program_id, how)] for the strongest kind of match found."""
+    import program_lib
+    root = _programs_root(root)
+    progs = [p for p in program_lib.list_programs(root=root)
+             if (p["frontmatter"] or {}).get("type") == PROGRAM_TYPE
+             and (p["frontmatter"] or {}).get("status") != "archived"]
+    here = _evidence_anchor(data_path)
+    tiers = (
+        ("evidence", lambda fm: any(isinstance(b, dict) and b.get("kind") == "metrics"
+                                     and b.get("anchor") == here
+                                     for b in fm.get("bindings") or [])),
+        ("anchor", lambda fm: bool(data.get("anchor")) and str(data["anchor"]) in _pm_anchors(fm)),
+        ("title", lambda fm: _norm(fm.get("title")) in (
+            _norm(f"Did it work: {data.get('feature')}"), _norm(data.get("feature")))),
+    )
+    for how, match in tiers:
+        hits = [(p["program_id"], how) for p in progs if match(p["frontmatter"] or {})]
+        if hits:
+            return hits
+    return []
+
+
+def latest_target_date(data):
+    return max(target_date(data, m) for m in data["metrics"])
+
+
+def _write_link(data_path, data, program_id, root):
+    """Both sides of the link. Idempotent."""
+    import program_lib
+    root = _programs_root(root)
+    program_lib.set_binding(program_id, "evidence", "metrics", _evidence_anchor(data_path), root=root)
+    fm = program_lib.read_program(program_id, root=root)["frontmatter"]
+    metric = dict(fm.get("metric") or {})
+    metric.setdefault("instrument", "adoption scorecard (deterministic metric)")
+    metric["tolerance"] = PACE_TOLERANCE
+    checkpoints = [dict(c) for c in (fm.get("checkpoints") or []) if isinstance(c, dict)]
+    if not any(c.get("id") == CHECKPOINT_ID for c in checkpoints):
+        checkpoints.append({
+            "id": CHECKPOINT_ID, "label": "Adoption scorecard verdict",
+            "due": latest_target_date(data).isoformat(),
+            "instrument": "adoption scorecard (deterministic metric)",
+            "status": "pending",
+        })
+    program_lib.update_frontmatter(program_id, {"metric": metric, "checkpoints": checkpoints}, root=root)
+    if data.get("program_id") != program_id:
+        data["program_id"] = program_id
+        save(data_path, data)
+
+
+def _open_setup_card(title):
+    import task_lib
+    for t in task_lib.list_tasks(queue="human", status="open"):
+        if t.get("card_type") == "program-setup" and t.get("title") == title:
+            return t["id"]
+    return None
+
+
+def propose_program(data_path, data=None):
+    """No did-it-work program exists: file a program-setup card (the board's
+    existing create-a-program path - the operator clicks Create program). One
+    open card per feature. Returns the card id. Local write only (Tier-1)."""
+    import task_lib
+    data = data or load(data_path)
+    feature = data["feature"]
+    title = f"Set up: Did it work: {feature}"
+    existing = _open_setup_card(title)
+    if existing:
+        return existing
+    intent = (
+        f"## Intent\n"
+        f"Outcome tracker for **{feature}**, which launched {data.get('launched')}.\n\n"
+        f"**Question:** Did this feature move the numbers it was supposed to move?\n\n"
+        f"**Evidence:** the adoption scorecard at {rel(data_path)} "
+        f"({data.get('cadence', 'weekly')} refresh). Each refresh adds a dated observation "
+        f"here; the final verdict (target {latest_target_date(data).isoformat()}) closes the loop. "
+        f"The scorecard links itself to this program on its next refresh.\n"
+    )
+    task_id, _ = task_lib.create_task(
+        title, queue="human", priority="medium", creator="agent",
+        card_type="program-setup", description=intent)
+    changes = {"program_type": PROGRAM_TYPE}
+    if data.get("anchor"):
+        changes["tracker_key"] = str(data["anchor"])
+    task_lib.update_task(task_id, changes=changes)
+    return task_id
+
+
+def link_program(data_path, program_id=None, propose=True, root=None):
+    """Link an adoption scorecard to its feature's did-it-work program.
+
+    Returns {"status": linked|already-linked|ambiguous|none|proposed, ...}.
+    With program_id, links that program (it must be a did-it-work program).
+    Otherwise finds one (find_programs); none found -> proposes one through a
+    program-setup card when `propose`, else reports none."""
+    import program_lib
+    data = load(data_path)
+    if data.get("kind") != "adoption":
+        raise ValueError("link-program is for adoption scorecards")
+    root = _programs_root(root)
+    if program_id:
+        fm = program_lib.read_program(program_id, root=root)["frontmatter"]
+        if fm.get("type") != PROGRAM_TYPE:
+            raise ValueError(f"{program_id} is a {fm.get('type')} program, not {PROGRAM_TYPE}")
+        if fm.get("status") == "archived":
+            raise ValueError(f"{program_id} is archived")
+        hits = [(program_id, "explicit")]
+    else:
+        hits = find_programs(data, data_path, root)
+    if len(hits) > 1:
+        return {"status": "ambiguous", "candidates": [h[0] for h in hits]}
+    if not hits:
+        if propose:
+            return {"status": "proposed", "task_id": propose_program(data_path, data)}
+        return {"status": "none"}
+    pid, how = hits[0]
+    before = data.get("program_id") == pid and how == "evidence"
+    _write_link(data_path, data, pid, root)
+    return {"status": "already-linked" if before else "linked", "program_id": pid, "how": how}
+
+
+def period_statuses(data, period):
+    """{metric key: status} as the scorecard stood at `period` (later readings
+    ignored), so a period's observation never changes after the fact."""
+    view = copy.deepcopy(data)
+    view["readings"] = {p: r for p, r in (data.get("readings") or {}).items() if p <= period}
+    return {m["key"]: adoption_status(view, m, period) for m in view["metrics"]}
+
+
+def period_claim(data, period):
+    """'Oct 12-18, 2026: builders 135 vs 100 baseline - On track; ...' (ASCII)."""
+    from launch_monitor_render import fmt
+    statuses = period_statuses(data, period)
+    row = (data.get("readings") or {}).get(period) or {}
+    parts = []
+    for m in data["metrics"]:
+        r = row.get(m["key"])
+        if r is None:
+            continue
+        if r.get("value") is None or r.get("status", "ok") != "ok":
+            parts.append(f"{m['key']} not measured ({r.get('status', 'error')})")
+            continue
+        st = statuses[m["key"]]
+        text = f"{m['key']} {fmt(r['value'], m['format'])}"
+        base = m.get("baseline") or {}
+        if st != "Baseline" and base.get("value") is not None:
+            text += f" vs {fmt(base['value'], m['format'])} baseline"
+        elif st != "Baseline":
+            target = m["target"].get("display") or fmt(m["target"]["value"], m["format"])
+            text += f" vs target {target}"
+        parts.append(f"{text} - {st}")
+    return f"{period_label(period, data.get('cadence', 'weekly'))}: " + "; ".join(parts)
+
+
+def pace_series(data):
+    """The reconciler's target series: pred 100 per recorded period, act the
+    pace-health point (see the section comment). Final verdict sets the last."""
+    primaries = [m["key"] for m in data["metrics"] if m["type"] == "primary"] or \
+        [m["key"] for m in data["metrics"]]
+    runs = {k: 0 for k in primaries}
+    act = []
+    for period in sorted(data.get("readings") or {}):
+        statuses = period_statuses(data, period)
+        for k in primaries:
+            runs[k] = runs[k] + 1 if statuses.get(k) == "Behind" else 0
+        worst = min(max(runs.values()), SUSTAINED_BEHIND)
+        act.append(PACE_ON - PACE_STEP * worst)
+    bottom = (data.get("verdict") or {}).get("bottom_line")
+    if act and bottom == "Missed target":
+        act[-1] = 0
+    elif act and bottom == "Partly hit":
+        act[-1] = min(act[-1], PACE_ON - PACE_STEP)
+    elif act and bottom == "Hit target":
+        act[-1] = PACE_ON
+    return {"pred": [PACE_ON] * len(act), "act": act}
+
+
+_VERDICT_SIGNAL = {
+    # bottom line -> (observation kind, checkpoint status or None = leave it)
+    "Hit target": ("completion", "verified"),
+    "Missed target": ("risk", "missed"),
+    "Partly hit": ("status-signal", None),
+}
+
+
+def sync_program(data_path, root=None):
+    """Write the scorecard's evidence onto its did-it-work program.
+
+    Deterministic and idempotent: per-period observations, the pace series, and
+    the final verdict's signals. Links a program first when none is linked and
+    exactly one matches (e.g. one the operator created from the setup card).
+    No linked program -> {"status": "unlinked"} and nothing is written."""
+    import program_lib
+    root = _programs_root(root)
+    data = load(data_path)
+    if data.get("kind") != "adoption":
+        return {"status": "not-adoption"}
+    pid = data.get("program_id")
+    if not pid:
+        res = link_program(data_path, propose=False, root=root)
+        if res["status"] not in ("linked", "already-linked"):
+            return {"status": "unlinked", "detail": res["status"]}
+        pid = res["program_id"]
+        data = load(data_path)
+    prog = program_lib.read_program(pid, root=root)
+    fm = prog["frontmatter"]
+    if fm.get("status") == "archived":
+        return {"status": "archived", "program_id": pid}
+    if not any(c.get("id") == CHECKPOINT_ID for c in fm.get("checkpoints") or [] if isinstance(c, dict)):
+        _write_link(data_path, data, pid, root)
+
+    here = _evidence_anchor(data_path)
+    seen = {src for _d, _k, _s, src, _c in program_lib.iter_observations(prog["body"] or "")}
+    periods = sorted(p for p, row in (data.get("readings") or {}).items() if row)
+    observed = 0
+    for i, period in enumerate(periods):
+        source = f"scorecard:{here}#{period}"
+        # Older periods are observed once; the newest may be re-recorded (a
+        # corrected re-run), which the content hash lets through only if it changed.
+        if source in seen and i < len(periods) - 1:
+            continue
+        if program_lib.append_observation(
+                pid, kind="metric", sentinel=SENTINEL, source=source,
+                claim=period_claim(data, period), root=root):
+            observed += 1
+
+    updates = {"series": pace_series(data)}
+    verdict = data.get("verdict") or {}
+    bottom = verdict.get("bottom_line")
+    if bottom in _VERDICT_SIGNAL:
+        kind, cp_status = _VERDICT_SIGNAL[bottom]
+        claim = f"Final verdict: {bottom}"
+        if verdict.get("summary"):
+            claim += f" - {verdict['summary']}"
+        if program_lib.append_observation(
+                pid, kind=kind, sentinel=SENTINEL, source=f"scorecard:{here}#verdict",
+                claim=program_lib.ascii_fold(claim), root=root):
+            observed += 1
+        if cp_status:
+            fm = program_lib.read_program(pid, root=root)["frontmatter"]
+            cps = [dict(c) for c in fm.get("checkpoints") or [] if isinstance(c, dict)]
+            for c in cps:
+                if c.get("id") == CHECKPOINT_ID:
+                    c["status"] = cp_status
+            updates["checkpoints"] = cps
+    program_lib.update_frontmatter(pid, updates, root=root)
+    return {"status": "synced", "program_id": pid, "observed": observed,
+            "pace": (updates["series"]["act"] or [None])[-1], "verdict": bottom}
+
+
+def _sync_quietly(data_path):
+    """The record/stop hook: never fails the scorecard refresh itself."""
+    try:
+        res = sync_program(data_path)
+    except Exception as e:  # a program write problem must not lose the reading
+        return f"WARNING: program sync failed: {e}"
+    if res["status"] == "synced":
+        return (f"program {res['program_id']}: {res['observed']} observation(s) added, "
+                f"pace {res['pace']}" + (f", verdict {res['verdict']}" if res.get("verdict") else ""))
+    return "program: none linked (run link-program)" if res["status"] == "unlinked" else ""
+
+
 # --- CLI -------------------------------------------------------------------
 
 def _render(data_path, out=None):
@@ -477,6 +805,11 @@ def main(argv=None):
     s = sub.add_parser("schedule"); s.add_argument("--data", required=True)
     s.add_argument("--hour", type=int, default=9, help="local hour to run")
     t = sub.add_parser("stop"); t.add_argument("--data", required=True)
+    lk = sub.add_parser("link-program"); lk.add_argument("--data", required=True)
+    lk.add_argument("--program", help="link this did-it-work program (PROG-NNNN)")
+    lk.add_argument("--no-propose", action="store_true",
+                    help="only report when no program exists; do not file a setup card")
+    sp = sub.add_parser("sync-program"); sp.add_argument("--data", required=True)
     a = ap.parse_args(argv)
 
     try:
@@ -500,6 +833,10 @@ def main(argv=None):
                 print(w)
             save(a.data, data)
             print(f"recorded -> {rel(a.data)}")
+            if data["kind"] == "adoption":
+                line = _sync_quietly(a.data)
+                if line:
+                    print(line)
         elif a.cmd == "render":
             print(f"rendered -> {rel(_render(a.data, a.out))}")
         elif a.cmd == "schedule":
@@ -508,6 +845,30 @@ def main(argv=None):
         elif a.cmd == "stop":
             job = stop_schedule(a.data)
             print(f"stopped {job['id']}" if job else "no schedule to stop")
+            line = _sync_quietly(a.data)
+            if line:
+                print(line)
+        elif a.cmd == "link-program":
+            res = link_program(a.data, a.program, propose=not a.no_propose)
+            st = res["status"]
+            if st in ("linked", "already-linked"):
+                print(f"{st} {res['program_id']} ({res['how']})")
+                print(_sync_quietly(a.data))
+            elif st == "proposed":
+                print(f"proposed: no did-it-work program yet - setup card {res['task_id']} "
+                      f"(the scorecard links itself once the operator creates it)")
+            elif st == "none":
+                print("none: no did-it-work program for this feature")
+            else:
+                print(f"ambiguous: {', '.join(res['candidates'])} - rerun with --program")
+                return 1
+        elif a.cmd == "sync-program":
+            res = sync_program(a.data)
+            if res["status"] == "synced":
+                print(f"synced {res['program_id']}: {res['observed']} observation(s) added, "
+                      f"pace {res['pace']}")
+            else:
+                print(f"{res['status']}: nothing written")
     except (ValueError, KeyError, TypeError, FileNotFoundError) as e:
         print(f"ERROR: {e}")
         return 1
