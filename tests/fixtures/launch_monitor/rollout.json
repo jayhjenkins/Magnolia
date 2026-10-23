@@ -1,0 +1,18 @@
+{
+  "kind": "rollout",
+  "feature": "Sample Forms",
+  "slug": "sample-forms",
+  "area": "Resident Experience",
+  "launched": "2026-10-01",
+  "launch": {"summary": "New form builder", "surfaces": ["Forms page"], "cohort": "flag sample-forms 25%"},
+  "tag_audit": [{"name": "Submit button", "id": "abc123", "verdict": "Normal", "notes": "Isolates the submit button"}],
+  "metrics": [
+    {"key": "completion", "name": "Form completion rate", "definition": "submits / starts", "role": "goal",
+     "baseline": "none exists", "target": ">= 70%", "current": "64.0%", "n": 400, "status": "Tracking"},
+    {"key": "rage", "name": "Rage-click rate", "definition": "rage clicks / page views", "role": "dnh",
+     "baseline": "1.1% mean (0.9-1.3%)", "target": "<= 1.5% sustained", "current": "1.2%", "status": "Normal"}
+  ],
+  "stopping_rule": {"target_n": 1000, "basis": "ci-precision"},
+  "log": [{"time": "2026-10-02 09:00", "flag": "normal", "values": {"completion": "64.0%", "rage": "1.2%"}}],
+  "report_out": {"state": "pending"}
+}

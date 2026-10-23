@@ -64,7 +64,7 @@ Auto-ship runs **only in trusted backend processes** (the judge), never the head
 
 ## 8. Cron
 
-Recurring jobs live in `datasets/cron/jobs.json` with an atomic counter at `datasets/cron/_counter`. A daemon thread in `task_server.py` ticks them; created tasks flow through the normal dispatch pipeline. Title/description template vars (`{date}`, `{week}`, `{month}`, `{year}`) resolve at execution time.
+Recurring jobs live in `datasets/cron/jobs.json` with an atomic counter at `datasets/cron/_counter`. A daemon thread in `task_server.py` ticks them; created tasks flow through the normal dispatch pipeline. Title/description template vars (`{date}`, `{week}`, `{month}`, `{year}`) resolve at execution time. A job's `task_template` may also carry `task_type`, which routes each run to a specific worker, and `output_format: html`, which asks for a page back. That is how a job produces a reviewable artifact each period. Example: `/launch-monitor`'s adoption scorecard schedules `adoption-scorecard-refresh` runs (worker `scripts/workers/adoption-scorecard.md`; data and rendering in `scripts/launch_monitor_lib.py` and `scripts/launch_monitor_render.py`). Edits in the Schedules tab merge into the template, so these fields survive.
 
 **Canonical source:** `scripts/cron_lib.py`; `scripts/cron_scheduler.py`.
 
