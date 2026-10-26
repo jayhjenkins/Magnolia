@@ -107,6 +107,25 @@ Task {task_id}. Follow these steps:
    5. Only leave JIRA_PARENT empty as a last resort — and flag it in the draft
       with a note: "No parent Feature found — operator should wire manually."
 
+5c. Check for an existing PRD before drafting a ticket:
+   New requirements for a feature that already has a product package belong in
+   that package's PRD, not in a new Jira issue. List
+   `datasets/product/packages/*/*/PRD_*.md` and match on the feature name, then
+   search qmd `product_artifacts` with lex and vec queries (package slugs and task
+   wording often differ, e.g. "board communications hub" vs
+   `PRD_board-to-homeowner-communication.md`). If a PRD covers this feature area
+   AND the task describes new or changed requirements (not a bug in shipped code,
+   and not an explicit ask to file a ticket against a named Jira key or parent):
+   - Do NOT draft a Jira issue. Edit the PRD in place: add the requirement to the
+     right use case and requirements table, add any open question, bump its
+     version, and add a changelog line naming the source (meeting date or task id).
+   - Note which sections changed:
+     `./scripts/task.sh update {task_id} --actor agent --comment "PRD updated: <sections>"`
+   - Complete with the PRD as the output (this replaces the no-`--output` rule
+     below): `./scripts/task.sh agent:complete {task_id} --output "<PRD path>"`
+   - If you cannot tell whether the operator wants a PRD update or a ticket, run
+     `agent:ask` naming the PRD path you found, then STOP.
+
 6. Pick the issue type:
    - **Bug** — client-reported (Zendesk, customer). Lands on the team's kanban/backlog.
    - **Regression Defect** — internally-found regression (QA, internal test). Lands on the team's kanban/backlog.
@@ -290,4 +309,4 @@ Task {task_id}. Follow these steps:
 - The <!-- JIRA_DRAFT --> format must be exact — the UI parses it.
 - When the task references an EXISTING issue key, draft a `<!-- JIRA_UPDATE -->` block, not a `<!-- JIRA_DRAFT -->` block.
 - The `<!-- JIRA_UPDATE -->` format must be exact — the UI parses it.
-- After drafting, call agent:complete (no --output) and STOP. The human publishes via the UI. Use agent:ask only for a genuine blocking question.
+- After drafting, call agent:complete (no --output) and STOP. (Exception: a PRD update per step 5c completes with the PRD as `--output`.) The human publishes via the UI. Use agent:ask only for a genuine blocking question.

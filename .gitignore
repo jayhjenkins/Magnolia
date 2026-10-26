@@ -147,6 +147,8 @@ private/
 /.claude/commands/scorecard-update.md
 /.claude/commands/pm-agent-activation.md
 /scripts/build_scorecard_dashboard.py
+/scripts/frustration_index.py
+/tests/test_frustration_index.py
 /requirements-rocks.txt
 
 # Personal editor + doc-sync state (per machine, never shared)
