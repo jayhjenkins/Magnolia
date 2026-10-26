@@ -253,3 +253,10 @@ def test_reschedule_after_stop(monkeypatch, tmp_path):
     lib.stop_schedule(str(path))
     second = lib.schedule_adoption(str(path))
     assert second["id"] != first["id"]
+
+
+def test_record_rollout_keeps_row_note():
+    d = fixture("rollout.json")
+    lib.record_rollout(d, {"time": "t2", "flag": "normal", "note": "concentration flag",
+                           "metrics": {"completion": {"current": "65%"}}})
+    assert d["log"][-1]["note"] == "concentration flag"
