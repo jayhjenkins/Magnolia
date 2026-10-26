@@ -357,6 +357,8 @@ def record_rollout(data, row):
         raise ValueError(f"flag must be one of {LOG_FLAGS}")
     entry = {"time": row["time"], "flag": row["flag"],
              "values": {k: v.get("current") for k, v in row["metrics"].items()}}
+    if row.get("note"):
+        entry["note"] = row["note"]
     log = data.setdefault("log", [])
     log[:] = [r for r in log if r.get("time") != entry["time"]] + [entry]
     for key, v in row["metrics"].items():
