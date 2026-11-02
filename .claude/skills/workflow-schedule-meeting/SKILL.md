@@ -93,6 +93,8 @@ If `source_meeting` exists, read the transcript and look for scheduling hints:
 
 Use these to narrow the search window. If no hints, default to **next 5 business days**.
 
+**Need-by date.** Also read the task and transcript for the date the meeting is FOR, even when nobody names a meeting day: "build is ready Oct 29", "Home moves into Orchestra next week", "before the demo", "test Oct 29-Nov 5". The meeting is useful only before (or inside) that window. Write the need-by date in your notes, end the first search at it, and run the Step 4 expansion only after the window has been searched in full, including the 30-minute duration retry. Slots after the need-by date count as compromised for Rule 8, and Rule 9 says how to label them.
+
 **Same-day and next-day urgency.** When the task or transcript says "today",
 "this afternoon", "ASAP", or "tomorrow", the request is time-critical — the
 operator wants the meeting on THAT day, not next week. Set `--start` to
@@ -175,6 +177,8 @@ Write a `## Suggested Times` section into the task description. Each slot MUST i
 6. **Protected blocks are exclusions, not soft conflicts.** Graph often reports the operator as free during holds, so check every slot against the Calendar Structure Reference yourself. Drop any slot that overlaps a Focus Time block, the Friday 2:00-5:00 PM protected block, the Lunch Hold, or the 9:00-9:30 AM drop-off buffer. Rule 3 does not apply to these. Use one only if Rule 8's widened search still leaves fewer than 3 slots: rank it last and note "gives up your protected {block}".
 7. **Overlapping a fixed meeting is a conflict.** If a slot's time range intersects any meeting listed in the Calendar Structure Reference (Daily Anchors or Day Characters, e.g. Wed 2:00-3:00 PM vs Home L10 at 2:30), drop it or label it "overlaps {meeting}" and rank it with conflicted slots. "Right before" / "tight transition" is only for a slot that ends at or before the next meeting starts.
 8. **Widen before padding.** A clean slot = all required attendees free, no protected block (Rule 6), no fixed-meeting overlap (Rule 7). If the window has fewer than 3 clean slots, run the Step 4 expansion once (add 5 business days, or for same-day/next-day asks, the next 1-2 business days) before filling with compromised slots. Say in the completion comment how many clean slots were found and why any compromised ones remain.
+9. **Inside the need-by window first.** When Step 2 found a need-by date, rank clean slots inside the window first. A slot after the need-by date is labelled "after {need-by event}" and ranked below every in-window slot. If no option falls inside the window, the completion comment names each business day in the window and the reason it has no option (e.g. "Nov 3-4: you are busy all afternoon; Nov 5: Sagar busy"). Never skip days without a reason.
+10. **The requester and the work's owner are required.** The person who asked for the meeting, or who owns the work being reviewed, must be free. A slot where that person is busy is not an option. Drop it, don't pad with it. Tentative is a conflict for Rule 2 ranking. Before falling back to slots where they are busy, retry the window at 30 minutes and across the full 9:30 AM-5:00 PM day. If they are still busy in every slot, use `agent:ask` with the closest two times and the reason.
 
 **For each slot, cross-reference the ET time against the Operator's Calendar Structure Reference (below) and append a short contextual note** after the availability info. The note should help the operator evaluate soft tradeoffs at a glance. Keep each note to 1 short sentence max.
 
@@ -223,7 +227,7 @@ Also update the description body to include the `## Suggested Times` section. Us
 
 **Gate before completing.** Re-read the task frontmatter. If any `meeting_attendees` entry has no `@`, go back to Step 3 (resolve it or `agent:ask` and STOP). If any slot violates Slot quality rules 0, 6, or 7 without the required note, fix the slot list first.
 
-**Per-slot check (write it out before completing).** For each slot, list in your own notes: (a) the fixed meetings and protected blocks from the Calendar Structure Reference that fall on that day, and whether the slot's start-to-end range intersects any of them (compare end time to the next meeting's start, not just the start); (b) whether the day matches the day the ask named. Any slot that intersects must be dropped or labelled "overlaps {meeting}" per Rule 7. Make sure the option numbers in your completion comment match the `<!-- SLOT:N -->` numbers exactly.
+**Per-slot check (write it out before completing).** For each slot, list in your own notes: (a) the fixed meetings and protected blocks from the Calendar Structure Reference that fall on that day, and whether the slot's start-to-end range intersects any of them (compare end time to the next meeting's start, not just the start); (b) whether the day matches the day the ask named; (c) whether the slot is on or before the need-by date (Rule 9); (d) whether the requester / owner is free (Rule 10). Any slot that intersects must be dropped or labelled "overlaps {meeting}" per Rule 7. Make sure the option numbers in your completion comment match the `<!-- SLOT:N -->` numbers exactly.
 
 ```bash
 ./scripts/task.sh agent:complete {TASK_ID}
@@ -286,6 +290,8 @@ Use this reference when annotating suggested time slots in Step 5.
 - Option numbers in the completion comment match the SLOT numbers; day named in the ask was searched in full before other days
 - Every attendee is an email; missing or inferred attendees are named under **Attendees to confirm**
 - No slot sits in a protected block or overlaps a fixed meeting unless it is ranked last with that stated
+- When the context implies a need-by date, the first options fall before it, or the completion comment gives a reason for each skipped day in the window
+- No option has the requester or the work's owner busy
 - Working sessions, reviews, and sign-offs name the expected output or decision in `meeting_description`
 - HTML comments in exact `<!-- SLOT:N|start|end -->` format
 - Display times in ET with day-of-week

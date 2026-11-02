@@ -60,7 +60,7 @@ Task {task_id}. Follow these steps:
    Look for: meeting_attendees, meeting_duration, meeting_title, meeting_description.
 
 2. Load the schedule-meeting skill:
-   Read .claude/skills/workflows/schedule-meeting/SKILL.md and follow it.
+   Read .claude/skills/workflow-schedule-meeting/SKILL.md and follow it.
 
 3. Mark it started:
    Run: ./scripts/task.sh agent:start {task_id}
