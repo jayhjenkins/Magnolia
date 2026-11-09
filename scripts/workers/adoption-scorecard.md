@@ -85,8 +85,12 @@ Task {task_id}. Follow these steps:
    starting point. For a metric that is Behind, give the pace it now needs (e.g. "+40 a week
    to reach 200 by Dec 30"). If a reading's notes carry a caveat that changes how the
    number reads (anonymous visitors included, a partial segment, a proxy), say it here -
-   notes are not shown on the page. State facts plainly; no extreme qualifiers. Do not
-   restate the table.
+   notes are not shown on the page - and say whether the target was set on the same basis
+   (compare the metric's `baseline.method` and `target`). If you cannot tell, say so; do not
+   leave the caveat hanging. With fewer than 3 readings after the baseline, a week-over-week
+   move is not yet a trend: say how many readings the pace rests on (e.g. "based on one week
+   of data") and do not call the change a trend. State facts plainly; no extreme qualifiers.
+   Do not restate the table.
 7. If today is on or after the latest metric target date (`target.date`, else launch +
    90 days): set `verdict` to `{"bottom_line": "<exactly Hit target, Partly hit, or Missed target>", "summary": "<one or two sentences>"}`
    and run `python3 scripts/launch_monitor_lib.py stop --data <data file>` so the
