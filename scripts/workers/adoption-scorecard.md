@@ -83,7 +83,11 @@ Task {task_id}. Follow these steps:
    attention. Use each metric's `status` exactly as stored (after `record`) - the read,
    the table, and the tiles must agree. A `Baseline` metric is not Behind: it is the
    starting point. For a metric that is Behind, give the pace it now needs (e.g. "+40 a week
-   to reach 200 by Dec 30"). If a reading's notes carry a caveat that changes how the
+   to reach 200 by Dec 30") and set it against the latest period's actual change in the
+   same sentence. Behind means below the straight line from baseline to target; if the
+   actual change already meets the pace now needed, say both ("behind the plan line by
+   about 40,000, but last week's +52,000 is about the +54,000 a week now needed"), so the
+   read and the Behind status do not seem to disagree. If a reading's notes carry a caveat that changes how the
    number reads (anonymous visitors included, a partial segment, a proxy), say it here -
    notes are not shown on the page - and say whether the target was set on the same basis
    (compare the metric's `baseline.method` and `target`). If you cannot tell, say so; do not
@@ -91,6 +95,12 @@ Task {task_id}. Follow these steps:
    move is not yet a trend: say how many readings the pace rests on (e.g. "based on one week
    of data") and do not call the change a trend. State facts plainly; no extreme qualifiers.
    Do not restate the table.
+   Provenance: if a pull for this period failed earlier in this task or a previous run
+   (auth error, tool error) and a later retry succeeded, say so in the read with the pull
+   date, e.g. "Nov 2-8 pulled Nov 9 after Pendo re-auth". If no retry succeeded, the
+   reading stays `"status": "error"` and the read says the value is missing. Never leave an
+   earlier "could not be pulled" comment or read standing beside a number, or a number
+   standing without saying how it was obtained after a failed pull.
 7. If today is on or after the latest metric target date (`target.date`, else launch +
    90 days): set `verdict` to `{"bottom_line": "<exactly Hit target, Partly hit, or Missed target>", "summary": "<one or two sentences>"}`
    and run `python3 scripts/launch_monitor_lib.py stop --data <data file>` so the
