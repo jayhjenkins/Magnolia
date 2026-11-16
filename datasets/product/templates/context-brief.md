@@ -57,6 +57,8 @@
 | E2 | Usage data | {analytics source + query or report} | {date range} | {metric and value} |
 | E3 | Support | {ticket source + query or ticket IDs} | {date range} | {count / theme} |
 | E4 | Sales | {call source + call IDs} | {date range} | {theme} |
+| E5 | Feedback | Pendo Listen feedback ({tool + search terms, or feedback IDs}) | {date range} | {insight / topic count / verbatim, account, alert} |
+| E6 | Idea | Pendo Listen idea "{title}" ({idea ID}) | {created date} | {status; N votes from M accounts} |
 
 ### Customer voice
 
