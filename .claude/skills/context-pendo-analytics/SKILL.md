@@ -100,10 +100,12 @@ All tools are prefixed with `mcp__claude_ai_Pendo__`. Every call must include `s
 
 | Tool | Purpose | Key Parameters |
 |------|---------|----------------|
-| `get_feedback_items` | Raw customer feedback entries (max 30 per call) | Filters below |
-| `get_feedback_insights` | AI-extracted actionable insights with supporting quotes | Filters below |
-| `generate_feedback_topics` | AI-clustered topic themes with counts | Filters below |
-| `get_ideas` | Internal product ideas | Filters below |
+| `getFeedbackItems` | Raw customer feedback entries (max 30 per call): account, visitor, importance, source, alerts, linked ideas | Filters below |
+| `getFeedbackInsights` | AI-extracted actionable insights with supporting quotes (max 50 per call) | Filters below |
+| `generateFeedbackTopics` | AI-clustered topic themes with counts | Filters below |
+| `getIdeas` | Product ideas (max 30 per call): status, `voteCount`, `accountVoteCount`, votes, linked feedback | Filters below; `statusNames`, `labels` |
+
+Listen has two areas. **Feedback** is what customers submitted (the first three tools). **Ideas** are the product team's enhancement ideas that customers vote on (`getIdeas`). Rank ideas by `voteCount` for demand and `accountVoteCount` for breadth. When `accountVoteCount` is much lower than `voteCount`, a few accounts voted many times.
 
 **Listen filter options:**
 - `accountTypes`: Customer, Prospect, Churned
@@ -205,13 +207,13 @@ Useful for monitoring AI agent performance, identifying common user intents, and
 **Use case:** "What are customers saying about invoicing?" or "What feedback themes are emerging?"
 
 **Query approach:**
-1. Start with `get_feedback_insights` for a quick AI-summarized overview (pass `subId` and relevant filters)
-2. Use `generate_feedback_topics` to see thematic clustering with counts
-3. Drill into `get_feedback_items` for raw feedback with specific filters
+1. Start with `getFeedbackInsights` for a quick AI-summarized overview (pass `subId` and relevant filters)
+2. Use `generateFeedbackTopics` to see thematic clustering with counts
+3. Drill into `getFeedbackItems` for raw feedback with specific filters
 
 **Example with filters:**
 ```
-get_feedback_insights:
+getFeedbackInsights:
   subId: "{subId}"   # from `profile_lib.py --pendo-subid`
   similaritySearchTerms: "invoicing payments billing"
   accountTypes: ["Customer"]
@@ -226,6 +228,32 @@ get_feedback_insights:
 - **Top themes**: {theme 1} ({count}), {theme 2} ({count}), ...
 - **Key quotes**: "{verbatim quote}" -- {account name}
 - **Alerts**: {Churn Risk: N, High Frustration: N, Blocker to Sale: N}
+```
+
+### Pattern 5b: Pendo Listen Ideas Query
+
+**Use case:** "Is there already an idea for this, and how many customers want it?"
+
+**Query approach:**
+1. Call `getIdeas` with `subId` and `filters.exactMatchSearchTerms` set to short word stems (e.g. `approv`, `invoice`). **Do not rely on `similaritySearchTerms` for ideas**: it does not narrow results and returns the newest ideas regardless of topic. Narrow further with `productAreaIds` or `labels` if needed.
+2. Also harvest `linkedIdeas` IDs from relevant `getFeedbackItems` results and fetch them with `filters.ideaIds`; this catches ideas whose wording does not match your stems
+3. Rank results by `voteCount` (demand) and `accountVoteCount` (breadth); note each idea's `status`
+4. For the top ideas, pass `linkedFeedbackItems` IDs to `getFeedbackItems` (`filters.feedbackIds`) to pull the customer quotes behind the votes
+
+**Example:**
+```
+getIdeas:
+  subId: "{subId}"   # from `profile_lib.py --pendo-subid`
+  filters:
+    exactMatchSearchTerms: ["invoic", "billing"]
+```
+
+**Output format:**
+```markdown
+## Ideas: {Topic}
+| Idea | Status | Votes | Accounts voting | Linked feedback |
+|------|--------|-------|-----------------|-----------------|
+| {title} | {status.name} | {voteCount} | {accountVoteCount} | {count} |
 ```
 
 ### Pattern 6: Native Mobile App Usage (single-app web + native)
@@ -327,6 +355,11 @@ visitorQuery:
 
 ## Integration with PM Workflows
 
+### With Context Brief (`workflow-context-brief`, Phase 1 of `/ship-it` and `/prep`)
+- Run both Listen areas for the topic: Feedback (Pattern 5) and Ideas (Pattern 5b)
+- Each insight, topic cluster, quoted feedback item, or idea becomes a cited `E#` evidence row
+- Usage baselines for the problem area feed the brief's Behavioral baselines table
+
 ### With PRD Creation (`prd-creation` skill)
 - Pull current usage data for the problem area via `activityQuery`
 - Quantify the opportunity with visitor/account counts
@@ -354,7 +387,7 @@ visitorQuery:
 
 ### With CS Prep (`cs-prep` skill)
 - Pull account-level usage via `accountQuery` for QBR briefs
-- Surface account-specific feedback from Pendo Listen via `get_feedback_items`
+- Surface account-specific feedback from Pendo Listen via `getFeedbackItems` (filter by `accountIds`)
 - Check `productEngagementScore` for the account's app engagement
 
 ### With Metric Diagnosis (`metric-diagnosis` workflow)

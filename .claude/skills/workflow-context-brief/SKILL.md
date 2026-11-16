@@ -42,8 +42,16 @@ Run what is available; record each finding as an `E#` row with source, date, and
 |--------|-----|-------|
 | Meetings, research, prior artifacts | `context-search` skill (qmd), concept queries in customer language; grep for exact customer names | Customer voice, named customers, personas, workaround |
 | Product usage | `context-pendo-analytics` skill | Behavioral baselines, reach |
+| Pendo Listen: Feedback and Ideas | `context-pendo-analytics` skill, Patterns 5 and 5b (see below) | Customer voice, named customers, demand, reach |
 | Support tickets / sales calls / eng work items | `context-databricks-analytics` skill | Evidence counts, themes, reach |
 | Research library | `context-research-gathering` skill | Market & competitive context |
+
+**Pendo Listen (always run both areas when Pendo is connected).** Get the subscription ID with `python3 scripts/profile_lib.py --pendo-subid`. For Feedback, pass the Step 1 search terms as `filters.similaritySearchTerms`; Ideas need a different approach (below).
+
+- **Listen Feedback** (what customers submitted): `getFeedbackInsights` for distilled insights with quotes, then `generateFeedbackTopics` for theme counts, then `getFeedbackItems` for verbatim feedback. Record the account name, date, feedback type, and any alert (Churn Risk, High Frustration, Blocker to Sale). Verbatim feedback can go in Customer voice and Named customers.
+- **Listen Ideas** (product ideas customers vote on): `getIdeas`. Semantic search does not narrow ideas (`similaritySearchTerms` returns the newest ideas regardless of topic), so find them two ways: (a) `filters.exactMatchSearchTerms` with short word stems from Step 1 (e.g. `approv`, `invoice`), optionally narrowed by `productAreaIds` or `labels`; (b) collect the `linkedIdeas` IDs from the feedback items above and fetch them with `filters.ideaIds`. Record each relevant idea's title, status, `voteCount`, and `accountVoteCount`. An existing idea with votes is demand evidence. If it is already in progress or shipped, tell the PM. For the top ideas, pull their `linkedFeedbackItems` with `getFeedbackItems` (`filters.feedbackIds`) for the quotes behind the votes.
+
+Results are capped (30 items; 50 insights) and the response summary gives the total match count. Record the total, not just what came back. If either area returns nothing, say so in the evidence summary ("no Listen ideas match"). An empty result is a finding, not a missing source.
 
 Check for an existing package or PRD on the same topic (`context-search` over product artifacts). If one exists, tell the PM and link it.
 
@@ -88,6 +96,7 @@ PASS requires **at least one clearly stated customer problem backed by data**: t
 | Writing a solution as the problem | Restate as the customer's barrier; solutions go to Phase 2 |
 | Uncited claims stated as fact | Add `[E#]` or label *(PM assertion)* / *(assumption)* |
 | Blocking because analytics is not connected | Note it under Sources not available; continue |
+| Checking Listen Feedback but skipping Listen Ideas (or the reverse) | Run both; they are separate areas with separate tools |
 | Passing Gate 1 on PM assertion alone | Gate 1 needs at least one real data source |
 | Writing `context-brief-v2.md` | Revise the existing `context-brief.md` in place |
 | Hardcoding a person, team, or company name | Read it from the profile |
