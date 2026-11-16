@@ -58,7 +58,8 @@ Examples of rewrites:
 - Name what the session should produce or decide (e.g. "Output: a JTBD map for the five admin flows and a list of UX inconsistencies", "Decide which PRs must land before the demo").
 - List the concrete items in scope when the ask names them as a set ("the five flows", "everyone's hypotheses") — spell them out from the source transcript rather than referring to them by count.
 - Point at any pre-read that exists (survey data, PRD, doc path or link from the transcript or task). If none is known, omit the line; do not invent one.
-Keep it to 2-4 short lines total.
+If the source names prep someone owes before the meeting ("send the MC list over", "pull the association counts"), add a `Before:` line naming who brings what, so the meeting is spent deciding. If the source states the operator's position on the question (e.g. "own home services, Thumbtack as secondary"), open the agenda with it so the group starts from it.
+Keep it to 2-5 short lines total.
 
 ### 1b. Detect Recurring Series
 
@@ -93,6 +94,8 @@ If `source_meeting` exists, read the transcript and look for scheduling hints:
 
 Use these to narrow the search window. If no hints, default to **next 5 business days**.
 
+**Need-by date.** Also read the task and transcript for the date the meeting is FOR, even when nobody names a meeting day: "build is ready Oct 29", "Home moves into Orchestra next week", "before the demo", "test Oct 29-Nov 5". The meeting is useful only before (or inside) that window. Write the need-by date in your notes, end the first search at it, and run the Step 4 expansion only after the window has been searched in full, including the 30-minute duration retry. Slots after the need-by date count as compromised for Rule 8, and Rule 9 says how to label them.
+
 **Same-day and next-day urgency.** When the task or transcript says "today",
 "this afternoon", "ASAP", or "tomorrow", the request is time-critical — the
 operator wants the meeting on THAT day, not next week. Set `--start` to
@@ -123,6 +126,8 @@ If any attendee entry looks like a name (no `@`), attempt to resolve it in this 
 **Write resolved emails back.** Once a name resolves, replace it in the `meeting_attendees` frontmatter with the email, so the invite created from the slot picker reaches them. An email guessed from a naming pattern (e.g. `first.last@`) is NOT resolved: treat it as unresolved and list it under **Attendees to confirm**.
 
 **Group references and inferred attendees.** If the task or transcript invites a group ("the team", "Joshua and others", "everyone from standup"), expand it from the source transcript's `participants:` / `participant_emails:` frontmatter. If the group still can't be fully named, or an attendee was inferred from an `Unknown` speaker label, propose slots for the attendees you have AND add an `**Attendees to confirm:**` line under the slot list naming who is missing or unconfirmed and why. Repeat that in the `agent:complete` comment. Do not present an inferred list as final.
+
+**Invite who the ask names.** Required attendees are the operator plus the people the task names as attending. Someone who proposed or suggested the meeting in the source (e.g. "she suggested the three of them sit down") is not an attendee unless the ask names them as one. If you think they should be there, add them as Optional (see below), never required, and say why under **Attendees to confirm**. An optional or added person's calendar never sets the ranking, never shortens the meeting, and never pushes it later: a slot where only they are busy is a clean slot, noted "{name} (optional) busy".
 
 **Organizer as attendee.** Always include the operator (their email from `python3 -c "import sys; sys.path.insert(0,'scripts'); import profile_lib; print(profile_lib.email())"`) as an explicit attendee in the `--attendees` list so they appear on the invite — do not assume the calendar provider adds the organizer automatically.
 
@@ -175,6 +180,9 @@ Write a `## Suggested Times` section into the task description. Each slot MUST i
 6. **Protected blocks are exclusions, not soft conflicts.** Graph often reports the operator as free during holds, so check every slot against the Calendar Structure Reference yourself. Drop any slot that overlaps a Focus Time block, the Friday 2:00-5:00 PM protected block, the Lunch Hold, or the 9:00-9:30 AM drop-off buffer. Rule 3 does not apply to these. Use one only if Rule 8's widened search still leaves fewer than 3 slots: rank it last and note "gives up your protected {block}".
 7. **Overlapping a fixed meeting is a conflict.** If a slot's time range intersects any meeting listed in the Calendar Structure Reference (Daily Anchors or Day Characters, e.g. Wed 2:00-3:00 PM vs Home L10 at 2:30), drop it or label it "overlaps {meeting}" and rank it with conflicted slots. "Right before" / "tight transition" is only for a slot that ends at or before the next meeting starts.
 8. **Widen before padding.** A clean slot = all required attendees free, no protected block (Rule 6), no fixed-meeting overlap (Rule 7). If the window has fewer than 3 clean slots, run the Step 4 expansion once (add 5 business days, or for same-day/next-day asks, the next 1-2 business days) before filling with compromised slots. Say in the completion comment how many clean slots were found and why any compromised ones remain.
+9. **Inside the need-by window first.** When Step 2 found a need-by date, rank clean slots inside the window first. A slot after the need-by date is labelled "after {need-by event}" and ranked below every in-window slot. If no option falls inside the window, the completion comment names each business day in the window and the reason it has no option (e.g. "Nov 3-4: you are busy all afternoon; Nov 5: Sagar busy"). Never skip days without a reason.
+10. **The requester and the work's owner are required.** The person who asked for the meeting (the operator, or a named attendee who asked to meet; not someone who only suggested that other people meet), or who owns the work being reviewed, must be free. A slot where that person is busy is not an option. Drop it, don't pad with it. Tentative is a conflict for Rule 2 ranking. Before falling back to slots where they are busy, retry the window at 30 minutes and across the full 9:30 AM-5:00 PM day. If they are still busy in every slot, use `agent:ask` with the closest two times and the reason.
+11. **Urgent asks: offer a trade-off before going past the need-by.** When the ask is same-day/next-day, or the need-by date is within 3 business days, and the urgent window plus Rule 8's 1-2 day widening still has fewer than 3 clean slots, look for slots where every required attendee is free and the only problem is one of the operator's own movable commitments: the Thursday 1:00-3:00 PM 1:1 block, L10 Follow-Ups, an optional or tentative standup, or a recurring 1:1 that could move. Offer up to 2 of them labelled "trade-off: move/skip {meeting}" and rank them above any slot more than 2 business days past the need-by. These stay excluded: Focus Time, the Friday 2:00-5:00 PM block, the Lunch Hold, the drop-off buffer, and team or leadership meetings the operator runs or attends as a core member (Home L10, Product L10, Payments L10, exec reviews). A slot where a required attendee is busy is not a trade-off. In the completion comment, say which options are trade-offs and which are past the need-by.
 
 **For each slot, cross-reference the ET time against the Operator's Calendar Structure Reference (below) and append a short contextual note** after the availability info. The note should help the operator evaluate soft tradeoffs at a glance. Keep each note to 1 short sentence max.
 
@@ -223,7 +231,7 @@ Also update the description body to include the `## Suggested Times` section. Us
 
 **Gate before completing.** Re-read the task frontmatter. If any `meeting_attendees` entry has no `@`, go back to Step 3 (resolve it or `agent:ask` and STOP). If any slot violates Slot quality rules 0, 6, or 7 without the required note, fix the slot list first.
 
-**Per-slot check (write it out before completing).** For each slot, list in your own notes: (a) the fixed meetings and protected blocks from the Calendar Structure Reference that fall on that day, and whether the slot's start-to-end range intersects any of them (compare end time to the next meeting's start, not just the start); (b) whether the day matches the day the ask named. Any slot that intersects must be dropped or labelled "overlaps {meeting}" per Rule 7. Make sure the option numbers in your completion comment match the `<!-- SLOT:N -->` numbers exactly.
+**Per-slot check (write it out before completing).** For each slot, list in your own notes: (a) the fixed meetings and protected blocks from the Calendar Structure Reference that fall on that day, and whether the slot's start-to-end range intersects any of them (compare end time to the next meeting's start, not just the start); (b) whether the day matches the day the ask named; (c) whether the slot is on or before the need-by date (Rule 9); (d) whether the requester / owner is free (Rule 10). Any slot that intersects must be dropped or labelled "overlaps {meeting}" per Rule 7. Make sure the option numbers in your completion comment match the `<!-- SLOT:N -->` numbers exactly.
 
 ```bash
 ./scripts/task.sh agent:complete {TASK_ID}
@@ -286,6 +294,10 @@ Use this reference when annotating suggested time slots in Step 5.
 - Option numbers in the completion comment match the SLOT numbers; day named in the ask was searched in full before other days
 - Every attendee is an email; missing or inferred attendees are named under **Attendees to confirm**
 - No slot sits in a protected block or overlaps a fixed meeting unless it is ranked last with that stated
+- When the context implies a need-by date, the first options fall before it, or the completion comment gives a reason for each skipped day in the window
+- No option has the requester or the work's owner busy
+- Required attendees are the operator plus the people the ask names; anyone added is Optional and does not drive ranking or length
+- For urgent asks, a movable operator commitment is offered as a labelled trade-off before any slot more than 2 business days past the need-by
 - Working sessions, reviews, and sign-offs name the expected output or decision in `meeting_description`
 - HTML comments in exact `<!-- SLOT:N|start|end -->` format
 - Display times in ET with day-of-week

@@ -471,6 +471,24 @@ def stop_schedule(data_path):
     return job
 
 
+def refresh_schedule(data):
+    """Copy the cron job's live next_run onto the data file.
+
+    `schedule` snapshots next_run once, so without this the page's "Next refresh"
+    shows the first run date forever. Called on every `record`. Never fails a refresh.
+    """
+    sched = data.get("schedule") or {}
+    if not sched.get("cron_id") or sched.get("stopped"):
+        return
+    try:
+        import cron_lib
+        job = cron_lib.get_job(sched["cron_id"])
+    except Exception:
+        return
+    if job:
+        sched["next_run"] = job.get("next_run") if job.get("enabled") else None
+
+
 # --- The did-it-work link (Cadence) -----------------------------------------
 #
 # The scorecard is the measured evidence for the feature's "Did it work?"
@@ -829,6 +847,7 @@ def main(argv=None):
             if data["kind"] == "adoption":
                 period = a.period or last_closed_period(data.get("cadence", "weekly")).isoformat()
                 warns = record_adoption(data, period, values, a.accept_drift)
+                refresh_schedule(data)
             else:
                 warns = record_rollout(data, values)
             for w in warns:

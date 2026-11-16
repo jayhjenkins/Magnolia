@@ -77,6 +77,8 @@ def test_owner_personal_machinery_is_not_shipped():
         ".claude/commands/scorecard-update.md",
         ".claude/commands/pm-agent-activation.md",
         "scripts/build_scorecard_dashboard.py",
+        "scripts/frustration_index.py",
+        "tests/test_frustration_index.py",
         "requirements-rocks.txt",
     ]
     try:

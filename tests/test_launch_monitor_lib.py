@@ -260,3 +260,21 @@ def test_record_rollout_keeps_row_note():
     lib.record_rollout(d, {"time": "t2", "flag": "normal", "note": "concentration flag",
                            "metrics": {"completion": {"current": "65%"}}})
     assert d["log"][-1]["note"] == "concentration flag"
+
+
+def test_record_refreshes_next_run(monkeypatch, tmp_path):
+    import cron_lib
+    (tmp_path / "_counter").write_text("1")
+    monkeypatch.setattr(cron_lib, "JOBS_FILE", str(tmp_path / "jobs.json"))
+    monkeypatch.setattr(cron_lib, "COUNTER_FILE", str(tmp_path / "_counter"))
+    path = tmp_path / "a.json"
+    path.write_text(json.dumps(fixture("adoption.json")))
+    job = lib.schedule_adoption(str(path))
+    cron_lib.update_job(job["id"], {"next_run": "2099-01-05T13:00:00Z"})  # cron fired, moved on
+    d = json.loads(path.read_text())
+    lib.refresh_schedule(d)
+    assert d["schedule"]["next_run"] == "2099-01-05T13:00:00Z"
+    lib.stop_schedule(str(path))
+    d = json.loads(path.read_text())
+    lib.refresh_schedule(d)  # stopped: stays None
+    assert d["schedule"]["next_run"] is None

@@ -108,7 +108,16 @@ Task {task_id}. Follow these steps:
 - **Voice first.** Match the operator's voice files (`profile/voice/teams.md` +
   `profile/voice/email.md`) precisely. No em dashes in Teams; em dashes are fine
   in email. No corporate filler ("circle back", "per my last", "I hope this finds
-  you well").
+  you well", "get our ducks in a row", "touch base").
+- **Facts match the task.** Every fact in the draft (what is done, queued, shipped,
+  attached, who asked for what) must match the task description and its source. Do not
+  ask someone to do what the task says is already done or queued; do not say something
+  is attached unless the operator attached it; do not narrow or widen the ask. Address
+  a recipient as "you", never in the third person.
+- **Every ask has an owner and a when.** Each request in the message names who does it
+  and by when (a day or a time), e.g. "can you bring a first pass on expansion criteria
+  and cost guardrails by 3 today". If the task gives no date, pick a reasonable one and
+  phrase it as a question ("by tomorrow work?"). Open with the point, not a warm-up.
 - **The card is the deliverable.** The message lives in the task's message fields —
   no draft file, no Word document. Don't pass `--output` on complete.
 - **Draft only — never send.** Sending is the operator's manual step from the card.
@@ -139,5 +148,7 @@ Task {task_id}. Follow these steps:
 - **Pre-completion self-check.** Before `agent:complete`, verify: (1) you called
   `task.sh update` with a `--message-body` containing composed message text — not
   task metadata, system notes, or an activity log; (2) the body has no bracket
-  placeholders; (3) the message is addressed to a named person, not a role label.
+  placeholders; (3) the message is addressed to a named person, not a role label;
+  (4) every stated fact matches the task (nothing already done is asked for again,
+  nothing is said to be attached that is not); (5) every ask names an owner and a when.
   If any check fails, fix it before completing.

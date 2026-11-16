@@ -51,7 +51,7 @@ A new state model requires a design doc and a gate change — deliberately hard.
 
 **Rate fence (Goodhart guard).** Per-person nudge caps (`max_nudges_per_person_per_week`) are part of the emitter schema, enforced by the reconciler off a period-keyed counter on the program — the cheap "nudge harder" path is fenced in the schema, not left to good behavior.
 
-**The clock.** A `CadenceScheduler` daemon (sibling to `CronScheduler`) in `task_server.py` ticks reconcile on a schedule and on board startup. Reconcile is idempotent, so granularity is forgiving. **Canonical source:** `scripts/cadence/reconcile.py`; `scripts/sentinel_runner.py` + `scripts/sentinel_lib.py` + `scripts/sentinels/*.md`.
+**The clock.** A `CadenceScheduler` daemon (sibling to `CronScheduler`) in `task_server.py` ticks reconcile on a schedule and on board startup. Reconcile is idempotent, so granularity is forgiving. Sentinels dispatch at 9am and 1pm **local** time on workdays, catch-up style: a slot that no tick landed in (laptop asleep, server restarted, DST shift) runs on the next tick, and "already ran" comes from the persisted `datasets/cadence/sentinel-runs.json`. **Liveness:** `scripts/doctor.py detect` (the weekly Doctor cron) reports `sentinels` (stale when any sentinel has no success in 4 days; degraded when its last run failed) and `reconciler` (stale when no active program was reconciled in 4 days; degraded when a program file won't parse, which the reconciler otherwise skips silently, or one active program lags the rest by over 7 days). **Canonical source:** `scripts/cadence/reconcile.py`; `scripts/sentinel_runner.py` + `scripts/sentinel_lib.py` + `scripts/sentinels/*.md`.
 
 ## The program lifecycle
 

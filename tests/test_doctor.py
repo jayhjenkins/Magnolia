@@ -358,3 +358,114 @@ def test_check_exit_code(tmp_path, monkeypatch):
     doctor.detect(root=str(tmp_path))
     assert doctor.check("qmd", root=str(tmp_path)) == 1   # missing → nonzero
     assert doctor.check("python_deps", root=str(tmp_path)) == 0  # ok → zero
+
+
+# ─── Cadence liveness: sentinels + reconciler ────────────────────────────────
+#
+# Regression guard: on 2026-10-30 every sentinel silently stopped firing and
+# nothing noticed for 17 days; a program file whose frontmatter got mangled was
+# skipped by list_programs() and never reconciled again. The weekly Doctor cron
+# (detect) must surface both.
+
+def _write_runs(tmp_path, runs):
+    import json
+    d = tmp_path / "datasets" / "cadence"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "sentinel-runs.json").write_text(json.dumps(runs))
+
+
+def _write_prog(tmp_path, pid, last_run, status="active", raw=None):
+    d = tmp_path / "datasets" / "programs"
+    d.mkdir(parents=True, exist_ok=True)
+    text = raw if raw is not None else (
+        f"---\nprogram_id: {pid}\nstatus: {status}\nlast_run: '{last_run}'\n---\n## Intent\nx\n")
+    (d / f"{pid}.md").write_text(text)
+
+
+def test_sentinels_ok_when_all_succeeded_recently(tmp_path):
+    _write_runs(tmp_path, {n: {"last_run": _ago(5), "last_success": _ago(5)}
+                           for n in doctor._SENTINEL_NAMES})
+    cap = doctor.probe_sentinels(root=str(tmp_path))
+    assert cap["status"] == "ok"
+
+
+def test_sentinels_stale_when_one_has_not_succeeded_in_4_days(tmp_path):
+    runs = {n: {"last_run": _ago(5), "last_success": _ago(5)} for n in doctor._SENTINEL_NAMES}
+    runs["movement-watch"] = {"last_run": _ago(17 * 24), "last_success": _ago(17 * 24)}
+    _write_runs(tmp_path, runs)
+    cap = doctor.probe_sentinels(root=str(tmp_path))
+    assert cap["status"] == "stale"
+    assert "movement-watch" in cap["detail"]
+    assert cap["remedy"]
+
+
+def test_sentinels_weekend_gap_is_not_stale(tmp_path):
+    """Friday 1pm -> Monday 9am (~68h) is normal; the threshold must clear it."""
+    _write_runs(tmp_path, {n: {"last_run": _ago(68), "last_success": _ago(68)}
+                           for n in doctor._SENTINEL_NAMES})
+    assert doctor.probe_sentinels(root=str(tmp_path))["status"] == "ok"
+
+
+def test_sentinels_never_ran_is_stale(tmp_path):
+    _write_runs(tmp_path, {})
+    cap = doctor.probe_sentinels(root=str(tmp_path))
+    assert cap["status"] == "stale"
+    assert "never" in cap["detail"]
+
+
+def test_sentinels_degraded_when_last_run_failed(tmp_path):
+    runs = {n: {"last_run": _ago(2), "last_success": _ago(2)} for n in doctor._SENTINEL_NAMES}
+    runs["tracker-truth"] = {"last_run": _ago(1), "last_success": _ago(20), "last_error": "boom"}
+    _write_runs(tmp_path, runs)
+    cap = doctor.probe_sentinels(root=str(tmp_path))
+    assert cap["status"] == "degraded"
+    assert "tracker-truth" in cap["detail"]
+
+
+def test_reconciler_ok_when_programs_recent(tmp_path):
+    _write_prog(tmp_path, "PROG-0001", _ago(1))
+    _write_prog(tmp_path, "PROG-0002", _ago(2))
+    assert doctor.probe_reconciler(root=str(tmp_path))["status"] == "ok"
+
+
+def test_reconciler_stale_when_nothing_reconciled_in_4_days(tmp_path):
+    _write_prog(tmp_path, "PROG-0001", _ago(5 * 24))
+    cap = doctor.probe_reconciler(root=str(tmp_path))
+    assert cap["status"] == "stale"
+    assert cap["remedy"]
+
+
+def test_reconciler_degraded_on_unparseable_program(tmp_path):
+    _write_prog(tmp_path, "PROG-0001", _ago(1))
+    _write_prog(tmp_path, "PROG-0002", None, raw="***\n\nprogram\\_id: PROG-0002\n***\n")
+    cap = doctor.probe_reconciler(root=str(tmp_path))
+    assert cap["status"] == "degraded"
+    assert "PROG-0002" in cap["detail"]
+
+
+def test_reconciler_degraded_when_one_active_program_lags(tmp_path):
+    _write_prog(tmp_path, "PROG-0001", _ago(1))
+    _write_prog(tmp_path, "PROG-0002", _ago(10 * 24))
+    cap = doctor.probe_reconciler(root=str(tmp_path))
+    assert cap["status"] == "degraded"
+    assert "PROG-0002" in cap["detail"]
+
+
+def test_reconciler_ignores_paused_and_archived(tmp_path):
+    _write_prog(tmp_path, "PROG-0001", _ago(1))
+    _write_prog(tmp_path, "PROG-0002", _ago(60 * 24), status="paused")
+    assert doctor.probe_reconciler(root=str(tmp_path))["status"] == "ok"
+
+
+def test_reconciler_not_expected_without_programs(tmp_path):
+    assert doctor.probe_reconciler(root=str(tmp_path))["status"] == "not_expected"
+
+
+def test_detect_includes_cadence_liveness(tmp_path, monkeypatch):
+    (tmp_path / "profile").mkdir()
+    (tmp_path / "profile" / "integrations.yaml").write_text("transcript:\n  provider: none\n")
+    (tmp_path / "profile" / "config.yaml").write_text("server:\n  port: 59998\n")
+    monkeypatch.setattr(doctor.shutil, "which", lambda n: None)
+    monkeypatch.setattr(doctor.importlib.util, "find_spec", lambda n: object())
+    c = doctor.detect(root=str(tmp_path))["capabilities"]
+    assert "sentinels" in c and "reconciler" in c
