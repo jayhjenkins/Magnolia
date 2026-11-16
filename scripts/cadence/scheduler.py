@@ -14,13 +14,21 @@ Cadence tab always shows current state. Emitters (nudges, worker dispatches)
 remain cycle-gated so they only fire once per period.
 
 Sentinels (the read-only observers that feed the reconciler) are dispatched as
-background subprocesses twice daily on workdays (9am and 1pm local). They run
-outside this thread so a slow LLM call never blocks the reconcile loop.
+background subprocesses twice daily on workdays (9am and 1pm LOCAL time). They
+run outside this thread so a slow LLM call never blocks the reconcile loop.
+
+Slots are catch-up, not exact-hour: on each tick the latest slot at or before
+now is "due" for any sentinel whose persisted last_run (sentinel-runs.json)
+predates it. A slot no tick landed in (laptop asleep, server restarted, DST
+shift) therefore runs on the next tick instead of being silently skipped.
+(Regression fixed 2026-11-16: an exact-UTC-hour gate stopped every sentinel
+run after the 2026-11-01 DST change moved 13:00 UTC to 8am local.)
 
 All runtime/log strings are ASCII-safe (hyphen, never em-dash) per invariant #8.
 """
 
 import os
+import json
 import subprocess
 import sys
 import threading
@@ -40,23 +48,67 @@ def _log(msg):
 
 # ─── Scheduler ───────────────────────────────────────────────────────────────
 
-SENTINEL_HOURS = {9, 13}
+SENTINEL_HOURS = (9, 13)  # local wall-clock hours
 SENTINEL_NAMES = ["movement-watch", "tracker-truth"]
+
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def _now_local():
+    """Current time as an aware datetime in the machine's local timezone."""
+    return datetime.now().astimezone()
 
 
 def _is_workday(now):
     return now.weekday() < 5
 
 
-def _should_run_sentinels(now, last_sentinel_hour):
-    """True when it is a workday, the current hour is a sentinel hour, and we
-    have not already dispatched sentinels this hour."""
-    if not _is_workday(now):
-        return False
-    h = now.hour
-    if h not in SENTINEL_HOURS:
-        return False
-    return last_sentinel_hour != (now.date().isoformat(), h)
+def _due_slot(now_local):
+    """The latest sentinel slot today at or before now_local, or None (weekend,
+    or before the first slot hour)."""
+    if not _is_workday(now_local):
+        return None
+    past = [h for h in SENTINEL_HOURS if now_local.hour >= h]
+    if not past:
+        return None
+    return now_local.replace(hour=max(past), minute=0, second=0, microsecond=0)
+
+
+def _parse_utc(value):
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+
+
+def _sentinels_due(now_local, runs, last_dispatched_slot):
+    """Return (slot, [sentinel names due]) for this tick.
+
+    A sentinel is due when a slot has started today and its persisted last_run
+    is missing, unparseable, or earlier than that slot. last_dispatched_slot
+    (the in-process guard) stops a still-running or crashing sentinel being
+    re-spawned on every hourly tick within the same slot.
+    """
+    slot = _due_slot(now_local)
+    if slot is None or last_dispatched_slot == slot.isoformat():
+        return slot, []
+    due = []
+    for name in SENTINEL_NAMES:
+        last = _parse_utc((runs.get(name) or {}).get("last_run"))
+        if last is None or last.tzinfo is None or last < slot:
+            due.append(name)
+    return slot, due
+
+
+def _read_sentinel_runs():
+    """Persisted sentinel telemetry (the same file sentinel_runner writes)."""
+    path = os.path.join(_REPO_ROOT, "datasets", "cadence", "sentinel-runs.json")
+    try:
+        with open(path) as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
 
 
 def _dispatch_sentinel(name):
@@ -68,6 +120,7 @@ def _dispatch_sentinel(name):
     try:
         subprocess.Popen(
             [sys.executable, script, name],
+            cwd=_REPO_ROOT,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
@@ -82,7 +135,7 @@ class CadenceScheduler:
         self.tick_interval = tick_interval
         self._thread = None
         self._running = False
-        self._last_sentinel_hour = (None, None)
+        self._last_sentinel_slot = None
 
     def start(self):
         """Start the scheduler as a daemon thread."""
@@ -110,13 +163,17 @@ class CadenceScheduler:
 
     def tick(self):
         """Reconcile every active program, dispatch sentinels when due."""
-        now = datetime.now(timezone.utc)
-
-        if _should_run_sentinels(now, self._last_sentinel_hour):
-            self._last_sentinel_hour = (now.date().isoformat(), now.hour)
-            for name in SENTINEL_NAMES:
-                _dispatch_sentinel(name)
-            _log(f"Dispatched sentinels: {', '.join(SENTINEL_NAMES)}")
+        try:
+            slot, due = _sentinels_due(_now_local(), _read_sentinel_runs(),
+                                       self._last_sentinel_slot)
+            if due:
+                self._last_sentinel_slot = slot.isoformat()
+                for name in due:
+                    _dispatch_sentinel(name)
+                _log(f"Dispatched sentinels: {', '.join(due)} "
+                     f"(slot {slot.strftime('%Y-%m-%d %H:00 %Z')})")
+        except Exception as e:
+            _log(f"Error scheduling sentinels: {e}")
 
         try:
             results = reconcile.reconcile_all()

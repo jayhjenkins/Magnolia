@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import platform_lib  # noqa: E402
 import profile_lib  # noqa: E402
 from send_message_graph import MGC_SCOPES  # noqa: E402 — the one canonical mgc scope set
+from cadence.scheduler import SENTINEL_NAMES as _SENTINEL_NAMES  # noqa: E402 — the one sentinel roster
 
 
 def probe_which(name, remedy=None):
@@ -270,6 +271,106 @@ def probe_transcript(root=None):
     return cap
 
 
+# ─── Cadence liveness ────────────────────────────────────────────────────────
+# Sentinels and the reconciler fail SILENTLY: a sentinel that is never
+# dispatched writes nothing, and list_programs() skips a program file it can't
+# parse. (2026-10-30: all sentinels stopped for 17 days unnoticed.) These two
+# probes read the persisted traces both leave behind, so the weekly Doctor cron
+# catches a dead loop within a week. Thresholds clear the normal Friday-pm ->
+# Monday-am gap (~68h) since sentinels only run on workdays.
+
+_ENGINE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_CADENCE_STALE_HOURS = 96
+_PROGRAM_LAG_HOURS = 7 * 24
+_CADENCE_REMEDY = ("The board server runs Cadence - make sure it is running "
+                   "(logs/task-server.log, lines tagged [cadence-scheduler]). "
+                   "Run a sentinel by hand: python3 scripts/sentinel_runner.py <name>")
+
+
+def probe_sentinels(root=None):
+    import json
+    cap = {"kind": "loop"}
+    path = os.path.join(root or _ENGINE_ROOT, "datasets", "cadence", "sentinel-runs.json")
+    runs = {}
+    try:
+        with open(path, encoding="utf-8") as f:
+            runs = json.load(f)
+    except (OSError, ValueError):
+        runs = {}
+    if not isinstance(runs, dict):
+        runs = {}
+    stale, failed, ages = [], [], []
+    for name in _SENTINEL_NAMES:
+        entry = runs.get(name) or {}
+        age = _hours_since(entry.get("last_success"))
+        if age is None:
+            stale.append(f"{name} never succeeded")
+            continue
+        ages.append(age)
+        if age > _CADENCE_STALE_HOURS:
+            stale.append(f"{name} last succeeded {age / 24:.0f}d ago")
+        elif entry.get("last_error"):
+            failed.append(f"{name} last run failed: {str(entry['last_error'])[:80]}")
+    if stale:
+        cap.update(status="stale", detail="; ".join(stale), remedy=_CADENCE_REMEDY)
+    elif failed:
+        cap.update(status="degraded", detail="; ".join(failed),
+                   remedy="Check logs/task-server.log and re-run the sentinel by hand: "
+                          "python3 scripts/sentinel_runner.py <name>")
+    else:
+        cap["status"] = "ok"
+        cap["detail"] = f"last success {max(ages):.0f}h ago (oldest of {len(ages)})"
+    return cap
+
+
+def probe_reconciler(root=None):
+    import glob
+    import program_lib
+    cap = {"kind": "loop"}
+    pdir = os.path.join(root or _ENGINE_ROOT, "datasets", "programs")
+    files = sorted(glob.glob(os.path.join(pdir, "PROG-*.md")))
+    if not files:
+        cap["status"] = "not_expected"
+        return cap
+    broken, active = [], []
+    for fp in files:
+        pid = os.path.basename(fp)[:-3]
+        try:
+            fm, _ = program_lib._parse_program_file(fp)
+        except Exception:
+            broken.append(pid)
+            continue
+        if not isinstance(fm, dict):
+            broken.append(pid)
+            continue
+        if fm.get("status") == "active":
+            active.append((pid, _hours_since(fm.get("last_run"))))
+    ages = [a for _, a in active if a is not None]
+    if not active:
+        cap["status"] = "ok" if not broken else "degraded"
+    elif not ages or min(ages) > _CADENCE_STALE_HOURS:
+        newest = f"{min(ages) / 24:.0f}d ago" if ages else "never"
+        cap.update(status="stale", detail=f"no active program reconciled since {newest}",
+                   remedy=_CADENCE_REMEDY)
+        return cap
+    lagging = [pid for pid, a in active
+               if a is None or (ages and a - min(ages) > _PROGRAM_LAG_HOURS)]
+    problems = []
+    if broken:
+        problems.append("unparseable program file(s), skipped by the reconciler: " + ", ".join(broken))
+    if lagging:
+        problems.append("active program(s) not reconciled in over 7 days: " + ", ".join(lagging))
+    if problems:
+        cap.update(status="degraded", detail="; ".join(problems),
+                   remedy="Open the named datasets/programs/ file(s): repair the YAML frontmatter "
+                          "(must start and end with ---) or archive the program.")
+    else:
+        cap["status"] = "ok"
+        if ages:
+            cap["detail"] = f"{len(active)} active program(s), last reconciled {min(ages):.1f}h ago"
+    return cap
+
+
 def _remote_seeds(root=None):
     seeds = {}
     for category, namer in _REMOTE_FROM_INTEGRATION.items():
@@ -295,6 +396,8 @@ def detect(root=None):
     caps["python_deps"] = probe_python_deps(_PYTHON_DEPS)
     caps["server"] = probe_server(profile_lib.server_port(root))
     caps["transcript"] = probe_transcript(root)
+    caps["sentinels"] = probe_sentinels(root)
+    caps["reconciler"] = probe_reconciler(root)
     for name, seed in _remote_seeds(root).items():
         prev = prior.get(name)
         if prev and prev.get("kind") == "remote" and prev.get("status") not in (None, "unknown"):
@@ -320,6 +423,8 @@ def report_text(caps):
             line += "   ★ STRONGLY RECOMMENDED"
             if c.get("rationale"):
                 line += f" — {c['rationale']}"
+        if c.get("detail") and status not in ("ok", "running", "not_expected"):
+            line += f"\n  {'':14} {c['detail']}"
         if c.get("remedy") and status not in ("ok", "running"):
             line += f"\n  {'':14} → {c['remedy']}"
         lines.append(line)
