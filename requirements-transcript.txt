@@ -1,2 +1,3 @@
 git+https://github.com/gmchad/otterai-api.git
 playwright
+browser_cookie3

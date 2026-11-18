@@ -65,6 +65,18 @@ def launch_agents_dir():
     return None  # Windows uses Task Scheduler (no directory); Linux unsupported for persistence v1
 
 
+def chrome_user_data_dir():
+    """Google Chrome's user-data dir (holds Default/, Profile N/, Local State)."""
+    kind = os_kind()
+    home = os.path.expanduser("~")
+    if kind == "darwin":
+        return os.path.join(home, "Library", "Application Support", "Google", "Chrome")
+    if kind == "windows":
+        base = os.environ.get("LOCALAPPDATA") or os.path.join(home, "AppData", "Local")
+        return os.path.join(base, "Google", "Chrome", "User Data")
+    return os.path.join(home, ".config", "google-chrome")
+
+
 # POSIX install locations to prefer ahead of the inherited PATH.
 _CLAUDE_PREPEND_DIRS = [
     os.path.join(os.path.expanduser("~"), ".local", "bin"),
