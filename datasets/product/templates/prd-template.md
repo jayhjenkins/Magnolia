@@ -158,6 +158,8 @@
 > - **Notify** -- a change customers will see. Needs release notes and demo orgs enabled.
 > - **Show** -- changes a customer workflow; we want to demo it. Adds a product sneak peek, talk track, Pendo tour, and troubleshooting FAQ.
 > - **Enable** -- customers need help or setup to use it. Adds everything in Show, plus the extras below when they apply.
+>
+> **Keep every answer short.** Size row: the size only. Why row: 10 words or fewer. Yes/no rows: start with Yes, No, or TBD, then at most 10 words of reason with the source in brackets, e.g. `Yes - MC must enable board roles (PRD F-2)`. No paragraphs.
 
 | Question | Answer |
 |----------|--------|

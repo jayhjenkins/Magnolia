@@ -123,7 +123,7 @@ If upstream artifacts exist, announce what was imported and which sections were 
 
 All phases ship. This is sequencing, not cutting. Include dependency tracking between phases.
 
-**Fill the Launch Size section** (under Shipping Strategy in the template). Propose a size from the upstream artifacts -- Notify, Show, or Enable, judged by customer impact, not engineering effort -- with a one-line reason, then confirm it with the PM. Answer the three add-on questions (customer setup needed, real differentiator, changes the discovery conversation); mark any you can't source `TBD` rather than guessing. This decides which launch materials get drafted later; nothing is sent anywhere at this stage.
+**Fill the Launch Size section** (under Shipping Strategy in the template). Propose a size from the upstream artifacts -- Notify, Show, or Enable, judged by customer impact, not engineering effort -- with a one-line reason, then confirm it with the PM. Answer the three add-on questions (customer setup needed, real differentiator, changes the discovery conversation); mark any you can't source `TBD` rather than guessing. Keep every cell short: the size row is the size only; the reason is 10 words or fewer; each yes/no answer starts with Yes, No, or TBD followed by at most 10 words and the source in brackets (e.g. `Yes - MC must enable board roles (PRD F-2)`). No paragraphs in this table. This decides which launch materials get drafted later; nothing is sent anywhere at this stage.
 
 ### Phase 5: Timeline
 
