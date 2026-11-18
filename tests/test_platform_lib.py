@@ -455,3 +455,16 @@ def test_run_foreground_windows_inherits_stdio_and_returns_rc(monkeypatch):
 def test_kill_children_with_parent_is_noop_off_windows(monkeypatch):
     monkeypatch.setattr(platform_lib, "os_kind", lambda: "darwin")
     assert platform_lib._kill_children_with_parent() is False
+
+
+def test_chrome_user_data_dir_per_os(monkeypatch):
+    import os
+    monkeypatch.setenv("LOCALAPPDATA", os.path.join("C:", "Users", "u", "AppData", "Local"))
+    monkeypatch.setattr(platform_lib, "os_kind", lambda: "darwin")
+    assert platform_lib.chrome_user_data_dir().endswith(
+        os.path.join("Library", "Application Support", "Google", "Chrome"))
+    monkeypatch.setattr(platform_lib, "os_kind", lambda: "windows")
+    assert platform_lib.chrome_user_data_dir().endswith(
+        os.path.join("Google", "Chrome", "User Data"))
+    monkeypatch.setattr(platform_lib, "os_kind", lambda: "linux")
+    assert platform_lib.chrome_user_data_dir().endswith(os.path.join(".config", "google-chrome"))
