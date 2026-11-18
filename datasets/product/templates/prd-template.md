@@ -151,6 +151,22 @@
 
 > **Slice 1 must deliver standalone customer value.** If no customer could use it and benefit on its own, it is not a slice -- it is a layer. Map each slice's requirements back to the Foundation/Expansion/Polish phases below.
 
+### Launch Size
+
+> How much the go-to-market teams need to prepare. Size by **customer impact**, not engineering effort. This sets which launch materials get drafted later, once Jira has an EA date.
+>
+> - **Notify** -- a change customers will see. Needs release notes and demo orgs enabled.
+> - **Show** -- changes a customer workflow; we want to demo it. Adds a product sneak peek, talk track, Pendo tour, and troubleshooting FAQ.
+> - **Enable** -- customers need help or setup to use it. Adds everything in Show, plus the extras below when they apply.
+
+| Question | Answer |
+|----------|--------|
+| Launch size (Notify / Show / Enable) | |
+| Why this size (one line, in customer terms) | |
+| Do customers need setup? (yes = implementation guide, any size) | |
+| Is it a real differentiator? (yes = sell sheet, Enable only) | |
+| Does it change the sales/discovery conversation? (yes = updated demo or discovery questions, Enable only) | |
+
 ### Foundation (P0)
 
 > The structural core. These capabilities must land first because everything else depends on them. Focus: get the architecture right, deliver the primary user path end-to-end.

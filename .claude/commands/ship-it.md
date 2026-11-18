@@ -169,7 +169,7 @@ Briefly summarize what was produced in Phases 1–3:
 >
 > **When done**: Report PRD status, which sections were pre-populated vs. PM-provided, and any validation warnings.
 
-**Gate 4**: Verify PRD exists with at least "Drafting" status. Check key sections are populated, including **Value to the Management Company** and the **Shipping Strategy (vertical slices)** with a named first-delivery audience.
+**Gate 4**: Verify PRD exists with at least "Drafting" status. Check key sections are populated, including **Value to the Management Company**, the **Shipping Strategy (vertical slices)** with a named first-delivery audience, and the **Launch Size** (Notify / Show / Enable, with a one-line reason). If Launch Size is blank, ask the PM to pick one before continuing.
 
 ---
 
