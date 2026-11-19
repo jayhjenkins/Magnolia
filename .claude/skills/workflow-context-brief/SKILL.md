@@ -36,7 +36,7 @@ Read the topic and/or transcript. Draft a one-sentence working problem statement
 
 ### Step 2: Gather evidence (all sources optional)
 
-Run what is available; record each finding as an `E#` row with source, date, and what it shows. If a source is unavailable (tool missing, not connected, auth error, empty result), note it under **Sources not available** and continue. Never stall on a missing source.
+Run what is available; record each finding as an `E#` row with source, date, and what it shows. If a source is unavailable (tool missing, not connected, auth error), note it under **Sources not available** and continue. A source that ran and returned nothing is not unavailable: record it as an `E#` row whose "What it shows" says `0 matches for {terms}`, so later phases can see it was checked. Never stall on a missing source.
 
 | Source | How | Feeds |
 |--------|-----|-------|
@@ -46,12 +46,12 @@ Run what is available; record each finding as an `E#` row with source, date, and
 | Support tickets / sales calls / eng work items | `context-databricks-analytics` skill | Evidence counts, themes, reach |
 | Research library | `context-research-gathering` skill | Market & competitive context |
 
-**Pendo Listen (always run both areas when Pendo is connected).** Get the subscription ID with `python3 scripts/profile_lib.py --pendo-subid`. For Feedback, pass the Step 1 search terms as `filters.similaritySearchTerms`; Ideas need a different approach (below).
+**Pendo Listen (always run both areas when Pendo is connected).** Get the subscription ID with `python3 scripts/profile_lib.py --pendo-subid`; if it returns nothing, list Pendo Listen under **Sources not available**, continue, and raise it in the Step 3 conversation. For Feedback, pass the Step 1 search terms as `filters.similaritySearchTerms`; Ideas need a different approach (below).
 
 - **Listen Feedback** (what customers submitted): `getFeedbackInsights` for distilled insights with quotes, then `generateFeedbackTopics` for theme counts, then `getFeedbackItems` for verbatim feedback. Record the account name, date, feedback type, and any alert (Churn Risk, High Frustration, Blocker to Sale). Verbatim feedback can go in Customer voice and Named customers.
 - **Listen Ideas** (product ideas customers vote on): `getIdeas`. Semantic search does not narrow ideas (`similaritySearchTerms` returns the newest ideas regardless of topic), so find them two ways: (a) `filters.exactMatchSearchTerms` with short word stems from Step 1 (e.g. `approv`, `invoice`), optionally narrowed by `productAreaIds` or `labels`; (b) collect the `linkedIdeas` IDs from the feedback items above and fetch them with `filters.ideaIds`. Record each relevant idea's title, status, `voteCount`, and `accountVoteCount`. An existing idea with votes is demand evidence. If it is already in progress or shipped, tell the PM. For the top ideas, pull their `linkedFeedbackItems` with `getFeedbackItems` (`filters.feedbackIds`) for the quotes behind the votes.
 
-Results are capped (30 items; 50 insights) and the response summary gives the total match count. Record the total, not just what came back. If either area returns nothing, say so in the evidence summary ("no Listen ideas match"). An empty result is a finding, not a missing source.
+Results are capped; read the cap and the total match count from the response rather than assuming a number. Record the total, not just what came back. If either area returns nothing, record an `E#` row (Type `Listen feedback` or `Listen idea`, "What it shows": `0 matches for {terms}`) and say so in the evidence summary. An empty result is a finding, not a missing source.
 
 Check for an existing package or PRD on the same topic (`context-search` over product artifacts). If one exists, tell the PM and link it.
 
@@ -75,7 +75,7 @@ Fill every template section. Use `[E#]` citations inline. Keep it under ~1,500 w
 
 ### Step 5: Gate 1 self-check
 
-PASS requires **at least one clearly stated customer problem backed by data**: the Problem Statement cites at least one `E#` that is a real source (meeting, usage, ticket, call, research), not a PM assertion. Write the result in the header's Gate 1 field. On FAIL, tell the PM what evidence is missing and ask for it before the caller proceeds.
+PASS requires **at least one clearly stated customer problem backed by data**: the Problem Statement cites at least one `E#` that is a real source (meeting, usage, ticket, call, Listen feedback or idea, research), not a PM assertion. A `0 matches` row shows a source was checked; it does not back a problem. Write the result in the header's Gate 1 field. On FAIL, tell the PM what evidence is missing and ask for it before the caller proceeds.
 
 ## Downstream Consumers
 

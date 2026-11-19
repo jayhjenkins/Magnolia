@@ -169,7 +169,7 @@ Briefly summarize what was produced in Phases 1–3:
 >
 > **When done**: Report PRD status, which sections were pre-populated vs. PM-provided, and any validation warnings.
 
-**Gate 4**: Verify PRD exists with at least "Drafting" status. Check key sections are populated, including **Value to the Management Company**, the **Shipping Strategy (vertical slices)** with a named first-delivery audience, and the **Launch Size** (Notify / Show / Enable, with a one-line reason). If Launch Size is blank, ask the PM to pick one before continuing.
+**Gate 4**: Verify PRD exists with at least "Drafting" status. Check key sections are populated, including **Value to the Management Company**, the **Shipping Strategy (vertical slices)** with a named first-delivery audience, and the **Launch Size** section: a size (Notify / Show / Enable), a one-line reason, and each add-on row starting with Yes, No, TBD, or N/A. If any of these is missing, ask the PM to fill it before continuing.
 
 ---
 
@@ -324,7 +324,8 @@ The description has exactly, in this order:
 1. **Outcome paragraph** — 1–3 sentences lifted from `one-pager.md` / `press-release-external.md` (the "why we're building this").
 2. **Full PRD line** — `Full PRD: {PRD Word URL}`. Omit silently if no URL.
 3. **Internal Press Release line** — `Internal Press Release: {press-release-internal Word URL}`. Omit silently if no URL.
-4. **AC seed** — 3–5 bullets lifted from the PRD's Requirements section as placeholders for engineering to refine.
+4. **Launch Size line** — one line from the PRD's Launch Size section for go-to-market teams: `Launch Size: {Notify/Show/Enable} - {why}. Setup needed: {Yes/No/TBD}.` Omit if the PRD has no Launch Size.
+5. **AC seed** — 3–5 bullets lifted from the PRD's Requirements section as placeholders for engineering to refine.
 
 Explicitly **omit**: meeting framing, name-dropping, version narrative, TASK-NNNN IDs, local paths, transcript filenames.
 
@@ -354,6 +355,7 @@ Create the task. Build the description argument as a single string containing th
 
 Full PRD: {PRD Word URL}
 Internal Press Release: {press-release-internal Word URL}
+Launch Size: {Notify/Show/Enable} - {why}. Setup needed: {Yes/No/TBD}.
 
 **Acceptance Criteria (seed)**
 - {AC bullet 1}
