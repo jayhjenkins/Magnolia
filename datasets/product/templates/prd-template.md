@@ -151,24 +151,6 @@
 
 > **Slice 1 must deliver standalone customer value.** If no customer could use it and benefit on its own, it is not a slice -- it is a layer. Map each slice's requirements back to the Foundation/Expansion/Polish phases below.
 
-### Launch Size
-
-> How much the go-to-market teams need to prepare. Size by **customer impact**, not engineering effort. This sets which launch materials get drafted later, once Jira has an EA date.
->
-> - **Notify** -- a change customers will see. Needs release notes and demo orgs enabled.
-> - **Show** -- changes a customer workflow; we want to demo it. Adds a product sneak peek, talk track, Pendo tour, and troubleshooting FAQ.
-> - **Enable** -- customers need help or setup to use it. Adds everything in Show, plus the extras below when they apply.
->
-> **Keep every answer short.** Size row: the size only. Why row: 10 words or fewer. Yes/no rows: start with Yes, No, or TBD, then at most 10 words of reason with the source in brackets, e.g. `Yes - MC must enable board roles (PRD F-2)`. No paragraphs.
-
-| Question | Answer |
-|----------|--------|
-| Launch size (Notify / Show / Enable) | |
-| Why this size (one line, in customer terms) | |
-| Do customers need setup? (yes = implementation guide, any size) | |
-| Is it a real differentiator? (yes = sell sheet, Enable only) | |
-| Does it change the sales/discovery conversation? (yes = updated demo or discovery questions, Enable only) | |
-
 ### Foundation (P0)
 
 > The structural core. These capabilities must land first because everything else depends on them. Focus: get the architecture right, deliver the primary user path end-to-end.
@@ -198,6 +180,26 @@
 | R-1 | | E-{n} | | |
 | R-2 | | | | |
 | R-3 | | | | |
+
+---
+
+## Launch Size
+
+> How much the go-to-market teams need to prepare. Size by **customer impact**, not engineering effort. Go-to-market teams use it after the build to pick launch tactics. ship-it copies it into the Jira Feature as a one-line note.
+>
+> - **Notify** -- a change customers will see. Needs release notes and demo orgs enabled.
+> - **Show** -- changes a customer workflow; we want to demo it. Adds a product sneak peek, talk track, Pendo tour, and troubleshooting FAQ.
+> - **Enable** -- customers need help or setup to use it. Adds everything in Show, plus the extras below when they apply.
+>
+> **Keep every answer short.** Size row: the size only. Why row: 10 words or fewer. Add-on rows: start with Yes, No, TBD, or N/A, then at most 10 words of reason with the source in brackets, e.g. `Yes - MC must enable board roles (PRD F-2)`. No paragraphs.
+
+| Question | Answer |
+|----------|--------|
+| Launch size (Notify / Show / Enable) | |
+| Why this size (one line, in customer terms) | |
+| Do customers need setup? (yes = implementation guide, any size) | |
+| Is it a real differentiator? (yes = sell sheet; `N/A (not Enable)` for Notify/Show) | |
+| Does it change the sales/discovery conversation? (yes = updated demo or discovery questions; `N/A (not Enable)` for Notify/Show) | |
 
 ---
 

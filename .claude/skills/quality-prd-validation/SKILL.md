@@ -179,6 +179,8 @@ Check each criterion sequentially:
 ✓ Success Measurable? [Yes/No] → [Has metrics/opportunity sizing]
 ```
 
+**Launch Size (warning only, not a rubric criterion).** If the PRD has a Launch Size section, check that the size is one of Notify / Show / Enable, the reason is filled, and each add-on row starts with Yes, No, TBD, or N/A. List anything missing under a `Warnings:` line in the report. It never changes PASS/FAIL.
+
 ### 3. Generate Report
 
 **If all pass:**
