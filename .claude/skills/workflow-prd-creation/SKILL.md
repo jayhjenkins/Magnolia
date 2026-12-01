@@ -203,6 +203,18 @@ All phases ship. This is sequencing, not cutting. Include dependency tracking be
 
 If yes: Prepend to `datasets/product/backlog.md`
 
+## Running without a PM
+
+When your brief says `Run mode: background` (or you were dispatched from a task with no PM in the conversation), run every phase above in full and do not wait for answers:
+- Pre-populate from upstream artifacts as usual; where the PM would confirm, keep the content and treat it as unconfirmed.
+- Mark sections you cannot source TBD and note them in the changelog; do not ask "Do you have this information available?"
+- Fill the Launch Size section and the Shipping Strategy (vertical slices) and mark both proposed: the size row as e.g. `Show (proposed)`, and the slices with the line "Proposed, not yet confirmed by the PM".
+- Skip the backlog question; do not edit `backlog.md`.
+- Preflight: use the package you were given; if you were given none and a match exists, resume it and say so in your report.
+- Report which sections are TBD and which are proposed.
+
+With a PM present, nothing here applies.
+
 ## PRD Statuses
 
 | Status | When to Use |
@@ -224,7 +236,6 @@ If yes: Prepend to `datasets/product/backlog.md`
 ## Related Skills
 
 - `prd-validation`: Validates PRD quality
-- `product-planning`: Batch PRD creation from meetings
 - `meeting-synthesis`: Gathers evidence from meeting transcripts
 - `vision-clarifier`: Produces press releases and one-pager (upstream)
 - `devils-advocate`: Produces Living FAQ (upstream)

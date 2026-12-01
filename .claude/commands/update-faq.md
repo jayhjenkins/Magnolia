@@ -18,6 +18,8 @@ Add a new question, answer, or edit in the Living FAQ document. The Living FAQ i
 4. **Write the update** to the Living FAQ in the correct audience section
 5. **Add a changelog entry** with the date and change description
 
+In a background run (dispatched from a task, no user in the conversation), take the entry and its details from the task instead of asking. If the task does not say which package, which entry, or which question to retire at a cap, `./scripts/task.sh agent:ask <TASK-ID> "..."` and stop.
+
 ## Audience Tags
 
 Every question in the main FAQ sections is tagged with its audience:

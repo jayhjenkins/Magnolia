@@ -48,6 +48,26 @@ AGENT_STATUSES = ["queued", "running", "blocked", "needs-human", "complete", "fa
 
 PRIORITY_ORDER = {p: i for i, p in enumerate(PRIORITIES)}
 
+# Activity log entries in a task body:
+#   ### 2026-02-26T12:00:00Z — human [comment]
+#   The comment text here.
+ACTIVITY_LOG_RE = re.compile(
+    r"^###\s+(?P<timestamp>\S+)\s+[—-]+\s+(?P<actor>\S+)(?:\s+\[(?P<type>[^\]]+)\])?\s*\n(?P<content>(?:(?!^###\s).*\n?)*)",
+    re.MULTILINE,
+)
+
+
+def parse_activity_log(body):
+    """Parse a task body's activity log into a list of
+    {timestamp, actor, type, content} dicts, oldest first. Shared by the board
+    API and the dispatcher so both read the log the same way."""
+    return [{
+        "timestamp": m.group("timestamp"),
+        "actor": m.group("actor"),
+        "type": m.group("type"),
+        "content": m.group("content").strip(),
+    } for m in ACTIVITY_LOG_RE.finditer(body or "")]
+
 yaml = YAML()
 yaml.preserve_quotes = True
 yaml.width = 4096  # prevent line wrapping
@@ -204,6 +224,60 @@ def _next_id():
         fd.close()
 
 
+def patch_line_delta(patch_text):
+    """Per-file (added, removed) line counts for a unified diff, in file order."""
+    files = {}
+    current = None
+    old_left = new_left = 0  # lines still expected in the current hunk
+    hunk = re.compile(r"^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@")
+    for line in patch_text.splitlines():
+        if old_left > 0 or new_left > 0:
+            if line.startswith("+"):
+                files[current][0] += 1
+                new_left -= 1
+            elif line.startswith("-"):
+                files[current][1] += 1
+                old_left -= 1
+            elif line.startswith("\\"):
+                pass  # "\ No newline at end of file"
+            else:
+                old_left -= 1
+                new_left -= 1
+            continue
+        if line.startswith("+++ "):
+            name = line[4:].split("\t")[0].strip()
+            if name.startswith("b/"):
+                name = name[2:]
+            current = name
+            files.setdefault(current, [0, 0])
+            continue
+        m = hunk.match(line)
+        if m and current is not None:
+            old_left = int(m.group(1)) if m.group(1) is not None else 1
+            new_left = int(m.group(2)) if m.group(2) is not None else 1
+    return {k: tuple(v) for k, v in files.items()}
+
+
+def patch_net_lines_note(patch_path):
+    """(net_added, note) for a recommendation's patch, or None if unreadable.
+
+    The note is one plain line for the card description, e.g.
+    "Net lines: scripts/workers/x.md +4 / -9 (net -5)".
+    """
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    path = patch_path if os.path.isabs(patch_path) else os.path.join(root, patch_path)
+    try:
+        with open(path, encoding="utf-8") as f:
+            delta = patch_line_delta(f.read())
+    except OSError:
+        return None
+    if not delta:
+        return None
+    net = sum(a - r for a, r in delta.values())
+    parts = [f"{name} +{a} / -{r}" for name, (a, r) in delta.items()]
+    return net, f"Net lines: {'; '.join(parts)} (net {net:+d})"
+
+
 # ─── Core Operations ─────────────────────────────────────────────────────────
 
 def create_task(title, queue="human", priority="medium", domain=None,
@@ -273,6 +347,12 @@ def create_task(title, queue="human", priority="medium", domain=None,
         frontmatter["card_type"] = card_type
     if patch_path:
         frontmatter["patch_path"] = patch_path
+        # Show how much the patch grows its target files, so a review sees at a
+        # glance whether a recommendation rewrites a prompt or just appends to it.
+        net_line = patch_net_lines_note(patch_path)
+        if net_line:
+            frontmatter["patch_net_lines"] = net_line[0]
+            description = f"{description}\n\n{net_line[1]}" if description else net_line[1]
     if proposal is not None:
         # A structured mutation spec carried on a recommendation card; the accept
         # handler (cadence-propose-update) reads fm["proposal"] to apply it.

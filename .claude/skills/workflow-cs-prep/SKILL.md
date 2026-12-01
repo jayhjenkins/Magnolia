@@ -51,19 +51,25 @@ After synthesizing customer meetings, optionally enrich with live external data 
 
 Pull product usage data for the specific customer account:
 
-1. **Account identification**: Use `mcp__claude_ai_Pendo__searchEntities` (subId: from profile (`profile_lib.py --pendo-subid`), appId: from profile `app_ids` map, itemType: ["Account"], search: "{customer_name}", search_fallback: ["{customer_name}"]) to find the account and get its ID.
+Resolve `subId` with `python3 scripts/profile_lib.py --pendo-subid` and app IDs from the profile `app_ids` map. See `context-pendo-analytics` for this subscription's quirks.
 
-2. **Account metadata**: Use `mcp__claude_ai_Pendo__accountQuery` (subId: from profile (`profile_lib.py --pendo-subid`), accountId: "{account_id}", select: [relevant metadata fields from `accountMetadataSchema`]) to pull account-level properties like ARR, plan tier, etc.
+1. **Account identification**: Pendo `listAccounts` with `mode: "search"`, `search: "{customer_name}"`. Account IDs are short codes and the search returns near-neighbours, so confirm the match (with the operator if more than one is plausible).
 
-3. **Account activity**: Use `mcp__claude_ai_Pendo__activityQuery` (subId: from profile (`profile_lib.py --pendo-subid`), appId: from profile `app_ids` map, entityType: "account", accountId: "{account_id}", dateRange: {range: "relative", lastNDays: 90}) for usage metrics (events, minutes, unique visitors).
+2. **Account metadata**: Pendo `listAccounts` again with the same search and `select` set to the fields you need (ARR, tier and so on; get exact names from `accountMetadataSchema`).
 
-4. **Feature adoption**: Use `mcp__claude_ai_Pendo__activityQuery` with entityType: "feature", accountId: "{account_id}", group: ["featureId"], sort: ["-numEvents"] to see which features the customer uses most/least.
+3. **Account activity**: Pendo `appUsage` with `accountId: "{account_id}"`, `appIds` (the apps the customer uses), `dateRange: {type: "relative", lastNDays: {days}}`, `limit: 1`. Read `summary.totalNumVisitors`, `totalNumEvents` and `avgDailyTime`. Run it again for the prior period to get the trend. Treat time as context, not as a health signal on its own.
+
+4. **Feature adoption**: Pendo `buildPendoSegment` with `[[{"entityType": "account", "entityId": "{account_id}"}]]`, then `aggregateEntityUsage` with `entityType: "feature"`, the app's `appId`, that pipeline as `segmentPipeline`, `sortBy: "totalEvents"` (and `sortOrder: "asc"` with `includeUnused: true` for features they do not use).
+
+5. **Engagement score (optional)**: Pendo `productEngagementScore` with `appId`, `accountId` and a date range of at most 180 days.
 
 #### Pendo Account Feedback
 
-Use `mcp__claude_ai_Pendo__get_feedback_items` (subId: from profile (`profile_lib.py --pendo-subid`), filters: {accountIds: ["{account_id}"]}) to surface feedback the customer has submitted through Pendo Listen. Also check `mcp__claude_ai_Pendo__get_feedback_insights` with the same filter for AI-extracted insights.
+Use Pendo `getFeedbackItems` (subId from the profile, `filters: {accountIds: ["{account_id}"]}`) to surface feedback the customer has submitted through Pendo Listen. Also check Pendo `getFeedbackInsights` with the same filter for AI-extracted insights.
 
 #### Zendesk Ticket History (via Databricks)
+
+Run with the Databricks `execute_sql_read_only` tool; resolve `{catalog}` with `python3 scripts/profile_lib.py --databricks-catalog` (see `context-databricks-analytics`).
 
 ```sql
 SELECT t.id, t.subject, t.status, t.priority, t.custom_product_field,
@@ -78,12 +84,13 @@ LIMIT 50
 
 Also pull CSAT for the customer:
 ```sql
-SELECT sr.score, sr.created_at, t.subject
+SELECT sr.score, sr.created_at, t.subject   -- score is 'good', 'bad' or 'offered' (no answer)
 FROM {catalog}.zendesk.satisfaction_rating sr
 JOIN {catalog}.zendesk.ticket t ON sr.ticket_id = t.id
 JOIN {catalog}.zendesk.organization o ON t.organization_id = o.id
 WHERE LOWER(o.name) LIKE LOWER('%{customer_name}%')
   AND sr.created_at >= DATE_SUB(CURRENT_DATE(), {days})
+  AND sr.score IN ('good','bad')
 ORDER BY sr.created_at DESC
 ```
 
@@ -116,10 +123,10 @@ When MCP data is available, add these sections to the QBR brief output:
 
 ```markdown
 ## Product Usage (Pendo)
-- **Active users (90d)**: {unique_visitors} across {apps_used} apps
+- **Active users ({days}d)**: {unique_visitors} across {apps_used} apps
 - **Top features**: {top_3_features_by_usage}
 - **Engagement trend**: {increasing/decreasing/stable} vs prior period
-- **PES score**: {score} (Adoption: {a}, Stickiness: {s}, Growth: {g})
+- **PES score** (if pulled): {score} (Adoption: {a}, Stickiness: {s}, Growth: {g})
 
 ## Customer Feedback (Pendo Listen)
 - **Feedback submitted**: {count} items in the last {days} days
@@ -129,7 +136,7 @@ When MCP data is available, add these sections to the QBR brief output:
 ## Support History (Zendesk)
 - **Tickets (90d)**: {total_count} ({open_count} open, {high_priority_count} high/urgent)
 - **Top issues**: {top_3_product_fields_by_volume}
-- **CSAT**: {avg_score} ({trend} vs prior period)
+- **CSAT**: {good / (good + bad)} ({trend} vs prior period)
 - **Escalations**: {escalated_count}
 
 ## Sales Call Insights (Gong)
@@ -205,4 +212,3 @@ When MCP data is available, add these sections to the QBR brief output:
 ## Related Skills
 
 - `meeting-synthesis`: Extracts customer signals
-- `product-planning`: Uses similar synthesis logic

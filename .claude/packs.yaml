@@ -26,7 +26,6 @@ core:
     - task-extract-from-meeting
     - context-search
     - context-meeting-synthesis
-    - context-source-normalization
     - meta-onboard
     - meta-using-skills
     - meta-skill-discovery
@@ -43,7 +42,6 @@ core:
     - workflow-doctor
     - workflow-schedule-meeting
     - workflow-doc-sync
-    - quality-meeting-schema-validation
     - quality-documentation-sync
 
 pm:
@@ -52,8 +50,6 @@ pm:
   skills:
     - workflow-prd-creation
     - workflow-context-brief
-    - workflow-product-planning
-    - workflow-roadmap-updating
     - workflow-product-strategy-creation
     - workflow-ambition-expander
     - workflow-devils-advocate
@@ -82,8 +78,6 @@ pm:
     - quality-prd-validation
     - quality-product-strategy-validation
     - quality-citation-compliance
-    - quality-source-integrity
-    - quality-link-verification
     - quality-pendo-tag-audit
     - workflow-bug-severity-assessment
     - workflow-launch-monitor
@@ -112,7 +106,6 @@ exec:
     - context-databricks-analytics
     - context-priority-scoring
     - quality-citation-compliance
-    - quality-source-integrity
 
 eng:
   label: "Engineering"

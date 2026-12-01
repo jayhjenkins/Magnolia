@@ -8,6 +8,12 @@ You are the **orchestrator**. Your job is to coordinate the back half of the pip
 
 **Model requirement**: All sub-agents MUST be dispatched using `model: "opus"`. Do not use Haiku for any sub-agent in this pipeline — artifact quality depends on the strongest available model.
 
+**Run mode line**: Start every sub-agent brief with `Run mode: interactive — a PM is working with the orchestrator.` or `Run mode: background — no PM is present; follow the skill's "Running without a PM" note.`
+
+## Running in the background
+
+If task dispatch launched you (your prompt has a `## Your assignment: TASK-NNNN` block and no PM is in the conversation), follow *Running in the background* in `.claude/commands/ship-it.md` for Phases 4–6: every phase and gate runs in full; missing PRD sections are TBD, Launch Size and the vertical slices are filled and marked proposed; expansion proposals stay Proposed with your recommendation in the decision log; you decide each red-team finding with the heat check, apply the fixes that pass, and list applied and unapplied findings. If no package exists, `agent:ask` which package to build from and stop. Write `{package}/run-decisions.md` and finish with `agent:complete --output "{package}/PRD_{slug}.md"` plus a card comment pointing at it. Interactive runs are unchanged.
+
 ## Arguments
 
 - `--skip-expand` — Skip the Ambition Expander, go straight to red team
@@ -23,7 +29,7 @@ datasets/product/packages/{YYYY}/{slug}/
 
 **How to find it:**
 - Look for existing package folders created by `/project:prep`
-- If multiple packages exist, ask the PM which one to build from
+- If multiple packages exist, ask the PM which one to build from (background run: use the one the task names; if it names none, `agent:ask` and stop)
 - If no package folder exists, warn the PM and suggest running `/project:prep` first
 
 **Announce**: "Building from package: `datasets/product/packages/{YYYY}/{slug}/`"
@@ -67,7 +73,7 @@ Before starting, verify these artifacts exist in the package folder:
 > **Write to disk** (single canonical location):
 > - `{package}/PRD_{slug}.md` — the only copy; do not mirror to `prds/{YYYY}/` (mirror retired)
 >
-> **PM interaction**: YES — confirm pre-populated sections are accurate, fill genuinely missing sections (timeline, links). Do NOT re-ask for information already in upstream artifacts.
+> **PM interaction**: YES — confirm pre-populated sections are accurate, fill genuinely missing sections (timeline, links). Do NOT re-ask for information already in upstream artifacts. (Background run: no PM; mark missing sections TBD, fill Launch Size and the vertical slices and mark both proposed.)
 >
 > **Important**: Inherit every item from the Living FAQ's "Open Questions for PM" section that remains UNANSWERED into the PRD Open Questions.
 >
@@ -78,8 +84,9 @@ Before starting, verify these artifacts exist in the package folder:
 After the sub-agent completes:
 1. Verify `{package}/PRD_{slug}.md` exists
 2. Read the PRD status — confirm it is at least "Drafting"
-3. Check that key sections are populated (Objectives, Scope, Requirements, Value to the Management Company, Shipping Strategy / vertical slices)
-4. If the PRD has critical validation failures, flag to the PM before proceeding
+3. Check that key sections are populated (Objectives, Scope, Requirements, Value to the Management Company, Shipping Strategy / vertical slices with a named first-delivery audience)
+4. Check the **Launch Size** section: a size (Notify / Show / Enable), a one-line reason, and each add-on row starting with Yes, No, TBD, or N/A
+5. If the PRD has critical validation failures or any of the above is missing, flag to the PM before proceeding (background run: send it back to the PRD sub-agent once; anything still unknown stays TBD and is recorded)
 
 ---
 
@@ -113,7 +120,7 @@ After the sub-agent completes:
 
 ### Orchestrator: Expansion Proposal Review (PM Interaction)
 
-**This is a key PM decision point. Handle it directly in the orchestrator.**
+**This is a key PM decision point. Handle it directly in the orchestrator.** In a background run, leave every proposal Proposed, write your recommendation per proposal into the PM Decision Log, and fold nothing into the PRD.
 
 1. Read `{package}/expansion-proposals.md`
 2. Present each proposal to the PM with:
@@ -162,7 +169,7 @@ After the sub-agent completes:
 
 ### Orchestrator: Critical Findings Review (PM Interaction)
 
-**This is a key PM decision point. Handle it directly in the orchestrator.**
+**This is a key PM decision point. Handle it directly in the orchestrator.** In a background run, you decide every critical, major, and minor finding with the heat check in ship-it.md, apply the fixes that pass, and list applied and unapplied findings in `run-decisions.md`.
 
 1. Read `{package}/red-team-report.md`
 2. Present all `critical` severity findings to the PM with:

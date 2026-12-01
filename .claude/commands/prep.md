@@ -8,6 +8,12 @@ You are the **orchestrator**. Your job is to coordinate the discovery pipeline b
 
 **Model requirement**: All sub-agents MUST be dispatched using `model: "opus"`. Do not use Haiku for any sub-agent in this pipeline — artifact quality depends on the strongest available model.
 
+**Run mode line**: Start every sub-agent brief with `Run mode: interactive — a PM is working with the orchestrator.` or `Run mode: background — no PM is present; follow the skill's "Running without a PM" note.`
+
+## Running in the background
+
+If task dispatch launched you (your prompt has a `## Your assignment: TASK-NNNN` block and no PM is in the conversation), follow *Running in the background* in `.claude/commands/ship-it.md` for Phases 1–3: same phases and gates in full; Step 0 resumes a matching package and records it; Phase 1 and vision answers come from evidence, each labeled as an assumption with its source; **Gate 1 is the one hard stop** (`agent:ask` naming the missing evidence, then stop); open FAQ questions stay UNANSWERED. Write `{package}/run-decisions.md` and finish with `agent:complete --output "{package}/context-brief.md"` plus a card comment pointing at the decisions file, in place of the STOP presentation below. Interactive runs are unchanged.
+
 ## Arguments
 
 - `--skip-discover` — Skip Phase 1 discovery, use existing Context Brief
@@ -29,7 +35,7 @@ datasets/product/packages/{YYYY}/{slug}/
 **Preflight -- check for an existing initiative before scaffolding a new folder.** Creating a duplicate package for work that already has one is a known failure mode (it splits the PRD across two folders and orphans the older one). Before creating:
 1. Glob existing packages: `datasets/product/packages/{YYYY}/*/` (and adjacent years if this could be a continuation). Read the slugs.
 2. Match semantically, not just by slug -- the same initiative is often named differently ("FTUE redesign" vs "new-resident onboarding"). If no obvious slug match, run `context-search` over `product_artifacts` for the topic.
-3. If a plausible match exists, **STOP and ask the PM**: *"This overlaps with `{existing-slug}` -- resume that package, or start a new one?"* Default to resuming. Only scaffold a new folder once the PM confirms it's genuinely new.
+3. If a plausible match exists, **STOP and ask the PM** (background run: resume it and record that in `run-decisions.md`): *"This overlaps with `{existing-slug}` -- resume that package, or start a new one?"* Default to resuming. Only scaffold a new folder once the PM confirms it's genuinely new.
 
 **Create the folder** if it doesn't exist. All subsequent sub-agents read from and write to this folder.
 
@@ -52,7 +58,7 @@ datasets/product/packages/{YYYY}/{slug}/
 Before proceeding, verify:
 - `{package}/context-brief.md` exists
 - It contains at least one clearly stated customer problem backed by data
-- If not, STOP and ask the PM for more input
+- If not, STOP and ask the PM for more input (background run: `./scripts/task.sh agent:ask <TASK-ID> "..."` naming what is missing, then stop)
 
 ---
 
@@ -81,7 +87,7 @@ Before proceeding, verify:
 > - `{package}/press-release-internal.md`
 > - `{package}/one-pager.md`
 >
-> **PM interaction**: YES — walk the PM through the interrogation loop as described in the skill. Do not skip questions.
+> **PM interaction**: YES — walk the PM through the interrogation loop as described in the skill. Do not skip questions. (Background run: no PM; answer every question from the evidence and label each as an assumption with its source.)
 >
 > **When done**: Report back which artifacts were created and any concerns about vision clarity.
 
@@ -157,7 +163,7 @@ After BOTH sub-agents complete:
 1. **Living FAQ check**: Read `{package}/living-faq.md`
    - Verify it stays under the hard caps (≤20 questions, ≤50 words per answer, ≤2,000 total words)
    - If the "Open Questions for PM" section has items, present them to the PM and collect answers
-   - Update the FAQ with the PM's answers
+   - Update the FAQ with the PM's answers (background run: leave them UNANSWERED for the PRD to inherit)
 
 2. **AI Agent Scenarios check**: Read `{package}/ai-agent-scenarios.md`
    - Verify it has a Use Case Inventory section

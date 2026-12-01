@@ -73,3 +73,53 @@ def test_eval_analyst_no_langfuse_source_language():
     assert "or langfuse was down" not in low
     # new source named
     assert "frontmatter" in low
+
+
+def test_eval_analyst_states_the_improvement_standard():
+    """The loop must rewrite rather than append, prefer the shared house style,
+    and treat judge scores as evidence rather than ground truth."""
+    low = " ".join(WORKER.read_text().lower().split())
+    assert "scripts/prompts/house-style.md" in low
+    assert "no longer than it found it" in low
+    assert "judge scores are evidence, not ground truth" in low
+    assert "scripts/judge.py" in low
+    # the stale "rubric change (later, once a judge exists)" altitude is gone
+    assert "once a judge exists" not in low
+
+
+def test_patch_line_delta_counts_per_file():
+    import sys
+    sys.path.insert(0, "scripts")
+    import task_lib
+
+    patch = (
+        "diff --git a/scripts/workers/x.md b/scripts/workers/x.md\n"
+        "--- a/scripts/workers/x.md\n"
+        "+++ b/scripts/workers/x.md\n"
+        "@@ -1,4 +1,3 @@\n"
+        " keep\n"
+        "-old one\n"
+        "--- removed line that looks like a header\n"
+        "+new one\n"
+        " keep\n"
+        "--- a/y.md\n"
+        "+++ b/y.md\n"
+        "@@ -0,0 +1,2 @@\n"
+        "+a\n"
+        "+b\n"
+    )
+    assert task_lib.patch_line_delta(patch) == {
+        "scripts/workers/x.md": (1, 2), "y.md": (2, 0)}
+
+
+def test_recommendation_card_records_net_lines(tmp_path):
+    import sys
+    sys.path.insert(0, "scripts")
+    import task_lib
+
+    p = tmp_path / "change.patch"
+    p.write_text("--- a/f.md\n+++ b/f.md\n@@ -1,2 +1,1 @@\n-a\n-b\n+c\n")
+    net, note = task_lib.patch_net_lines_note(str(p))
+    assert net == -1
+    assert note == "Net lines: f.md +1 / -2 (net -1)"
+    assert task_lib.patch_net_lines_note(str(tmp_path / "missing.patch")) is None

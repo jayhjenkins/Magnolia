@@ -13,57 +13,111 @@ triggers:
 
 # Jira Issue Creation
 
-Create issues on the team's Jira board using the Jira MCP. The site, project, component, board, lane label and custom-field ids are per-team values that live in the profile, never in this skill.
+The complete reference for the team's Jira issues: board target, issue types, fields, lane labels, and the draft and update blocks that `scripts/jira_publish.py` parses. Site, project, component, board, lane label and custom-field ids are per-team values in the profile, never in this skill.
 
-## Step 0: Read the team's Jira config (always first)
+## 1. Read the board target first
 
 ```bash
 python3 scripts/profile_lib.py --jira-config
 ```
 
-This prints `profile/integrations.yaml` → `project_management.jira` as JSON (secrets removed). Use these keys everywhere below — the placeholders in `{braces}` refer to them:
+Prints `profile/integrations.yaml` → `project_management.jira` as JSON (secrets removed). Placeholders in `{braces}` below refer to these keys.
 
 | Key | Meaning |
 |---|---|
-| `cloud_id` | The Jira site, e.g. `yourorg.atlassian.net`. Pass as `cloudId`; browse links are `https://{cloud_id}/browse/<KEY>`. |
-| `project_key` | Project the issue is created in. |
-| `component_id` | Default component id. Empty → omit `components`. |
+| `cloud_id` | Jira site. Pass as `cloudId`; browse links are `https://{cloud_id}/browse/<KEY>`. |
+| `project_key` | Project issues are created in. |
+| `component_id` | Default component; makes the issue eligible for the team's boards. Empty → omit `components`. |
 | `board_id` | The team's board, wherever a board id is needed. |
-| `auto_label` | The lane label for Features/Epics (see Lane Rule). Empty → no default label. |
+| `auto_label` | Lane label (see Lane rule). Empty → no default label at all. |
 | `product_area` | Display name of the lane `auto_label` routes to. |
 | `unlabeled_lane` | Display name of the lane unlabeled issues land in (may be empty). |
 | `default_assignee` | Jira accountId Features default to. Empty → leave assignee blank. |
-| `conventions` | Free-form team nuance (e.g. client-commitment values, process notes). Honor it. |
-| `fields.<name>` | This site's custom-field id for each semantic field (table below). Empty → that field does not exist on this site: omit it, never guess an id. |
+| `conventions` | Free-form team nuance: client-commitment values, fields required before leaving the first status, process notes. Honor it. |
+| `fields.<name>` | This site's custom-field id per semantic field. Empty → the field does not exist on this site: omit it, never guess an id. |
 
-If `--jira-config` prints no `project_key`/`cloud_id`, Jira isn't configured: tell the user and point them at the `workflow-doctor` skill instead of guessing.
+No `project_key`/`cloud_id` means Jira is not configured: say so and point at the `workflow-doctor` skill. Never guess a site or project.
 
-## When to Use
+## 2. Draft mode vs direct mode
 
-- User wants to log a bug (client-reported or internal regression)
-- User wants to draft a Unit (small enhancement, improvement, or single engineering change)
-- User wants to create a Feature (PRD-linked product capability)
-- User wants to file a Spike, Hotfix, or other defect type
-- User says "create a Jira ticket", "log this bug", "file a feature request", "draft a unit", "create a feature"
-- User wants a legacy Epic or Story (still supported, not default)
+- **Draft mode** (the ticket-creator worker, or any headless task): do not create, edit, comment on or transition issues. Reading Jira to find a parent or check an issue is fine. Write a `JIRA_DRAFT` (new issue) or `JIRA_UPDATE` (existing issue) block into the task file; the operator reviews it on the card and publishes with the Publish button, which runs `jira_publish.py`. Publishing is the reviewed step.
+- **Direct mode** (interactive `/jira-create`, operator present): call the Jira MCP `createJiraIssue` yourself. The operator's request is the confirm.
 
-## Draft Mode (Headless/Agent Context)
+## 3. Issue types
 
-When invoked by the **ticket-creator worker** (headless agent dispatch), you operate in **draft mode**:
-- You do NOT have access to Jira MCP tools
-- You draft the issue content in the task body using the `<!-- JIRA_DRAFT -->` format
-- The human reviews the draft on the task board and clicks "Publish to Jira"
-- Use this skill as a REFERENCE for field names, issue types, and configuration — not for direct publishing
+Pass type names as `issueTypeName`; type ids differ per site, never hardcode them.
 
-When invoked **interactively** via `/jira:create` (human is in the CLI session), use the normal flow and call Jira MCP directly — the human is already in the loop.
+| Type | Level | When it applies | Where it appears |
+|---|---|---|---|
+| Unit | 0 | Small enhancement, improvement or single engineering change; independently buildable and deployable. **The default.** Replaces Story. | Team board backlog + kanban |
+| Bug | 0 | Problem reported by a client (Zendesk, a customer). | Team board |
+| Regression Defect | 0 | Regression found internally (QA, internal testing). | Team board |
+| Feature | 1 | Larger net-new, PRD-scale capability; product-owned; contains Units. Replaces Epic. | Roadmap boards, usually not the team kanban |
+| Spike | 0 | Time-boxed investigation before scoping. | Team board |
+| Hotfix | 0 | Emergency fix. | Team board |
+| Work Item / Performance / Security Defect | 0 | Defect blocking a work item / performance-class / security-class. Direct mode only (the draft parser does not list them). | Team board |
+| Epic | 1 | Legacy; only when explicitly asked. Mirrors Feature, plus Epic Name. | Roadmap boards |
+| Story | 0 | Legacy; only when explicitly asked. Mirrors Unit. | Team board |
 
-### JIRA_DRAFT Format
+A Unit is parented to a Feature (preferred) or Epic; Jira rejects other parent types. If the site rejects a type name, list the project's types (`getJiraProjectIssueTypesMetadata`). Normalize variants (`unit` → `Unit`, `regression defect` → `Regression Defect`) before failing.
+
+**Finding the parent** (Units almost always have one), in order: an issue key named in the task or source meeting; a Cadence program for the same area (`datasets/programs/*.md` outside `archive/`, a `bindings:` entry with `role: truth`, `kind: project_management`, whose `anchor` is the key, once you've confirmed the program covers this area); a Jira or qmd search for the Feature by name; `default_parent` in the profile. Nothing fits → leave the parent empty and say so.
+
+**PRD before ticket.** New or changed requirements for a feature that already has a PRD (`datasets/product/packages/*/*/PRD_*.md`, or qmd `product_artifacts`) belong in that PRD, not a ticket, unless it is a bug in shipped code or an explicit ask to file against a named issue.
+
+## 4. Custom-field reference
+
+Resolve each id from `fields.<name>`; if empty, leave the field out.
+
+| Semantic field | Profile key | Type | Applies to / notes |
+|---|---|---|---|
+| Epic Name | `fields.epic_name` | string | **Epic only**; the Feature create screen rejects it. From `JIRA_FEATURE_NAME` (legacy `JIRA_EPIC_NAME`). A Feature's title is its summary. |
+| GTM / GA Date | `fields.ga_date` | date `YYYY-MM-DD` | Feature / Epic |
+| EA Date | `fields.ea_date` | date `YYYY-MM-DD` | Feature / Epic; early access, usually before GTM |
+| Spec Reference | `fields.spec_reference` | URL | Feature / Epic. The PRD's Word/SharePoint URL goes here, not in the description. Set it whenever a published PRD URL exists. |
+| Client Commitment | `fields.client_commitment` | labels array | Feature / Epic; values from profile `conventions` |
+| Release Notes | `fields.release_notes` | select | `None` / `Internal Only` / `External` |
+| Regression Area | — | multiselect | Not set from PM-OS; set in the Jira UI |
+| Priority | `priority` | `{"name": ...}` | `Highest` / `High` / `Medium` / `Low` / `Lowest` |
+| Labels | `labels` | string array | Lane routing; see Lane rule |
+| Parent | `parent` | `{"key": "PROJ-123"}` | Unit / Story / Sub-task |
+| Assignee | `assignee` | `{"accountId": ...}` | Features: profile `default_assignee` unless the request names someone. Others: unset unless named. Draft mode: leave blank; `jira_publish.py` applies the default at publish. Never invent one. |
+| Components | `components` | `[{"id": "{component_id}"}]` | All types, when `component_id` is set |
+
+Dates accept empty or `TBD` to leave the Jira field blank. New issues take the project's initial status; some workflows require Release Notes, Regression Area and Components before leaving it (check `conventions` and mention it in the result).
+
+## 5. Lane rule (labels)
+
+Labels are routing metadata owned by engineering, not a tagging surface.
+
+| Type | Default labels |
+|---|---|
+| Feature, Epic | `["{auto_label}"]` (initiative tag), or `[]` if `auto_label` is empty |
+| Unit, Story | `[]`; mirror the parent's `{auto_label}` when parented to a Feature/Epic carrying it |
+| Bug, Regression Defect, Spike, Hotfix, other defects | `[]` |
+
+`{auto_label}` places backlog-tier work in the `{product_area}` lane; no labels places it in the `{unlabeled_lane}` lane.
+
+**No-invent rule:** never derive labels from the topic, product area, customer or bug class. Add a non-default label only when the operator's request names it as a label. `jira_publish.py` sends labels exactly as written; there is no auto-prepend.
+
+## 6. Writing for Jira
+
+The description and comments are read by engineers, QA and stakeholders who can't see this workspace:
+
+- No task IDs (`TASK-NNNN`), "sibling task" phrasing, local paths (`datasets/`, `scripts/`, `.claude/`), transcript file names, or engine vocabulary (cadence, program, sentinel, judge). Refer to a meeting by date, customer and attendees. Cross-link with Jira keys, Confluence URLs, customer names, dates and verbatim quotes. Task cross-links go in the task body above the draft.
+- State what's needed; don't narrate how the decision was reached.
+- Carry acceptance criteria, definition-of-done items and enumerated requirements over word for word.
+- Bugs: context, steps to reproduce, expected vs actual. Units: what changes plus acceptance criteria. Features: the outcome and why, kept lean.
+
+## 7. The JIRA_DRAFT block (new issue)
+
+Insert under a `## Jira Draft` heading in the task file, after the description and before `## Activity Log`.
 
 ```markdown
 <!-- JIRA_DRAFT -->
 <!-- JIRA_TYPE:Unit -->
-<!-- JIRA_SUMMARY:Short summary here -->
-<!-- JIRA_PRIORITY:High -->
+<!-- JIRA_SUMMARY:Short imperative summary -->
+<!-- JIRA_PRIORITY:Medium -->
 <!-- JIRA_LABELS: -->
 <!-- JIRA_RELEASE_NOTES:Internal Only -->
 <!-- JIRA_PARENT:PROJ-12345 -->
@@ -75,329 +129,79 @@ When invoked **interactively** via `/jira:create` (human is in the CLI session),
 <!-- JIRA_ASSIGNEE: -->
 
 ### Summary
-Short summary here
+Short imperative summary
 
 ### Description
-Full description with context...
+Context, then steps to reproduce / acceptance criteria / outcome.
 
 ### Fields
 - **Type:** Unit
-- **Priority:** High
-- **Labels:** (none — Units land in the unlabeled lane by default; set to `{auto_label}` only for Features/Epics or Units that mirror a labeled parent)
+- **Priority:** Medium
+- **Labels:** (none)
 - **Release Notes:** Internal Only
 - **Parent:** PROJ-12345
 <!-- /JIRA_DRAFT -->
 ```
 
-The draft carries semantic values only. `jira_publish.py` maps them onto this site's custom-field ids from the profile at publish time, and drops any field the profile leaves unmapped.
+Parser contract (`jira_publish.py`):
+- Each `<!-- JIRA_X:value -->` must sit on its own line. `JIRA_SUMMARY` is required (no summary → no draft). Missing `JIRA_TYPE` defaults to Bug, so always set it.
+- The issue body is `### Description` up to the next `### ` heading; anything under another `###` heading is dropped. Use bold lines (e.g. **Acceptance Criteria**) for structure inside it.
+- `JIRA_TYPE`: Bug, Regression Defect, Story, Unit, Epic, Feature, Spike, Hotfix. `JIRA_LABELS` is comma-separated.
+- `JIRA_FEATURE_NAME`, `JIRA_GTM_DATE`, `JIRA_EA_DATE`, `JIRA_SPEC_REFERENCE`, `JIRA_CLIENT_COMMITMENT`: Feature/Epic only; leave empty for other types. `JIRA_ASSIGNEE` stays empty unless the task names someone.
+- The draft carries semantic values; the publisher maps them onto `fields.<name>` ids and drops any the profile leaves unmapped.
 
-**Field rules:**
-- `JIRA_TYPE`: `Bug`, `Regression Defect`, `Story`, `Unit`, `Epic`, `Feature`, `Spike`, or `Hotfix`
-- `JIRA_PRIORITY`: `Highest`, `High`, `Medium`, `Low`, `Lowest` (or empty for default)
-- `JIRA_LABELS`: usually empty. The only label PM-OS applies by default is the profile `auto_label`, and only on Features/Epics (see Lane Rule below). For Bugs, Units, Regression Defects, Spikes, Hotfixes — leave this empty. Never invent topical labels (`calendar`, `compliance`, etc.) from the ticket subject — those create permanent noise in a taxonomy you don't own. Add a non-default label only when the user explicitly types it in their prompt.
-- `JIRA_RELEASE_NOTES`: `None`, `Internal Only`, or `External` (or empty)
-- `JIRA_PARENT`: parent issue key (e.g., `PROJ-12345`) — typically for `Unit` linking to a `Feature` or `Epic`. Optional; leave empty to create unparented.
-- `JIRA_FEATURE_NAME`: short label for the Feature/Epic (also accepted as the legacy `JIRA_EPIC_NAME`). Sent to Jira only for **Epics** (the Epic Name field); a Feature's title is its summary.
-- `JIRA_GTM_DATE`: `YYYY-MM-DD`, or empty / `TBD` to leave blank (Feature / Epic only)
-- `JIRA_EA_DATE`: `YYYY-MM-DD`, or empty / `TBD` to leave blank (Feature / Epic only). Early-access date — typically before GTM. Incomplete dates are fine; they can be filled in later in the Jira UI.
-- `JIRA_SPEC_REFERENCE`: absolute URL to the spec/PRD (Feature / Epic only). For PM-OS-driven Features this is the Word/SharePoint URL of `PRD_{slug}.md`. The URL goes in the Jira field, not in the description body — keep the description lean.
-- `JIRA_CLIENT_COMMITMENT`: the team's commitment value (see profile `conventions`), or empty (Feature / Epic only)
-- `JIRA_ASSIGNEE`: Jira account ID string. **Interactive mode:** use the profile `default_assignee` for Features (override only if the user names someone else); leave empty for non-Feature types. **Draft mode:** leave `<!-- JIRA_ASSIGNEE: -->` empty — `jira_publish.py` applies the profile `default_assignee` at publish time, so the drafting agent does NOT do the lookup. Never invent an assignee; if the profile has none, leave it blank.
+## 8. The JIRA_UPDATE block (existing issue)
 
-**Description hygiene (applies to both draft mode and direct-publish mode):**
+When the task names an existing issue and wants it updated or commented on (not a new related issue), draft this under `## Jira Update` instead:
 
-The `### Description` body (or `description:` arg in direct MCP calls) becomes the Jira issue body — visible to engineering, QA, and stakeholders. Never include PM-OS-internal references:
+```markdown
+<!-- JIRA_UPDATE -->
+<!-- JIRA_ISSUE_KEY:PROJ-45655 -->
+<!-- JIRA_ACTION:comment -->
+<!-- JIRA_PRIORITY: -->
+<!-- JIRA_SUMMARY: -->
+<!-- JIRA_LABELS: -->
+<!-- JIRA_TARGET_STATUS: -->
 
-- No PM-OS task IDs (`TASK-NNNN`) or phrases like "sibling task", "prior PM-OS task", "spun out of TASK-…"
-- No local paths (`datasets/`, `scripts/`, `.claude/`, etc.)
-- Reference meetings by **date + participants + customer**, not by local transcript filename
+### Comment
+The comment, in markdown.
 
-Cross-link via Jira-native references instead (`{project_key}-NNNNN` keys, Confluence URLs, customer names, dates, verbatim quotes).
+### Fields
+- **Issue:** PROJ-45655
+- **Action:** Comment
+<!-- /JIRA_UPDATE -->
+```
 
-## Jira Configuration
+`JIRA_ACTION`: `comment` (default), `edit` (summary, priority, labels, description, and `JIRA_EA_DATE` / `JIRA_GA_DATE`), `comment_and_edit`, `transition` (with `JIRA_TARGET_STATUS`), `transition_and_comment`. Fill a field only if it changes. Add `### Description` only to replace the whole description. The writing rules apply to comments.
 
-### Issue Types
+## 9. Direct mode (interactive)
 
-Issue type names are passed as `issueTypeName`; ids differ per site, so never hardcode them.
-
-| Type | Hierarchy | Use Case | Where it appears |
-|------|-----------|----------|------------------|
-| Feature | 1 | **Larger net-new product capability (PRD-scale).** Product-owned, contains Units as children. Replaces Epic. | Roadmap boards — typically not the team kanban. |
-| Unit | 0 | **Small enhancement, improvement, or single engineering change.** Independently buildable, testable, deployable. Default for most engineering work. Replaces Story. | The team's board — backlog + kanban. |
-| Bug | 0 | **Client-reported problem or error.** Default for `--bug`. | The team's board. |
-| Regression Defect | 0 | **Internally-found regression** (QA, internal testing). Use when bug source is internal, not customer. | The team's board. |
-| Spike | 0 | Time-boxed investigation. | The team's board. |
-| Hotfix | 0 | Emergency fix. | The team's board. |
-| Work Item Defect | 0 | Internally-reported problem blocking a work item. | The team's board. |
-| Performance Defect | 0 | Performance-class defect. | The team's board. |
-| Security Defect | 0 | Security-class defect. | The team's board. |
-| Epic | 1 | Legacy / cross-team grouping. Use Feature instead for new work. | Roadmap boards (mirrors Feature). |
-| Story | 0 | Legacy flows. Use Unit instead for new engineering work. | The team's board. |
-
-If the site rejects a type name, list the project's types (`getJiraProjectIssueTypesMetadata`) and let the user pick.
-
-### Custom Field Reference
-
-Custom-field ids are site-specific. Resolve each from `fields.<name>` in the `--jira-config` output; if it's empty, leave that field out of the call entirely.
-
-| Semantic field | Profile key | Type | Notes |
-|-------|---------|------|-------|
-| Epic Name | `fields.epic_name` | string | **Epic only** — the Feature create screen rejects it. Populated from `JIRA_FEATURE_NAME` / legacy `JIRA_EPIC_NAME`. |
-| GTM / GA Date | `fields.ga_date` | date | `YYYY-MM-DD` (Feature / Epic only) |
-| EA Date | `fields.ea_date` | date | `YYYY-MM-DD` (Feature / Epic only). Early-access date. |
-| Spec Reference | `fields.spec_reference` | URL string | Canonical home for the PRD's Word/SharePoint URL (Feature / Epic only). Populate it whenever a published PRD URL exists. |
-| Client Commitment | `fields.client_commitment` | labels array | Team-defined values (Feature / Epic only) |
-| Release Notes | `fields.release_notes` | select | `None` / `Internal Only` / `External` |
-| Regression Area | — | multiselect | Usually many options — set in the Jira UI, not in PM-OS drafts |
-| Priority | `priority` | priority | Standard Jira priorities |
-| Labels | `labels` | array of string | Lane assignment. `{auto_label}` → the `{product_area}` lane (Features/Epics). Empty → the `{unlabeled_lane}` lane. No auto-prepend; the draft's labels are submitted as-is. |
-| Parent | `parent` | issue link | Top-level field on Unit/Sub-task — value is `{"key": "PROJ-XXXXX"}` |
-| Assignee | `assignee` | account object | `{"accountId": "..."}`. **Interactive mode:** Features get the profile `default_assignee` unless overridden; leave empty if unset. **Draft mode:** leave blank — `jira_publish.py` fills it at publish time. Non-Feature types: leave unset unless the user specifies. |
-
-### Lane Rule
-
-The profile `auto_label` plays two roles depending on the issue type. If `auto_label` is empty, the team has no lane convention: apply no default labels at all.
-
-**For Features and Epics** — it's an *initiative tag*. Features and Epics usually live on roadmap boards, but the label identifies them as part of the team's lane. PM-OS defaults Features and Epics to `["{auto_label}"]`.
-
-**For Units, Bugs, and other backlog-tier types** — it's a *lane assignment* on the team's board:
-
-- **With `{auto_label}`** → the `{product_area}` lane.
-- **Without any labels** → the `{unlabeled_lane}` lane (ad-hoc Bugs, Regression Defects, Units, Spikes, Hotfixes, and other one-off work).
-
-PM-OS defaults these types to `[]`. A Unit that's a child of a labeled Feature should mirror the parent's `{auto_label}` so the Unit lands in the same lane.
-
-**Default by issue type:**
-
-| Type | Default labels |
-|---|---|
-| Feature, Epic | `["{auto_label}"]` (or `[]` if `auto_label` is empty) |
-| Bug, Regression Defect, Hotfix, Work Item Defect, Performance Defect, Security Defect, Spike | `[]` (empty) |
-| Unit, Story | `[]` by default. If parented to a Feature/Epic carrying `{auto_label}`, mirror the parent. |
-
-**No-Invent Rule.** Do not synthesize labels from the ticket's topic, product area, customer name, or bug class. The Labels field is routing metadata controlled by the engineering team, not a tagging surface for AI-generated context — context belongs in the description. Only add a non-default label when the user explicitly dictates it in their prompt (e.g., "tag this `mobile-only`"). When in doubt, omit.
-
-**Publish behavior.** `jira_publish.py` submits the draft's labels as-is. No auto-prepend. If the draft has no `JIRA_LABELS`, the issue is created with no labels.
-
-### Workflow Notes
-
-- New issues default to the project's initial status (often Refinement or Backlog); let Jira pick the initial transition
-- Some workflows require Release Notes, Regression Area and Components before leaving the first status — check the profile `conventions`
-- The profile `component_id` is what makes the issue eligible for the team's boards
-- A `Unit` should be parented to a `Feature` (preferred) or `Epic` (legacy). Jira may reject Unit parents of other types — surface the error and let the user pick a valid parent.
-
----
-
-## Phase 1: Determine What to Create
-
-### If arguments are provided:
-- `--feature "name"` → Phase 3 (Feature)
-- `--unit "summary"` → Phase 4 (Unit)
-- `--bug "summary"` → Phase 2 (Bug), default type=`Bug`
-- `--regression "summary"` → Phase 2 (Bug flow), type=`Regression Defect`
-- `--epic "name"` → Phase 5 (Legacy Epic)
-- `--story "summary"` → Phase 5 (Legacy Story)
-
-### If no arguments (interactive):
-Ask the user:
-
-> **Which type fits?**
->
-> - **Is something broken or wrong?** → **Bug** (client-reported) or **Regression Defect** (caught internally by QA).
-> - **Adding or changing something small** — a tweak, an improvement, a single capability change? → **Unit**. This is the default for most engineering work and is what you usually want.
-> - **Net-new product capability** driven by a PRD or larger scope? → **Feature**. Only use this when the work is roadmap-tier; Features usually don't appear on the team kanban.
-> - **Need to investigate before scoping?** → **Spike** (time-boxed investigation).
-> - **Emergency fix?** → **Hotfix**.
-> - Legacy hierarchy needed (Epic / Story)? → mention it explicitly.
->
-> What would you like to create?
-
----
-
-## Phase 2: Create a Bug or Regression Defect
-
-### Step 2.1: Gather Required Info
-
-Ask for (skip any already provided via arguments):
-
-1. **Summary** (required): One-line title
-2. **Description** (recommended): What's the issue? Provide context, steps to reproduce, expected vs actual behavior.
-3. **Source** (only if type unknown): Was this reported by a client (→ `Bug`) or found internally by QA / product team (→ `Regression Defect`)?
-
-### Step 2.2: Gather Optional Info
-
-Ask if the user wants to set any of these now (they can always be added later in Jira):
-
-- **Priority**: Highest / High / Medium / Low / Lowest
-- **Release Notes**: None / Internal Only / External
-- **Labels**: usually skip. Bugs default to no labels. Only ask if the user has already mentioned a specific label in their prompt. Do NOT volunteer topical tags. See the Lane Rule above.
-
-Do NOT ask about Regression Area — it has many options and is better set in the Jira UI.
-
-### Step 2.3: Create the Issue
+1. Pick the type from the table (flags: `--feature`, `--unit`, `--bug`, `--regression`, `--spike`, `--hotfix`, `--epic`, `--story`). With no flag and no clear type, ask once which type fits.
+2. Collect what the type needs, skipping anything already given: summary and description always; source (client vs internal) only if Bug vs Regression Defect is unclear; parent for Units; for Features the Spec Reference URL, GTM/EA dates, client commitment. Priority and release notes are optional. Don't ask about Regression Area or volunteer labels.
+3. Call the Jira MCP:
 
 ```
-mcp__claude_ai_Jira__createJiraIssue(
-  cloudId: "{cloud_id}",
-  projectKey: "{project_key}",
-  issueTypeName: "Bug" | "Regression Defect",
-  summary: "<user's summary>",
-  description: "<user's description>",
-  contentFormat: "markdown",
+createJiraIssue(
+  cloudId: "{cloud_id}", projectKey: "{project_key}",
+  issueTypeName: "<type>", summary: "...", description: "...", contentFormat: "markdown",
   additional_fields: {
-    "components": [{"id": "{component_id}"}],   // omit if component_id is empty
-    "labels": [],  // bugs default to no labels. Only populate if user explicitly named a label.
-    // Include only if user provided values (and the field id is mapped):
-    "priority": {"name": "<priority>"},
-    "{fields.release_notes}": {"value": "<release notes choice>"}
-  }
-)
+    "components": [{"id": "{component_id}"}],      // omit if empty
+    "labels": [...],                                // per Lane rule
+    "parent": {"key": "PROJ-XXXXX"},                // Units, if known
+    "priority": {"name": "..."},                    // if given
+    "{fields.release_notes}": {"value": "..."},     // if given and mapped
+    "{fields.ga_date}": "YYYY-MM-DD", "{fields.ea_date}": "YYYY-MM-DD",
+    "{fields.spec_reference}": "<url>", "{fields.client_commitment}": ["..."],  // Feature/Epic, if mapped
+    "{fields.epic_name}": "...",                    // Epic only
+    "assignee": {"accountId": "{default_assignee}"} // Features, if set
+  })
 ```
 
-### Step 2.4: Report Result
+4. Report the key, `https://{cloud_id}/browse/<KEY>`, type, initial status, any field skipped because the profile has no id for it, any fields `conventions` says must be set before the issue moves on, and, for an unparented Unit, that it still needs a parent.
 
-Display:
-- Issue key (e.g., `PROJ-1234`)
-- Direct link: `https://{cloud_id}/browse/PROJ-1234`
-- Type: `Bug` or `Regression Defect`
-- Status: the project's initial status
-- Reminder (if the profile `conventions` says so): which fields must be set in Jira before the issue can move on.
+**Errors:** MCP unavailable → say the Jira MCP isn't connected. Permission denied → say so for `{project_key}`. Field rejected ("cannot be set") → show the error, drop the field (it may not be on that type's create screen), and suggest checking `fields.<name>` in `profile/integrations.yaml` if the id looks wrong. Component not found → check `component_id`. Invalid parent → show the error, suggest a Feature, offer to retry without the parent.
 
----
+## Related
 
-## Phase 3: Create a Feature
-
-Use this for larger net-new product capability work — PRD-scale, product-owned, contains Units as children. Replaces Epic for new work.
-
-**Heads-up:** Features usually live on roadmap boards, not on the team kanban. If the work is a small enhancement or single change, use a Unit instead — that's where most engineering work belongs.
-
-### Step 3.1: Gather Required Info
-
-Ask for (skip any already provided):
-
-1. **Feature Name** (required): Short label (e.g., "Mobile Push Notifications"). Used as the summary; it is not sent as Epic Name (the Feature screen rejects that field).
-2. **Summary** (required): One-line summary (can match Feature Name or be more descriptive)
-3. **Description / Outcome Detail** (required): What is this Feature about and why are we building it? Keep the body lean per the Description hygiene rules — no meeting framing, no version narrative.
-
-### Step 3.2: Gather Feature-Specific Fields
-
-Ask each in turn (skip any already provided via arguments, and skip any whose `fields.<name>` id is empty — the site has no such field). For dates, accept `TBD` or empty as "leave the Jira field blank — fill it in later."
-
-1. **Spec Reference URL** (recommended): The Word/SharePoint URL of the PRD or spec document. Populates the Spec Reference field (`fields.spec_reference`); downstream automation may key off it. Paste the URL, or skip to leave blank.
-2. **GTM Date** (optional): `YYYY-MM-DD`, or `TBD` / empty.
-3. **EA Date** (optional): `YYYY-MM-DD`, or `TBD` / empty. Early-access date — typically before GTM.
-4. **Client Commitment** (optional): Is this committed for a specific event or client? Offer the values listed in the profile `conventions`; otherwise accept what the user types, or skip.
-5. **Assignee** (optional): This is interactive mode, so use the profile `default_assignee`; leave empty if unset, unless the user specifies someone else. (In draft mode this field stays blank — `jira_publish.py` fills it at publish time.)
-
-### Step 3.3: Create the Feature
-
-```
-mcp__claude_ai_Jira__createJiraIssue(
-  cloudId: "{cloud_id}",
-  projectKey: "{project_key}",
-  issueTypeName: "Feature",
-  summary: "<user's summary>",
-  description: "<user's description with outcome detail>",
-  contentFormat: "markdown",
-  additional_fields: {
-    "components": [{"id": "{component_id}"}],   // omit if component_id is empty
-    "labels": ["{auto_label}"],                 // [] if auto_label is empty
-    // Include only if user provided values AND the field id is mapped:
-    "{fields.ga_date}": "<YYYY-MM-DD gtm date>",
-    "{fields.ea_date}": "<YYYY-MM-DD ea date>",
-    "{fields.spec_reference}": "<absolute spec reference url>",
-    "{fields.client_commitment}": ["<commitment flag>"],
-    // Assignee (interactive mode): profile default_assignee; override only if user named someone else. Omit if the profile has none.
-    "assignee": {"accountId": "{default_assignee}"}
-  }
-)
-```
-
-### Step 3.4: Report Result
-
-Display:
-- Feature key (e.g., `PROJ-5678`)
-- Direct link: `https://{cloud_id}/browse/PROJ-5678`
-- Spec Reference: displayed (if set) — confirm it renders as a clickable URL in Jira
-- GTM Date / EA Date / Client Commitment: displayed (if set)
-- Any field skipped because the profile has no id for it — so the user can fill it in Jira
-- Status: the project's initial status
-
----
-
-## Phase 4: Create a Unit
-
-Use this for engineering work that is **a small enhancement, improvement, or single deployable change** — the default type for most engineering work. Replaces Story. Lands on the team board's backlog and kanban.
-
-### Step 4.1: Gather Required Info
-
-Ask for (skip any already provided):
-
-1. **Summary** (required): One-line title
-2. **Description** (required): What is this Unit doing? Include acceptance criteria when known.
-3. **Parent issue key** (optional, recommended): The Feature or Epic this Unit belongs under (e.g., `PROJ-42920`). Leave blank if not yet known — the Unit will be created unparented and you can wire it in Jira.
-
-### Step 4.2: Gather Optional Info
-
-Ask:
-
-- **Priority**: Highest / High / Medium / Low / Lowest
-- **Release Notes**: None / Internal Only / External
-- **Labels**: usually skip. Units default to no labels. If this Unit is a child of a Feature/Epic carrying `{auto_label}`, mirror the parent's label. Otherwise leave empty. Do NOT volunteer topical tags. See the Lane Rule above.
-
-### Step 4.3: Create the Unit
-
-```
-mcp__claude_ai_Jira__createJiraIssue(
-  cloudId: "{cloud_id}",
-  projectKey: "{project_key}",
-  issueTypeName: "Unit",
-  summary: "<user's summary>",
-  description: "<user's description>",
-  contentFormat: "markdown",
-  additional_fields: {
-    "components": [{"id": "{component_id}"}],   // omit if component_id is empty
-    "labels": [],  // set to ["{auto_label}"] only if parented to a Feature carrying it
-    // Include only if parent provided:
-    "parent": {"key": "<PROJ-XXXXX>"},
-    // Include only if user provided values (and the field id is mapped):
-    "priority": {"name": "<priority>"},
-    "{fields.release_notes}": {"value": "<release notes choice>"}
-  }
-)
-```
-
-### Step 4.4: Report Result
-
-Display:
-- Unit key + URL
-- Parent (if set) — confirm it linked correctly
-- If unparented: "Heads-up — this Unit has no parent Feature/Epic yet. Wire it up in Jira when you know where it belongs."
-
----
-
-## Phase 5: Legacy Epic / Story
-
-Retained for cases where the user explicitly asks for Epic or Story. New work should prefer Feature / Unit (Phases 3 / 4).
-
-The flow is identical to Phase 3 (Epic mirrors Feature) and Phase 4 (Story mirrors Unit). Substitute `issueTypeName: "Epic"` or `"Story"` accordingly. **Epics additionally set Epic Name:** `"{fields.epic_name}": "<epic name>"` (if the id is mapped). The legacy `JIRA_EPIC_NAME` field name is still accepted.
-
-**Label defaults follow the Lane Rule:** Epic defaults to `["{auto_label}"]` (mirrors Feature). Story defaults to `[]` (mirrors Unit).
-
----
-
-## Error Handling
-
-- **MCP unavailable**: "The Jira MCP is not connected. Make sure you're running inside this project with MCP integrations enabled."
-- **Jira not configured** (no `cloud_id` / `project_key` from `--jira-config`): say so and point at the `workflow-doctor` skill. Never guess a site or project.
-- **Permission denied**: "You don't have permission to create issues in {project_key}. Check your Jira access."
-- **Field validation error** (e.g. "cannot be set"): display the error from Jira and drop the rejected field — it may not be on that issue type's create screen. If a custom-field id looks wrong, suggest correcting `fields.<name>` in `profile/integrations.yaml`.
-- **Component not found**: surface the error and suggest checking `component_id` in the profile.
-- **Parent issue invalid or wrong type**: Jira rejects Units parented to anything other than a Feature/Epic. Show the error, suggest a valid parent (Feature preferred), and offer to retry without the parent.
-- **Unknown issue type**: Normalize common variants (`unit` → `Unit`, `regression defect` → `Regression Defect`, `feature` → `Feature`) before failing. If still unrecognized, list the valid types from the table above.
-
-## Related Skills
-
-- `prd-creation` — Create PRDs that can be linked to Features
-- `publish-package` — Read-only lookup of existing Word URLs for a PRD package (for Spec Reference / Feature descriptions); Word copies are created only from the board editor 3-dot menu
-- `product-planning` — Meetings-to-backlog pipeline that may generate Unit / Bug drafts
+- `workflow-prd-creation`: PRDs that Features link to.
+- `workflow-publish-package`: read-only lookup of a package's Word URLs for Spec Reference.

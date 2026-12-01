@@ -29,7 +29,7 @@ The skill guides through 9 phases:
 2. Objectives (customer statement, success metrics)
 3. Scope & Non-Goals (use cases in/out, agent/API scenarios, non-goals)
 4. Requirements (by milestone with priorities as build sequence)
-4b. Build Sequence (Foundation → Expansion → Polish)
+4b. Build Sequence (Foundation → Expansion → Polish), then Launch Size (Notify / Show / Enable, with setup and add-on answers)
 5. Timeline (milestones and delivery dates)
 6. Links and Resources
 7. Metrics and Learning Agenda

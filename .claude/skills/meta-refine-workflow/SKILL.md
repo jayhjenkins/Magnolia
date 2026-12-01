@@ -140,7 +140,7 @@ After: `citation-compliance` quality gate skill invoked by content-pipeline
 
 **Example:**
 ```
-Before: Meeting synthesis logic duplicated in product-planning and cs-prep
+Before: Meeting synthesis logic duplicated in two workflow skills
 After: `meeting-synthesis` context skill invoked by both workflows
 ```
 

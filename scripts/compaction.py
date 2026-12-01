@@ -38,8 +38,7 @@ Design choices (documented):
     Adapt session kept "fresh," so the runner AUTO-compacts at 60% used rather
     than letting the window bloat or nagging with a notice. (An earlier 0.5
     tripped on the large FIXED prompt baseline alone - the CLAUDE.md hierarchy,
-    the SessionStart-injected meta-using-skills block, the re-injected harness,
-    and the tool schema - so this is a deliberate 0.6.) The Adapt session runs
+    the re-injected harness, and the tool schema - so this is a deliberate 0.6.) The Adapt session runs
     on the standard tier (sonnet, 200k window). Auto-compaction in `-p` remains
     the real safety net.
 

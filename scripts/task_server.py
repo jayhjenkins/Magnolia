@@ -125,13 +125,8 @@ PORT = profile_lib.server_port()
 PM_OS_DIR = _PM_OS
 UI_DIR = os.path.join(PM_OS_DIR, "ui", "task-board")
 
-# Regex for parsing activity log entries:
-#   ### 2026-02-26T12:00:00Z — human [comment]
-#   The comment text here.
-ACTIVITY_LOG_RE = re.compile(
-    r"^###\s+(?P<timestamp>\S+)\s+[—-]+\s+(?P<actor>\S+)(?:\s+\[(?P<type>[^\]]+)\])?\s*\n(?P<content>(?:(?!^###\s).*\n?)*)",
-    re.MULTILINE,
-)
+# Activity log entry regex; lives in task_lib so the dispatcher parses the same way.
+ACTIVITY_LOG_RE = task_lib.ACTIVITY_LOG_RE
 
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -252,15 +247,7 @@ def _parse_activity_log(body):
 
     Returns a list of dicts with keys: timestamp, actor, type, content.
     """
-    entries = []
-    for match in ACTIVITY_LOG_RE.finditer(body):
-        entries.append({
-            "timestamp": match.group("timestamp"),
-            "actor": match.group("actor"),
-            "type": match.group("type"),
-            "content": match.group("content").strip(),
-        })
-    return entries
+    return task_lib.parse_activity_log(body)
 
 
 def _parse_task_id(path_segment):

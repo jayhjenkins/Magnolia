@@ -1,393 +1,76 @@
 ---
 name: metric-proxy-metric-selection
-description: Use when outcomes are difficult to measure directly - designs proxy metrics that correlate with true outcomes, with clear mathematical formulas and counter-metrics for unintended effects
+description: Use when the outcome you care about is delayed, abstract or not directly observable (satisfaction, ease, trust, quality, a completed sale) and you need a measurable stand-in - designs a proxy with an exact numerator and denominator, a precise and a simple version, the logic for why it tracks the outcome, counter-metrics, and a validation plan. Used by the metrics-definition, goal-setting and dashboard-design workflows.
 ---
 
-# Proxy Metric Selection
+# Proxy metric selection
 
-## Purpose
+Many outcomes worth caring about cannot be counted directly: they take months to show (a resident who stays engaged for years), they are subjective (an approval flow that feels easy), they happen off-platform (a dispute settled by phone), or too many other things move them to isolate the team's effect. A proxy is an observable behaviour that moves with the outcome, defined precisely enough that two people computing it get the same number.
 
-Create measurable proxy metrics when true outcomes are delayed, abstract, or influenced by many confounding variables. Ensures teams can measure progress toward goals even when the ultimate outcome isn't directly observable.
+Skip this when the outcome is directly measurable in a reasonable time, when simple event tracking already answers the question, or when the proxy would be more complicated than measuring the real thing.
 
-## When to Use This Skill
+## Principles
 
-Activate automatically when:
-- True outcome is delayed (dating app "successful relationships" take months/years)
-- Outcome is abstract ("user satisfaction", "product quality")
-- Direct measurement is impossible (cash transactions in marketplace)
-- Too many confounding variables affect outcome (can't isolate your impact)
-- `metrics-definition` workflow identifies hard-to-measure goals
-- Need leading indicators for lagging outcomes
-- Creating success metrics for PRDs
+**1. Mathematical precision.** Every metric has a numerator (what is counted), a denominator (over what population), and a period. "Approvals decided within 3 days / invoices routed to the board, per week" is a metric. "Engagement", "better experience" and "satisfaction" with no instrument are not. Prefer rates to raw counts: a count rises and falls with the size of the active population, so a busy week reads as a bad week; dividing by the population the event could happen to (active users, routed items, sessions) separates volume from quality.
 
-**When NOT to use:**
-- Outcome is directly measurable in reasonable timeframe
-- Simple event tracking covers the need (button clicks, page views)
-- Proxy would be more complex than measuring actual outcome
+When the denominator includes behaviour outside the product (requests that still arrive by phone or email), say where it is recorded and whether it is recorded reliably, and give a weaker fallback (for example volume per hundred households) to use if it is not.
 
-## Core Principles
+**2. Correlation, stated and tested.** Say why the proxy should move with the outcome (the hypothesis), how you will check that it does (the validation), and keep tracking both when the outcome becomes observable. A proxy whose link was never tested is an opinion.
 
-### 1. Mathematical Precision Required
+**3. Two versions.** A precise version for analysis (several signals, subpopulations, more assumptions) and a simple version people can repeat in one sentence and rally around. The simple one is what goes on a slide; the precise one is how you check the simple one is not lying.
 
-Every metric must have:
-- **Clear numerator** - what you're counting
-- **Clear denominator** - over what population/time
-- **Precise formula** - no ambiguity in calculation
+**4. Measure user value, not team activity.** "Features shipped" and "guides published" are inputs. The proxy should describe what users did or got.
 
-**Good examples:**
-- "Stories created per person per day"
-- "Two-message conversations per weekly active user"
-- "Listings added per day"
+## Design patterns
 
-**Bad examples:**
-- "Engagement" (undefined)
-- "Better experience" (not measurable)
-- "User satisfaction" (without survey instrument)
+- **Behavioural signals.** Intent or satisfaction shows up as behaviour: repeat use, completing the next step, reciprocal actions, not contacting support. Example: "residents resolved their question in the portal" -> a balance or document view not followed by a related support ticket within 7 days.
+- **Time-based aggregates.** When single events are noisy, aggregate: time from start to completion, the sum of waits in a process, the share completed within a window. Friction shows up as waiting and as questions asked.
+- **Quality indicators.** When quantity is easy but quality matters, bucket or weight: completions without errors or reversals, tasks finished in one session, approvals made after opening the attachment.
 
-### 2. Correlation Validation
+Time on page or in the app is a weak proxy for value in task-oriented products, because more time can mean the task got harder. Prefer completion, repeat use, fewer support contacts or fewer frustration events, and if time is used at all, pair it with what was accomplished.
 
-Proxy must actually correlate with desired outcome:
-- **Hypothesis:** What's the logical connection?
-- **Validation:** How will you test correlation?
-- **Monitoring:** Track both proxy and outcome when possible
+## Steps
 
-### 3. Offer Multiple Levels
+1. **Define the true outcome.** What are we ultimately trying to achieve, why is it hard to measure, and when would we know? Write down the ideal metric as if it were measurable.
+2. **List observable behaviours.** 5-10 signals that should differ between success and failure, drawn from what the product can track.
+3. **Write the formula** for the strongest candidates: numerator, denominator, period, and one sentence on why it tracks the outcome.
+4. **Make the simple version.** Can a non-technical stakeholder understand it in one sentence? Trade precision for clarity where needed, and say what was traded.
+5. **Name counter-metrics.** For each proxy, ask what could go down if it goes up: what part of the product suffers, what substitution or gaming could happen. 2-3 per proxy (`metric-tradeoff-evaluation` holds the counter-metric method and thresholds).
+6. **Plan the validation.** How you will test the correlation (a survey sample, a comparison with the eventual outcome, an experiment that should move both), what result would disprove it, and how often you will re-check.
 
-Provide both sophisticated and simplified versions:
+## Counter-metrics
 
-**Sophisticated (Scientific):**
-- Complex estimations with multiple signals
-- Subpopulation analysis
-- Statistical rigor
+A proxy can improve while the outcome does not: the behaviour shifted from one place to another (cannibalisation), the team optimised the measure rather than the outcome (gaming), or the gain came at another group's expense. Check metrics in other parts of the product and watch for substitution. Every proxy has potential side effects; "counter-metrics don't apply here" has not looked hard enough.
 
-**Simplified (Actionable):**
-- Easy to explain in one sentence
-- Rally teams around quickly
-- Fewer assumptions
+## What this yields
 
-## Proxy Design Patterns
+- The true outcome, stated even if unmeasurable.
+- The proxy: formula with numerator, denominator and period; the logic linking it to the outcome.
+- A precise version and a simple version.
+- 2-3 counter-metrics.
+- A validation plan: method, disproving result, cadence.
+- Whether it is instrumented today, or what tagging is needed first.
 
-### Pattern 1: Behavioral Signals as Proxies
+## Example: ease of board invoice approvals (illustrative)
 
-**When:** Outcome involves user intent or satisfaction
+**True outcome:** board members find approving invoices easy and fast enough that management-company staff stop chasing them. Subjective and partly off-platform (some boards still approve by email or phone).
 
-**Examples:**
+**Precise proxy:** median hours from an invoice being routed to the board to the board's decision, for invoices decided in the portal, plus the share decided in a single session (no return visit needed). Formula: median(decision time - routed time) over invoices decided in the portal in the period; single-session share = decisions made in the session that first opened the invoice / decisions.
 
-**Facebook Marketplace Sales**
-- **Outcome:** Number of sales completed (unknown - cash transactions)
-- **Sophisticated Proxy:** Messages sent by seller → buyer → item delisted within 24 hours
-- **Simple Proxy:** Listings added per day
-- **Validation:** Survey sample of users who delisted items
+**Simple proxy:** share of routed invoices decided within 3 days. Formula: invoices decided within 72 hours of routing / invoices routed to boards in the week. One sentence: "how many board approvals happen within three days."
 
-**Dating App Relationships**
-- **Outcome:** Successful long-term relationships (takes years)
-- **Sophisticated Proxy:** Two-way conversations (≥2 messages each) + off-platform connection (friend request or status change)
-- **Simple Proxy:** Number of matches per user
-- **Why:** Reciprocal interest is leading indicator; one-sided messages indicate failure
+**Why it tracks the outcome:** friction shows up as delay and as having to come back; fast single-session decisions are what "easy" looks like in behaviour.
 
-### Pattern 2: Time-Based Aggregates
+**Counter-metrics:** decisions made without opening the invoice attachment (speed through rubber-stamping); decisions later reversed; share of invoices decided off-platform (if the portal flow got harder, boards may go back to email and the proxy would look better on a shrinking base).
 
-**When:** Individual events are noisy but patterns matter
+**Validation:** a one-question poll to board members after a decision ("how easy was that?") correlated with their decision time; staff reminder emails per invoice should fall as the proxy improves. Re-check quarterly.
 
-**Examples:**
+## Checking the proxy
 
-**Airbnb Check-in Quality**
-- **Outcome:** Seamless check-in experience (subjective)
-- **Sophisticated Proxy:** Aggregate time from geolocation arrival to WiFi connection + sum of informational message lag times
-- **Simple Proxy:** Number of W-questions sent to host (who/what/when/where/why)
-- **Why:** Friction manifests as questions and waiting
+Optional; if a source is unavailable, say what could not be checked. IDs and query patterns are in `context-pendo-analytics`.
 
-### Pattern 3: Quality Indicators
-
-**When:** Quantity is easy but quality matters more
-
-**Examples:**
-
-**Uber Driver Quality**
-- **Outcome:** High-quality reliable drivers
-- **Sophisticated Proxy:** Rating buckets (4.5-4.74, 4.75-5.0, 5.0+ with tips) weighted by tips adding 0.1-0.25% to rating
-- **Simple Proxy:** Average driver rating
-- **Why:** Tips indicate exceptional service beyond 5-star baseline
-
-**Snapchat Engagement Quality**
-- **Outcome:** Meaningful social connections
-- **Sophisticated Proxy:** Stories shared + messages sent (peer-to-peer) vs. time on creator content (passive consumption)
-- **Simple Proxy:** Messages sent per DAU
-- **Why:** Social interaction drives retention flywheel; passive consumption competes with TikTok/YouTube
-
-## Counter-Metrics: Detecting Cannibalization
-
-**Purpose:** Identify when proxy improvement causes unintended harm
-
-**How to identify:**
-1. Ask: "What could go DOWN if this goes UP?"
-2. Check metrics in other parts of the product
-3. Monitor for substitution effects
-
-**Examples:**
-
-**Instagram Stories**
-- Primary Metric: Stories created per user per day
-- **Counter-Metric:** Timeline posts per day
-- **Why:** Stories might cannibalize traditional posts (net-zero value)
-- **Outcome:** Stories captured users who wouldn't post otherwise (no cannibalization)
-
-**Facebook Dating**
-- Primary Metric: Weekly active dating users
-- **Counter-Metrics:** 
-  - Overall Facebook MAU (ensure not cannibalizing main product)
-  - Time on main feed (ensure dating doesn't reduce core engagement)
-- **Why:** New feature might just shift activity, not add value
-
-**Snapchat Redesign**
-- Primary Metric: Time on site (increased)
-- **Counter-Metrics:**
-  - Messages sent (decreased - BAD)
-  - Stories shared (decreased - BAD)
-- **Why:** Passive content consumption broke social engagement flywheel
-
-## Workflow Steps
-
-### 1. Define True Outcome
-
-Ask:
-- What are we ultimately trying to achieve?
-- Why is this hard to measure directly?
-- What's the timeframe for knowing success?
-
-Document the ideal metric if it were measurable.
-
-### 2. Identify Observable Behaviors
-
-Brainstorm:
-- What user behaviors correlate with the outcome?
-- What events can we track in the product?
-- What patterns indicate success vs. failure?
-
-List 5-10 observable signals.
-
-### 3. Design Proxy Formula
-
-For each candidate proxy:
-- Define numerator (what you're counting)
-- Define denominator (per user? per day? per session?)
-- Write mathematical formula
-- Explain logical connection to outcome
-
-### 4. Create Simplified Version
-
-Ask:
-- Can I explain this in one sentence?
-- Would a non-technical stakeholder understand?
-- Can I rally a team around this?
-
-Trade precision for clarity if needed.
-
-### 5. Identify Counter-Metrics
-
-For each proxy metric:
-- What could decrease if this increases?
-- What parts of the product might suffer?
-- What substitution effects could occur?
-
-List 2-3 counter-metrics per primary metric.
-
-### 6. Validate Correlation
-
-Plan:
-- How will you test if proxy correlates with outcome?
-- What data would disprove the correlation?
-- How often will you check the relationship?
-
-## Common Mistakes
-
-| Mistake | Fix |
-|---------|-----|
-| Vague metric names ("engagement") | Define precise formula with numerator/denominator |
-| Measuring inputs not outcomes | Track user value, not team activity |
-| Ignoring counter-metrics | Always list what could go wrong |
-| Only offering complex version | Provide simple alternative for stakeholder buy-in |
-| Assuming correlation without testing | Plan validation approach |
-| Single-sided metrics for two-sided markets | Measure both sides of marketplace |
-
-## Anti-Rationalization Blocks
-
-| Rationalization | Reality |
-|-----------------|---------|
-| "We'll measure the real thing eventually" | Define proxy now, can't wait months/years |
-| "Engagement is self-explanatory" | Define mathematical formula or it doesn't count |
-| "Counter-metrics don't apply here" | Every metric has potential unintended effects |
-| "The simple version is too simple" | Simple version rallies teams; sophistication comes later |
-| "Correlation is obvious, no need to test" | Validate assumptions with data |
-
-## Success Criteria
-
-Proxy metric selection succeeds when:
-- True outcome clearly articulated (even if unmeasurable)
-- Proxy metric has precise mathematical formula
-- Logical correlation to outcome explained
-- Both sophisticated and simplified versions exist
-- 2-3 counter-metrics identified
-- Validation approach documented
-- Team can explain the metric in plain language
-
-## Real-World Examples
-
-### Example 1: Facebook Dating Success
-
-**True Outcome:** Long-term successful relationships (takes years to measure)
-
-**Proxy Metrics (Prioritized):**
-
-**Primary:**
-- **Two-message conversations per weekly active user**
-- Formula: (Conversations where both users sent ≥2 messages) / Weekly active dating users
-- Why: Reciprocal interest is leading indicator of relationship potential
-- Sophisticated: Track progression to off-platform (friend requests, status changes)
-- Simple: Number of matches per user (easier to explain)
-
-**Counter-Metrics:**
-- Timeline posts per day (cannibalization check)
-- Overall Facebook engagement time (ensure not harming main product)
-
-**Validation:**
-- Survey users who had 2+ message conversations
-- Track relationship status changes over 6 months
-- Compare dating vs. non-dating user retention
-
-### Example 2: Marketplace Transaction Estimation
-
-**True Outcome:** Sales completed on Facebook Marketplace (unmeasurable - cash)
-
-**Proxy Metrics:**
-
-**Sophisticated:**
-- Messages: Seller → Buyer → Item delisted within 24 hours
-- Formula: (Items delisted ≤24h after buyer-seller exchange) / Total active listings
-- Subpopulations: Adjust timeframe by category (furniture 72h, electronics 12h)
-
-**Simplified:**
-- Listings added per day
-- Formula: New listings / Day
-- Why: Sellers return when they successfully sell (retention proxy)
-
-**Counter-Metrics:**
-- Buyer complaints (fraud indicator)
-- Average listing duration (if too short, could indicate spam)
-
-**Validation:**
-- Sample survey of users who delisted items
-- "Did you complete a sale?" yes/no
-- Test correlation between proxy and survey results
-
-### Example 3: Airbnb Check-in Experience
-
-**True Outcome:** Seamless, stress-free check-in (subjective experience)
-
-**Proxy Metrics:**
-
-**Sophisticated:**
-- Aggregate time: (Geolocation arrival vicinity) → (WiFi connected)
-- Plus: Sum of (informational message sent → host response) lag times
-- Formula requires: Geolocation permissions + WiFi connection tracking
-
-**Simplified:**
-- W-questions sent to host (parsed via ML/keywords)
-- Formula: Messages containing {who/what/when/where/why/how} / Guest stays
-- Why: Questions indicate missing information or confusion
-
-**Alternative:**
-- Total messages sent to host (informational, not social)
-- Use ML to classify: Informational vs. social ("Thanks!" vs. "Where are the keys?")
-
-**Counter-Metrics:**
-- Host response time (ensure not just shifting burden to hosts)
-- Check-in abandonment rate (users who book but don't check in)
-
-**Validation:**
-- Post-check-in survey: "Check-in was seamless" 1-5 scale
-- Correlate survey scores with proxy metrics
-- A/B test features that should improve proxy, measure survey impact
-
-### Example 4: Uber Driver Quality
-
-**True Outcome:** High-quality, reliable driver network
-
-**Proxy Metrics:**
-
-**Sophisticated:**
-- Driver quality score: Base rating + tip bonus
-- Buckets: 4.5-4.74, 4.75-5.0, 5.0+ with tips
-- Tips add: +0.1 to +0.25% to average rating (tuned by data science)
-- Visualization: X-axis = quality bucket, Y-axis = hours driven
-- Goal: Maximize hours in highest bucket
-
-**Simplified:**
-- Average driver rating (standard 5-star)
-- Formula: Sum of all ratings / Number of ratings
-
-**Counter-Metrics:**
-- Ride acceptance rate (ensure quality focus doesn't reduce availability)
-- Driver churn (ensure standards aren't too harsh)
-- Surge pricing frequency (supply/demand balance)
-
-**Validation:**
-- Correlate driver ratings with rider retention
-- Track tipped drivers' impact on repeat usage
-- A/B test driver quality thresholds and measure rider satisfaction
-
-## Correlation Validation with Live Data (Optional)
-
-When Pendo MCP is connected, validate proxy metric selection against actual product data. Skip if tools are unavailable.
-
-### Time-Series Correlation Check
-
-Use `mcp__claude_ai_Pendo__activityQuery` (subId: from profile (`profile_lib.py --pendo-subid`), appId for relevant app) with `period: "daily"` or `period: "weekly"` to pull time-series data for both the proposed proxy metric and the outcome metric. Compare trends to validate correlation:
-
-- Set `entityType` to match the proxy (e.g., "feature" for feature usage, "page" for page visits)
-- Use `group` to aggregate by the relevant dimension
-- Compare 30-90 day time series of proxy vs. outcome to check directional alignment
-
-### Measurability Confirmation
-
-Use `mcp__claude_ai_Pendo__searchEntities` (subId: from profile (`profile_lib.py --pendo-subid`), appId for relevant app) with `search` matching the proposed proxy behavior to verify:
-- The behavior is actually instrumented in Pendo (page or feature exists)
-- The entity has recent activity (not a dead/unused tag)
-- Get the exact entity ID for future dashboard/reporting use
-
-If the proxy behavior isn't instrumented in Pendo, flag this as a prerequisite: "Pendo instrumentation needed for {proxy metric} before measurement can begin."
-
-### Counter-Metric Monitoring Sources
-
-For each identified counter-metric, check if monitoring data exists:
-- **Pendo**: Search for pages/features related to the counter-metric behavior
-- **Zendesk**: Check if ticket volume for the related product area can serve as a counter-metric signal:
-  ```sql
-  SELECT DATE_TRUNC('week', created_at) as week, COUNT(*) as tickets
-  FROM {catalog}.zendesk.ticket
-  WHERE custom_product_field LIKE '%{counter_metric_area}%'
-    AND created_at >= DATE_SUB(CURRENT_DATE(), 90)
-  GROUP BY DATE_TRUNC('week', created_at)
-  ORDER BY week
-  ```
-- **Pendo CSAT/NPS**: Use `mcp__claude_ai_Pendo__activityQuery` with `entityType: "poll"` to check for existing NPS/satisfaction surveys that could serve as counter-metric proxies.
-
-## Related Skills
-
-- **north-star-alignment**: Identifies company-level metrics that proxies should correlate with
-- **funnel-metric-mapping**: Places proxy metrics within user lifecycle stages
-- **tradeoff-evaluation**: Resolves conflicts when proxies disagree
-- **metrics-definition** (workflow): Uses proxy selection as Step 3 in metric definition process
-- **goal-setting** (workflow): Validates proxy is movable by team before setting targets
-
-## Integration Points
-
-**Called by workflows:**
-- `metrics-definition` - Step 3: Create proxy metrics for each funnel stage
-- `dashboard-design` - Step 3: Define measurable indicators per lifecycle stage
-- `goal-setting` - Step 2: Validate metric is movable by team
-
-**May call:**
-- `north-star-alignment` to ensure proxy correlates with company goals
-- `meeting-synthesis` to find customer evidence of what matters
-
+- **Instrumented?** Find the entity with Pendo `listPagesFeaturesAndEvents` and audit it with `quality-pendo-tag-audit` before using it as a signal. No data is not the same as zero use; it may be untagged. If it is not instrumented, say "needs tagging before measurement can begin" rather than dropping the metric.
+- **Does it move with the outcome?** Pull both over the same weekly buckets with Pendo `entityUsageTimeSeries` (or `appUsageTimeSeries` for app level). Drop the in-progress current week.
+- **Account-level adoption** ("how many customers turned this on"): Pendo `entityUsage` with `groupBy: "account"` on the feature's ID, from launch onward. Say plainly that this counts customers with usage, a stand-in for customers who enabled it.
+- **Survey and support signals** for validation or counter-metrics: Pendo `surveyScores` or `guidePollResponses`; Zendesk ticket volume or CSAT via `context-databricks-analytics`.
+- For a new feature, validate inside its lifetime only.

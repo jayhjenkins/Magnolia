@@ -153,6 +153,7 @@ Each proposal includes:
 - **Agent does NOT auto-accept its own proposals** — PM decides
 - **Accepted items get folded into PRD** — agent or PM updates the PRD
 - **No requirement to cut scope** — only to confirm scope is intentional
+- **Running without a PM** (background run): proposals stay Proposed. The orchestrator writes a recommendation per proposal into the PM Decision Log; nothing is accepted or folded into the PRD until the operator decides.
 - **No fluff. No bullshit.** Scope should solve the problem in the best way possible for the user. Period.
 
 ## Key Mindset

@@ -112,8 +112,12 @@ def validate_worker(path, root=None):
         return ["frontmatter is not a mapping"]
     problems = [f"missing required field: {f}"
                 for f in _REQUIRED_WORKER_FIELDS if f not in fm]
-    if not (m.group(2) or "").strip():
+    body = (m.group(2) or "").strip()
+    if not body:
         problems.append("empty prompt body")
+    elif "{assignment}" not in body and "{task_id}" not in body:
+        problems.append("prompt body has no {assignment} placeholder, so the worker "
+                        "never receives its task")
     return problems
 
 

@@ -1,598 +1,119 @@
 ---
 name: metric-root-cause-diagnosis
-description: Use when metrics drop or spike unexpectedly - systematically investigates using 4-dimension segmentation (People, Geography, Technology, Time), intrinsic vs extrinsic factors, and hypothesis table method to identify root cause
+description: Use when a metric dropped or spiked unexpectedly and you need the method for finding why - verifies the data is real, narrows the scope across people, geography, technology and time, brainstorms intrinsic and extrinsic causes, and tests them with a hypothesis table, treating "expected variation" or "measurement artifact" as a valid answer. The full investigation and report is workflow-metric-diagnosis.
 ---
 
-# Root Cause Diagnosis
+# Root cause diagnosis
 
-## Purpose
+The investigation method. `workflow-metric-diagnosis` wraps it with inputs, impact sizing and the report; use this skill on its own when you need the method inside other work (a tradeoff decision, a dashboard alert, a launch check).
 
-Systematically narrow down the root cause of unexpected metric changes by segmenting data, distinguishing internal vs. external factors, and testing hypotheses against observed patterns. Prevents jumping to conclusions and ensures evidence-based decision-making.
+## Stance
 
-## When to Use This Skill
+Investigate "what changed and what explains it", not "why did it get worse". Most metric problems are narrower than first stated: one user group, one platform, one set of customers, one window. Narrow the scope before hypothesising, because a precise problem statement rules out most causes on its own. A change that turns out to be expected, seasonal, a measurement artifact or a return to a normal baseline after an inflated one is a complete diagnosis; never promote a weakly fitting hypothesis just to name a culprit.
 
-Activate automatically when:
-- Key metrics drop or spike unexpectedly
-- A/B test results show unexpected patterns
-- User behavior changes suddenly
-- Post-mortem analysis needed after incident
-- Leadership asks "what happened?"
-- `metric-diagnosis` workflow investigates metric changes
-- Need to validate suspected causes
+## 1. Is the number real?
 
-**When NOT to use:**
-- Change was expected (planned feature release, known seasonality)
-- Metric is within normal variance
-- Root cause is already confirmed
-- Data quality issue is obvious (reporting broken)
+Before any product hypothesis, confirm the data:
+- Is tracking working and the data fresh? Do two sources (Pendo and support volume, web and mobile, two related metrics) agree?
+- Is the sample big enough, and are the periods comparable (same length, same days of the week, same point in billing or due-date cycles)?
+- Red flags for a tracking or pipeline problem: an exact zero, a cliff at midnight, a move visible in only one source, timing that coincides with a release that touched tagging or the frontend.
 
-## The Iron Law
+Data-handling notes that catch common false alarms:
+- **Partial periods.** A Pendo weekly series that ends today includes the in-progress week, which reads as a collapse. Compare complete periods only.
+- **Rolling averages.** If the metric is a rolling average, look at the underlying per-period values. A rolling average can fall for weeks only because an earlier spike (a due-date cycle, a campaign) is leaving the window while the underlying series is flat.
+- **Tags and metadata.** If a page or feature tag, or a metadata field, drives the number, run `quality-pendo-tag-audit` before trusting it. A frontend change can break click tagging or metadata while page views still count.
 
-**ASK CLARIFYING QUESTIONS FIRST - DON'T GUESS**
+If the data is wrong, the diagnosis is the data problem: say what is broken, what the true number likely is, and stop there unless the true number still moved.
 
-Most metric problems are more narrow than initially stated. The problem might only affect:
-- Specific user segments
-- Certain geographies
-- Particular platforms
-- Limited time windows
+## 2. Narrow the scope across four dimensions
 
-Narrow the scope before hypothesizing causes.
-
-## The 4 Critical Dimensions
+Segment the change and record what did not move as carefully as what did.
 
-Always segment data across these dimensions:
+- **People:** user type or role (residents, board members, staff), new versus returning, frequent versus occasional, customer account (which management companies or communities), plan or module.
+- **Geography:** region, time zone, state-specific rules or calendars.
+- **Technology:** web versus native mobile, iOS versus Android, browser, app version, device.
+- **Time:** exact onset, gradual or sudden, day-of-week or time-of-day pattern, recurring or one-off, seasonal or calendar effects (holidays, month-end, due dates, fiscal year-end).
 
-### Dimension 1: People (User Segments)
+The output is a narrow statement ("board-member approvals down 20% since the 4th, all platforms, concentrated in three customer accounts; board logins flat"), not "usage is down". If data cannot answer a dimension, say so; in an interactive session, ask the operator the specific question.
 
-**Questions to ask:**
-- Does it affect all users equally?
-- Specific age demographics?
-- New vs. returning users?
-- Free vs. paid users?
-- Business vs. consumer users?
-- Power users vs. casual users?
-- Specific personas or cohorts?
+## 3. Brainstorm causes, intrinsic and extrinsic
 
-**Example:** "Snapchat usage down 10%" → Actually: "Down among kids in Australia, not adults or other regions"
+**Intrinsic (things the company did):** releases, bugs, UI changes, configuration or setting changes (including a customer changing their own configuration), experiments, pricing or policy changes, performance or infrastructure problems, other teams' launches, support-process or communication changes.
 
-### Dimension 2: Geography
+**Extrinsic (the world outside):** seasonality and calendar, customer events (a customer onboarding or leaving, a mass communication), competitor moves, economic or market shifts, regulation, platform changes (app-store or OS updates), news.
 
-**Questions to ask:**
-- Specific countries affected?
-- Certain cities or regions?
-- Urban vs. rural areas?
-- Climate zones?
-- Time zones?
-- Regulatory regions (GDPR, etc.)?
+List 4-6 causes covering both, plus a row for "no defect: expected variation or measurement". Check intrinsic causes first, because they are the most actionable, but always list extrinsic ones; "it's obviously the release yesterday" is the most common premature conclusion.
 
-**Example:** "Square usage drops steadily" → Actually: "Only in Boston in fall, not Atlanta" (weather: farmers markets close)
+The people who would know (engineering about deploys, customer success about tickets and complaints, sales about competitors and customer events, marketing about campaigns) are worth asking in an interactive session. In a background run, use the data sources that stand in for them (below) and list the questions you could not answer.
 
-### Dimension 3: Technology (Platform)
+## 4. Test with the hypothesis table
 
-**Questions to ask:**
-- iOS vs. Android?
-- Web vs. mobile app?
-- Desktop vs. mobile web?
-- Specific browser versions?
-- Operating system versions?
-- Device types (phone, tablet)?
-- Network types (WiFi, cellular)?
+Rows are causes; columns are the observations from step 2, including what did not move. In each cell, write what the cause predicts for that observation (up, down, no change, or unsure), then mark whether it matches what happened.
 
-**Example:** "Microsoft Teams downloads down 50%" → Actually: "Web and desktop, not mobile; all browsers equally"
+- A cause whose predictions all match stays in.
+- A cause with a clear contradiction is ruled out, with the reason.
+- If several survive, find the observation that would separate them and get it (another segment, another source, the timing of a specific release).
 
-### Dimension 4: Time
+Narrow to the 1-2 most likely causes, each with a confidence level (high, medium, low) and the evidence for and against.
 
-**Questions to ask:**
-- When did it start exactly?
-- Is it constant or fluctuating?
-- Day of week patterns?
-- Time of day patterns?
-- Seasonal effects?
-- Holiday impacts?
-- Gradual decline or sudden drop?
+## Common patterns
 
-**Example:** "Tinder usage dropped" → Actually: "Among professionals in metro areas overnight" (competing app launched)
+| Pattern | Likely causes | Check |
+|---|---|---|
+| Gradual decline over weeks | Degrading experience or performance, seasonal trend, competitor, behaviour shift | Same period last year; performance trend; support volume |
+| Sudden drop | Release bug, broken integration, tracking break, external event | Releases in the prior 48 hours; error and support spikes; tags |
+| Recurring pattern | Day-of-week or billing-cycle behaviour, batch jobs, time zones | Several weeks and cycles side by side |
+| One segment only | Platform-specific bug, customer configuration, targeted competitor, experiment | Reproduce on that segment; experiment assignments; that account's settings |
+| Gradual shift after a release | Side effect of a product change | Adoption of the changed feature; before/after funnels |
+| Exact numbers, midnight timing, one source | Tracking or pipeline | Tags and data freshness |
 
-## Intrinsic vs. Extrinsic Factors
+## What this yields
 
-After narrowing scope, brainstorm potential causes in both categories:
+- Data-validity verdict.
+- The narrowed problem statement, with affected and unaffected segments.
+- 4-6 hypotheses (intrinsic and extrinsic) and the hypothesis table.
+- The most likely cause or top 2-3 with confidence, or "expected variation" / "measurement artifact".
+- The data point that would confirm it, if it is not confirmed.
 
-### Intrinsic Factors (Internal)
-
-**Definition:** Changes you or your company made
-
-**Examples:**
-- Bugs introduced
-- New features deployed
-- UI/UX changes
-- Algorithm adjustments
-- A/B experiments running
-- Policy changes
-- Pricing changes
-- Server performance issues
-- Cross-team feature launches
-
-**Investigation approach:**
-- Review recent releases (past week/month)
-- Check A/B test logs
-- Talk to engineering about deployments
-- Review other team launches
-- Check server monitoring
-
-### Extrinsic Factors (External)
-
-**Definition:** Changes in the world outside your control
-
-**Examples:**
-- **Competitor actions:** New app launched, pricing change, marketing campaign
-- **Economic factors:** Recession, inflation, job market
-- **Seasonal patterns:** Weather, holidays, school schedules
-- **External events:** News events, cultural moments, pandemics
-- **Market shifts:** User behavior trends, platform changes
-- **Regulatory changes:** New laws, compliance requirements
-
-**Investigation approach:**
-- Monitor competitor announcements
-- Review industry news
-- Check economic indicators
-- Consider calendar/seasonal effects
-- Talk to sales and customer success teams
-
-## The Hypothesis Table Method
-
-**Purpose:** Test multiple hypotheses against data systematically
-
-### Step 1: Create Table Structure
-
-**Columns:** Data points you observed
-- "Kids usage DOWN"
-- "Adults usage UNCHANGED"
-- "US affected"
-- "Europe unaffected"
-- "iOS affected"
-- "Android unaffected"
-
-**Rows:** Potential causes (2-3 intrinsic, 2-3 extrinsic)
-
-### Step 2: Fill in Predictions
-
-For each cause-data intersection:
-- ↑ = This cause would increase this metric
-- ↓ = This cause would decrease this metric
-- → = This cause wouldn't affect this metric
-- ? = Uncertain prediction
-
-### Step 3: Match Patterns
-
-Look for rows where ALL predictions match observed data:
-- If predictions align with observations → Possible cause
-- If predictions contradict observations → Rule out
-
-### Step 4: Request Differentiating Data
-
-If multiple causes fit:
-- Ask for additional data points that differ between hypotheses
-- Narrow to single cause through additional segmentation
-
-### Example Table: Snapchat Usage Down
-
-| Cause | Kids ↓ | Adults → | US ↓ | EU → | iOS ↓ | Android → |
-|-------|--------|----------|------|------|-------|-----------|
-| iOS bug in latest update | ✓ ? | ✓ ? | ✗ All | ✗ All | ✓ YES | ✓ NO |
-| School started (US) | ✓ YES | ✓ NO | ✓ YES | ✓ NO | ✗ All | ✗ All |
-| TikTok marketing to teens | ✓ YES | ✓ NO | ✗ Global | ✗ Global | ✗ All | ✗ All |
-
-**Pattern match:** "School started (US)" fits all observations → Likely cause
-
-## Systematic Investigation Sequence
-
-Follow this order to maximize efficiency:
-
-### Phase 1: Data Quality Verification (5 minutes)
-
-**Before investigating product issues, confirm data is real:**
-
-1. Check reporting systems working
-2. Compare multiple data sources
-3. Verify tracking not broken
-4. Confirm sample sizes sufficient
-
-**Red flags:**
-- Metric went to exactly zero (likely tracking broken)
-- Change happened at exact midnight (likely pipeline issue)
-- Only affects one data source
-
-### Phase 2: Narrow the Scope (15 minutes)
-
-**Ask 4-dimension clarifying questions:**
-
-1. People: Which user segments?
-2. Geography: Which locations?
-3. Technology: Which platforms?
-4. Time: When exactly, what pattern?
-
-**Output:** Narrow problem statement (not "usage down" but "iOS teen usage in US down 10% starting Sept 1")
-
-### Phase 3: Internal Investigation (30 minutes)
-
-**Check intrinsic factors first (easier to fix):**
-
-1. Recent releases by your team (past week)
-2. A/B experiments running
-3. Configuration changes
-4. Cross-team launches affecting you
-5. Infrastructure/performance issues
-
-**Stakeholders to consult:**
-- Engineering: Recent deploys, bugs reported
-- Data: Tracking changes, pipeline issues
-- Product: Other team launches
-
-### Phase 4: External Investigation (30 minutes)
-
-**Check extrinsic factors if internal ruled out:**
-
-1. Competitor news and launches
-2. Industry events and trends
-3. Seasonal/calendar effects
-4. Economic indicators
-5. External PR or news
-
-**Stakeholders to consult:**
-- Sales: Customer feedback, competitive intel
-- Marketing: Campaign timing, market trends
-- Customer Success: Support tickets, user complaints
-
-### Phase 5: Hypothesis Testing (Ongoing)
-
-**Build and test hypotheses:**
-
-1. List 4-6 potential causes (mix intrinsic/extrinsic)
-2. Create hypothesis table
-3. Predict impact on each data segment
-4. Match predictions to observations
-5. Request additional data to differentiate
-6. Narrow to 1-2 most likely causes
-
-## MCP-Assisted Investigation (Optional)
-
-When MCP data sources are connected, auto-query external systems instead of relying solely on stakeholder interviews. Skip if tools are unavailable.
-
-### People & Technology Dimensions (Pendo)
-
-Use Pendo segment data for programmatic 4D investigation:
-
-1. **List available segments**: `mcp__claude_ai_Pendo__segmentList` (subId: from profile (`profile_lib.py --pendo-subid`))
-2. **Compare usage across segments**: For each relevant segment, run `mcp__claude_ai_Pendo__activityQuery` with `segmentId` filter and compare metrics (unique visitors, events, minutes) to identify which user groups are affected.
-3. **Frustration signals**: Use `mcp__claude_ai_Pendo__sessionReplayList` with frustration type filtering (rageClick, errorClick, deadClick, uTurn) for the investigation time period to identify UX-related causes.
-
-### Internal Factors (Azure DevOps)
-
-Check for recent releases that may correlate with the metric change:
-
-```sql
-SELECT title, state, changed_date
-FROM {catalog}.azure_devops.work_item
-WHERE changed_date >= DATE_SUB(CURRENT_DATE(), 14)
-  AND state IN ('Closed', 'Resolved', 'Done')
-ORDER BY changed_date DESC
-LIMIT 50
-```
-
-### External Factors (Gong + Zendesk)
-
-**Competitive signals from Gong**:
-```sql
-SELECT ct.name as tracker_name, ct.phrase, SUM(ct.count) as mentions,
-       COUNT(DISTINCT ct.call_id) as calls
-FROM {catalog}.gongio.call_tracker ct
-JOIN {catalog}.gongio.call c ON CAST(ct.call_id AS STRING) = c.id
-WHERE c.started >= DATE_SUB(CURRENT_DATE(), 30)
-  AND ct._fivetran_deleted = false
-GROUP BY ct.name, ct.phrase
-ORDER BY mentions DESC
-LIMIT 20
-```
-
-**Support ticket volume trends** (detect spikes correlating with metric change):
-```sql
-SELECT DATE(created_at) as day, COUNT(*) as tickets,
-       SUM(CASE WHEN priority IN ('urgent', 'high') THEN 1 ELSE 0 END) as high_priority
-FROM {catalog}.zendesk.ticket
-WHERE created_at >= DATE_SUB(CURRENT_DATE(), 30)
-GROUP BY DATE(created_at)
-ORDER BY day
-```
-
-**Pendo Listen alerts**: Use `mcp__claude_ai_Pendo__get_feedback_items` with `alerts`: ["Churn Risk", "High Frustration"] for the investigation period to surface acute customer pain signals.
-
-### Integration with Investigation Flow
-
-Map MCP findings to the hypothesis table:
-- Pendo segment data → People/Technology dimension narrowing
-- Azure DevOps releases → Internal factor hypotheses
-- Gong competitive mentions → External factor hypotheses
-- Zendesk ticket spikes → Corroborating evidence for timing
-- Pendo session replays → UX-related root cause evidence
-
-## Common Diagnostic Patterns
-
-### Pattern 1: Gradual Decline Over Weeks
-
-**Likely causes:**
-- Competitor gaining market share
-- Degrading product experience (tech debt, performance)
-- Seasonal trend
-- User behavior shift
-
-**Investigation:**
-- Compare to competitor growth rates
-- Check performance metrics trends
-- Review year-over-year seasonality
-- Survey users about satisfaction
-
-### Pattern 2: Sudden Overnight Drop
-
-**Likely causes:**
-- Bug introduced in recent release
-- Breaking change in API/integration
-- Competitor launched major feature
-- External event (news, regulation)
-
-**Investigation:**
-- Review deployments in past 24-48 hours
-- Check error logs and monitoring
-- Scan news and competitor announcements
-- Verify tracking still functional
-
-### Pattern 3: Recurring Pattern (Weekly, Daily)
-
-**Likely causes:**
-- Usage behavior patterns (weekday vs. weekend)
-- Scheduled batch processes
-- Time zone effects
-- Cultural/lifestyle patterns
-
-**Investigation:**
-- Compare to historical patterns (is this new?)
-- Check across multiple weeks
-- Segment by geography and user type
-
-### Pattern 4: Segment-Specific Issue
-
-**Likely causes:**
-- Platform-specific bug
-- Demographic-targeted competitor
-- Localized event or regulation
-- A/B test gone wrong
-
-**Investigation:**
-- Reproduce issue on affected segment
-- Check A/B test assignments
-- Review segment-specific deployments
-- Talk to affected users directly
-
-## Stakeholder Consultation Strategy
-
-**Purpose:** Gather insights from teams with different data access
-
-### When to Talk to Sales
-
-**Best for:**
-- Enterprise customer behavior changes
-- Competitive intelligence
-- Renewal and churn patterns
-- Feature request trends
-
-**Questions to ask:**
-- "Any customers mentioning this issue?"
-- "Have you heard about competitor changes?"
-- "Any recent losses to specific competitors?"
-
-### When to Talk to Customer Success
-
-**Best for:**
-- Support ticket trends
-- User sentiment and feedback
-- Onboarding friction points
-- Feature adoption patterns
-
-**Questions to ask:**
-- "Any spike in support tickets?"
-- "What are users saying about [feature]?"
-- "Any common complaints this week?"
-
-### When to Talk to Marketing
-
-**Best for:**
-- Campaign timing and impact
-- Promotional effects
-- Brand perception changes
-- Acquisition channel performance
-
-**Questions to ask:**
-- "Any campaigns end recently?"
-- "Changes in acquisition costs?"
-- "New channels tested?"
-
-### When to Talk to Engineering
-
-**Best for:**
-- Recent deployments and changes
-- Performance and reliability issues
-- A/B test implementations
-- Infrastructure events
-
-**Questions to ask:**
-- "Any deploys in past 48 hours?"
-- "Performance regressions?"
-- "Error rate changes?"
-
-## Common Mistakes
+## Common mistakes
 
 | Mistake | Fix |
-|---------|-----|
-| Jumping to conclusions without data | Ask 4-dimension questions first |
-| Only considering intrinsic factors | Always brainstorm extrinsic factors too |
-| Accepting first hypothesis that fits | Test multiple hypotheses systematically |
-| Not validating data quality | Check reporting systems before investigating |
-| Ignoring stakeholder insights | Consult sales, CS, engineering teams |
-| Binary thinking (ship/rollback only) | Explore mitigation strategies first |
+|---|---|
+| Hypothesising before narrowing | Segment on four dimensions first. |
+| Only internal causes | Always list extrinsic ones. |
+| Accepting the first hypothesis that fits | Fill the table for all of them. |
+| Skipping the data check | Confirm the number is real first. |
+| Rolling back before understanding | Diagnose, then decide. |
+| Counts where a rate is needed | If the denominator moved, the count moves without anything being wrong. |
 
-## Anti-Rationalization Blocks
+## Example: board approvals down 20% (illustrative)
 
-| Rationalization | Reality |
-|-----------------|---------|
-| "It's obviously a bug" | Could be competitor, seasonality, user behavior |
-| "Must be the release yesterday" | Ask segmentation questions before assuming |
-| "This only happens to us" | Check if competitors experiencing same |
-| "Too complicated to investigate" | Systematic process makes it manageable |
-| "Let's just rollback everything" | Understand cause before reversing changes |
+**Initial statement:** board-member invoice approvals completed per week fell 20% over two weeks.
 
-## Success Criteria
+**Data check:** approvals and approval-button clicks agree; complete weeks only; no midnight cliff. Real.
 
-Root cause diagnosis succeeds when:
-- Problem narrowed to specific segments (4 dimensions)
-- 4-6 hypotheses brainstormed (intrinsic + extrinsic)
-- Hypothesis table created with predictions
-- Patterns matched against observed data
-- Most likely cause identified (or top 2-3 candidates)
-- Data quality verified
-- Stakeholders consulted for insights
-- Recommended next steps clear (fix, monitor, mitigate)
+**Narrowed:** all platforms equally; concentrated in three management-company accounts, flat elsewhere; began the week of the 4th; board-member logins in those accounts flat.
 
-## Real-World Examples
+**Hypotheses and table:**
 
-### Example 1: Microsoft Teams Downloads Down 50%
+| Cause | Three accounts only | All platforms | Logins flat | Fits? |
+|---|---|---|---|---|
+| Release changed the approvals screen | No: all accounts | Yes | Yes | Ruled out |
+| Approve-button tag broke | No: all accounts | Yes | Yes | Ruled out |
+| Those accounts changed approval routing settings | Yes | Yes | Yes | Possible |
+| Fiscal year-end, fewer invoices raised | Yes, if they share a fiscal calendar | Yes | Yes | Possible |
+| Holiday week | No: all accounts | Yes | Yes | Ruled out |
 
-**Initial statement:** "New app downloads down 50% from last week"
+**Separating data:** invoices routed to boards in those accounts fell 35% in the same weeks, and the accounts raised their board-approval threshold on the 3rd. **Cause:** fewer invoices need board approval, so fewer approvals happen. Not a defect. **Lesson for the metric:** track the approval rate (decided / routed) rather than the count, so a change in volume does not read as a change in behaviour.
 
-**Phase 1: Narrow the scope**
-- Geography: Predominantly US and Europe
-- Users: Enterprise customers, not consumers
-- Platform: Web and desktop primarily, some mobile
-- Time: Started last week, consistent since
-- Other metrics: Usage unchanged (existing users still active)
+## Where the evidence comes from
 
-**Phase 2: Hypothesis brainstorming**
+Optional; if a tool is unavailable, say which evidence is missing and continue. Pendo is the first source for usage questions; `context-pendo-analytics` has the subscription, app IDs and patterns.
 
-**Intrinsic factors:**
-1. Bug in download flow (dismissed - all browsers affected equally)
-2. Recent release broke something (dismissed - no recent release)
-3. A/B test reducing visibility (dismissed - not running experiments)
-
-**Extrinsic factors:**
-1. Marketing promotion ended (MATCH!)
-2. Competitor launch (dismissed - no major launches)
-3. Economic downturn (dismissed - usage unchanged)
-
-**Phase 3: Investigation**
-- Talk to marketing: "We were running 50% off promotion for enterprise customers switching from Slack"
-- Promotion ended last weekend
-- Downloads during promo = artificially inflated baseline
-- Current downloads = normal baseline
-
-**Root cause:** End of promotional campaign created false "decline" (actually return to normal)
-
-**Action:** None needed - metric will stabilize. Use normal baseline for future comparisons.
-
-### Example 2: Snapchat Usage Drop
-
-**Initial statement:** "Snapchat usage down 10%"
-
-**Phase 1: Narrow the scope**
-- People: Kids affected, adults unchanged
-- Geography: US affected, Europe unaffected
-- Platform: Both iOS and Android
-- Time: Started September 1st
-
-**Phase 2: Hypothesis table**
-
-| Cause | Kids ↓ | Adults → | US ↓ | EU → |
-|-------|--------|----------|------|------|
-| iOS bug | ✗ Both | ✗ Both | ✗ All | ✗ All |
-| School started | ✓ YES | ✓ NO | ✓ YES | ✗ Sept starts later |
-| Competitor | ✗ Both | ✗ Both | ✗ Global | ✗ Global |
-
-**Root cause:** US school year started September 1st
-- Kids have less free time during school
-- Adults unaffected (not in school)
-- Europe schools start later (unaffected in early Sept)
-
-**Action:** Monitor through September to confirm seasonal pattern. Compare to previous years. No product changes needed - expected seasonal variation.
-
-### Example 3: Tinder Usage Drop Among Professionals
-
-**Initial statement:** "Tinder usage declined"
-
-**Phase 1: Narrow the scope**
-- People: College-educated professionals
-- Geography: Major metro areas (NYC, SF, Chicago)
-- Platform: All platforms
-- Time: Overnight drop
-
-**Phase 2: Hypothesis brainstorming**
-
-**Intrinsic:** Nothing deployed, no bugs, no pricing changes
-
-**Extrinsic:**
-1. Competitor launch targeting professionals
-2. Negative news coverage
-3. Regulatory change
-
-**Phase 3: Investigation**
-- Industry research: Competing dating app (Hinge, The League) launched marketing campaign targeting professionals
-- Ad campaign: "Dating app for professionals, not hookups"
-- Positioning directly competitive to Tinder
-
-**Root cause:** Competitor marketing campaign successfully attracted target demographic
-
-**Action:** 
-- Counter-positioning campaign
-- Feature development for relationship-seeking users
-- Monitor competitor strategy evolution
-
-### Example 4: Airbnb Booking Value Drop in LA Summer
-
-**Initial statement:** "Average booking value down in Los Angeles"
-
-**Phase 1: Narrow the scope**
-- Geography: Los Angeles specifically
-- Time: Summer months
-- Users: Younger travelers (18-25)
-- Booking type: Shorter stays (2-3 days)
-
-**Phase 2: Hypothesis brainstorming**
-
-**Intrinsic:**
-1. Algorithm showing cheaper properties first (check - no change)
-2. New low-cost inventory added (check - yes, some increase)
-
-**Extrinsic:**
-1. Budget airlines offering discount LA flights (MATCH!)
-2. Economic downturn (dismissed - other cities unaffected)
-3. Competitor taking high-value bookings (dismissed - market share stable)
-
-**Root cause:** Multiple discount airlines launched summer routes to LA, attracting younger budget travelers who book cheaper accommodations
-
-**Action:** None needed - increased volume of lower-value bookings is net positive for revenue. Adjust forecasting models to account for seasonal booking value variation.
-
-## Related Skills
-
-- **north-star-alignment**: Assesses whether metric change impacts top-line goals (Step 4 of diagnosis)
-- **funnel-metric-mapping**: Uses funnel location to narrow problem scope
-- **tradeoff-evaluation**: Evaluates whether to rollback, keep, or mitigate after diagnosis
-- **metric-diagnosis** (workflow): Orchestrates root cause investigation systematically
-- **meeting-synthesis**: Gathers customer evidence during investigation
-
-## Integration Points
-
-**Called by workflows:**
-- `metric-diagnosis` - Steps 1-3: Complete investigation process
-- `tradeoff-decision` - May use to understand why metrics changed
-
-**May call:**
-- `meeting-synthesis` to find customer evidence of issues
-- `north-star-alignment` to assess strategic impact
-- `funnel-metric-mapping` to identify which stage is affected
-
+- Series: Pendo `appUsageTimeSeries` (weekly or daily, per app; native mobile apps are separate apps) and `entityUsageTimeSeries` for one page, feature or track event.
+- What moved most: Pendo `aggregateEntityUsage` with `compareToDateRange` and `sortBy: "change_uniqueVisitors"` or `"change_totalEvents"`.
+- Segments: Pendo `appUsage` with `groupByMetadata` on a `current.*` key (most `historic.*` keys are not promoted in this subscription; say the split uses today's value), or a saved segment from `segmentList` passed as `segmentPipeline`. Check field names with `visitorMetadataSchema` or `accountMetadataSchema`.
+- UX evidence: Pendo `sessionReplayList` with `frustrationTypes` (rageClick, errorClick, deadClick, uTurn); 31-day maximum window. Native mobile reports rage clicks only.
+- Customer signals: Pendo `getFeedbackItems` with `filters.alerts` (["Churn Risk", "High Frustration"]) over the investigation dates.
+- Databricks (`context-databricks-analytics`; catalog from `python3 scripts/profile_lib.py --databricks-catalog`): Zendesk daily ticket volume for timing and customer-reported issues; Gong tracker mentions for competitor or customer events. Release history comes from Jira (the Jira MCP or the Jira tables described there).
+- Release status in Jira or older documents can lag what actually shipped. Treat "what shipped when" from those sources as a hypothesis to confirm.

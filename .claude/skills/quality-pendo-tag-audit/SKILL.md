@@ -21,11 +21,11 @@ Pendo page/feature tags are CSS-selector-based, and CSS selectors drift silently
 
 ## Workflow Steps
 
-1. **Inventory.** Search Pendo for every page/feature whose name matches or relates to the target area — use `searchEntities` and `listCountables` with broad name/keyword matches, not just the one ID already in hand. Duplicates hide under near-identical names (e.g. three different page IDs all claiming to be "Requests").
+1. **Inventory.** Search Pendo for every page/feature whose name matches or relates to the target area — use Pendo `listPagesFeaturesAndEvents` (`type` page or feature, `searchType` substring, then fuzzy) with broad name/keyword matches, not just the one ID already in hand. For a page, also list its features with `pageId`. Tool names are bare Pendo names; the full name's prefix depends on how the Pendo server was connected. Resolve `subId` with `python3 scripts/profile_lib.py --pendo-subid`. Duplicates hide under near-identical names (e.g. three different page IDs all claiming to be "Requests").
 
 2. **Usage fingerprint.** Pull each candidate's usage (`entityUsage`, `entityUsageTimeSeries`) over the same window. Suspiciously similar-but-not-identical numbers across two candidates is the signature of overlapping/duplicate tagging splitting or double-counting the same real traffic — flag it, don't wave it off as noise.
 
-3. **Get the actual rule.** Pendo's analytics MCP tools do not expose Include/Exclude match rules or CSS selectors — confirmed directly (`searchEntities` returns only name/ID/description even with explicit `itemIds`). Ask the human to paste or screenshot the rule from the Pendo Admin UI for each candidate.
+3. **Get the actual rule.** `listPagesFeaturesAndEvents` returns each page's URL `rules` (with exclude rules when set) and each feature's CSS `elementPathRules` (verified 2026-11-30). Read them from there first. Ask the human for a screenshot of the Pendo Admin UI only if a rule is missing from the response or the response looks incomplete.
 
 4. **Reality-check against the live DOM.** Ask the human to inspect the actual page/element in a browser and paste the HTML. Specifically look for:
    - A rule keyed on a shared/generic CSS class that ALSO matches other, visually-different elements nearby (the classic false positive — three different buttons sharing the same styling classes, one rule matching all three)

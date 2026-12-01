@@ -1,3 +1,4 @@
+import pytest
 import re
 import task_dispatch as td
 
@@ -86,14 +87,33 @@ def test_dispatch_marks_running_after_launch(monkeypatch):
     assert any(u.get("agent_status") == "running" for u in updates)
 
 
-def test_mark_running_leaves_existing_status(monkeypatch):
+@pytest.mark.parametrize("status", ["running", "complete", "failed", "needs-human"])
+def test_mark_running_leaves_started_or_terminal_status(monkeypatch, status):
     monkeypatch.setattr(td.task_lib, "read_task",
-                        lambda task_id: {"frontmatter": {"agent_status": "queued"}})
+                        lambda task_id: {"frontmatter": {"agent_status": status}})
     updates = []
     monkeypatch.setattr(td.task_lib, "update_task",
                         lambda task_id, changes, **k: updates.append(changes))
     td._mark_running("TASK-1")
     assert updates == []
+
+
+@pytest.mark.parametrize("status", [None, "", "queued"])
+def test_mark_running_starts_unstarted_status(monkeypatch, status):
+    """Dispatch does what agent:start did, so worker prompts no longer need it:
+    a fresh task (None), a rerun/revision reset (""), and a resume after the
+    operator answered ("queued") all become in-progress + running."""
+    monkeypatch.setattr(td.task_lib, "read_task",
+                        lambda task_id: {"frontmatter": {"agent_status": status}})
+    calls = []
+    monkeypatch.setattr(td.task_lib, "update_task",
+                        lambda task_id, changes, **k: calls.append((changes, k)))
+    td._mark_running("TASK-1")
+    assert len(calls) == 1
+    changes, kw = calls[0]
+    assert changes["agent_status"] == "running"
+    assert changes["status"] == "in-progress"
+    assert kw.get("actor") == "agent"
 
 
 def test_mark_running_swallows_failure(monkeypatch):

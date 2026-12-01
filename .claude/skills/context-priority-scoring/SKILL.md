@@ -21,7 +21,6 @@ Apply consistent, objective scoring for roadmap sequencing and strategic compari
 ## When to Use This Skill
 
 Activate automatically when:
-- `roadmap-updating` workflow sequences initiatives
 - Strategy sessions evaluate option trade-offs
 - User explicitly requests priority calculation
 - Comparing competing features or initiatives
@@ -258,7 +257,6 @@ Priority Score = (0.2 × SignalStrength) + (0.4 × StrategicFit) + (0.3 × Impac
 ### Roadmap Updating Integration
 
 **Invoked by:**
-- `roadmap-updating` workflow
 
 **Usage:**
 - Re-score existing items when priorities shift
@@ -288,7 +286,6 @@ Priority scoring complete when:
 
 - **meeting-synthesis**: Provides signal data for SignalStrength calculation
 - **prd-validation**: Ensures PRDs meet quality standards
-- **product-planning**: Uses priority context for roadmap sequencing
 
 ## MCP Data Enrichment (Optional)
 
@@ -298,8 +295,8 @@ When MCP data sources are connected, supplement estimation-based scores with act
 
 Instead of estimating adoption rates, query Pendo for actual data:
 
-- **Feature adoption**: Use `mcp__claude_ai_Pendo__activityQuery` (subId: from profile (`profile_lib.py --pendo-subid`), appId for the relevant app) with `entityType: "feature"`, `group: ["featureId"]`, and a 30-day date range to get actual visitor/event counts for the feature area being scored.
-- **App-level health**: Use `mcp__claude_ai_Pendo__productEngagementScore` to get PES (adoption + stickiness + growth) per app. A feature in a low-adoption area may score higher on Impact if it addresses the adoption gap.
+- **Feature adoption**: use the query patterns in `context-pendo-analytics` (Pendo `entityUsage` grouped by account) over a window scoped to the feature's lifetime.
+- **App-level health**: Use Pendo `productEngagementScore` to get PES (adoption + stickiness + growth) per app. A feature in a low-adoption area may score higher on Impact if it addresses the adoption gap.
 
 ### SignalStrength Enhancement
 
@@ -324,7 +321,7 @@ Supplement meeting-based frequency with external signal sources:
   ```
   Add Gong mentions to FrequencyScore calculation.
 
-- **Pendo Listen feedback**: Use `mcp__claude_ai_Pendo__get_feedback_items` with `similaritySearchTerms` matching the feature area to count feedback submissions. Add to DiversityScore as an additional source type.
+- **Pendo Listen feedback**: Use Pendo `getFeedbackItems` with `similaritySearchTerms` matching the feature area to count feedback submissions. Add to DiversityScore as an additional source type.
 
 ### Scoring with MCP Data
 

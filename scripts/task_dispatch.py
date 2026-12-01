@@ -94,7 +94,7 @@ def respawn(task_id, rerun=True):
     cmd = [sys.executable, script, "--task", task_id] + (["--rerun"] if rerun else [])
     try:
         return subprocess.Popen(
-            cmd, cwd=PM_OS_DIR, env=env,
+            cmd, cwd=PM_OS_DIR, env=env, stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             **platform_lib.process_group_kwargs(),
         )
@@ -252,6 +252,19 @@ def build_skills_catalog(root=None):
 
 WORKERS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "workers")
 
+# Minimal body for the synthetic fallback worker (no worker files on disk) and
+# for any worker whose body and LangFuse prompt are both empty. Same
+# placeholders as a worker file, so there is one prompt path.
+_FALLBACK_PROMPT_BODY = """You are a Magnolia background worker. The operator queued this task on their board and will review the result there; nobody is watching while you work.
+
+Skills in this repo package multi-step workflows. Use one when the task calls for that workflow:
+
+{skills_catalog}
+
+{house_style}
+
+{assignment}"""
+
 # Synthetic default worker used when no worker files exist
 _FALLBACK_DEFAULT_WORKER = {
     "name": "default",
@@ -263,7 +276,7 @@ _FALLBACK_DEFAULT_WORKER = {
     "langfuse_prompt": "worker-default",
     "timeout": 600,
     "max_turns": 30,
-    "prompt_body": None,  # signals: use legacy build_prompt()
+    "prompt_body": _FALLBACK_PROMPT_BODY,
 }
 
 
@@ -388,6 +401,7 @@ Routing rules:
 - Software bugs, defects, feature requests, QA items → ALWAYS route to ticket-creator. The ticket-creator drafts a Jira ticket.
 - "verify [something] bug", "fix [something]", "file ticket", "[something] display bug", "[something] retention policy" → ticket-creator, NOT researcher.
 - If the title contains "bug", "defect", "error", "broken", "fix", or describes a software problem → ticket-creator.
+- Metrics work → product-analyst: defining success metrics, setting a goal, target or Rock, explaining why a metric dropped, spiked or went off track, deciding what to do with mixed results from a rollout or experiment, or designing a health dashboard. It has the metrics workflows; a metric drop is a diagnosis, not a software bug, unless the task says something is broken.
 
 Return ONLY valid JSON with these fields:
 {{
@@ -530,63 +544,402 @@ def match_worker(task, workers):
     return best_worker, best_score, match_reasons
 
 
-def build_skills_catalog_filtered(skill_paths):
-    """Build skills catalog containing only the specified skill paths.
+def build_skills_catalog_filtered(skill_paths, task_id=None):
+    """Build the catalog for a worker's declared skills, and only those.
 
-    A worker's explicit skill_paths are a tighter allowlist than packs, so this
-    path is intentionally NOT pack-gated. Note the two fallbacks below return the
-    (pack-gated) full catalog when the filter is empty or matches nothing."""
+    A worker's skill list is an explicit allowlist, so this is NOT pack-gated
+    and never widens: an empty list means no catalog (""), and a name that does
+    not resolve to a skill folder is logged and skipped. A list whose names all
+    fail to resolve therefore also yields "" (with warnings), rather than
+    silently showing the worker every active skill."""
     if not skill_paths:
-        return build_skills_catalog()  # empty filter = full catalog (pack-gated)
+        return ""
 
     catalog_lines = []
+    unresolved = []
     skills_dir = os.path.join(PM_OS_DIR, ".claude", "skills")
-    if not os.path.isdir(skills_dir):
-        return "(no skills directory found)"
-
     for rel_path in skill_paths:
+        entry = None
         # Try both SKILL.md and skill.md
         for filename in ("SKILL.md", "skill.md"):
             full_path = os.path.join(skills_dir, rel_path, filename)
             if os.path.isfile(full_path):
                 name, desc = parse_skill_frontmatter(full_path)
                 if name and desc:
-                    catalog_lines.append(f"- **{name}**: {desc}")
+                    entry = f"- **{name}**: {desc}"
                 break
+        if entry:
+            catalog_lines.append(entry)
+        else:
+            unresolved.append(rel_path)
 
-    # No matches (e.g. all skill_paths typo'd) -> fall back to the full pack-gated catalog.
-    return "\n".join(catalog_lines) if catalog_lines else build_skills_catalog()
+    if unresolved:
+        log("WARN: worker skills not found or missing name/description, left out "
+            f"of the catalog: {', '.join(unresolved)}", task_id=task_id)
+    return "\n".join(catalog_lines)
+
+
+# The lead-in a worker body puts before {skills_catalog}: a "## ... Skills"
+# heading or a one-line sentence ending in ":", separated by a blank line.
+_SKILLS_SECTION_RE = re.compile(
+    r"(?:^(?:#{1,6}[^\n]*\bskills?\b[^\n]*|[^\n]*:)[ \t]*\n[ \t]*\n)?"
+    r"^[ \t]*\{skills_catalog\}[ \t]*(?:\n[ \t]*)*(?:\n|\Z)",
+    re.MULTILINE | re.IGNORECASE)
+
+
+def drop_skills_section(template):
+    """Remove {skills_catalog} and its lead-in line from a worker template, for
+    a worker with no skills, so the prompt doesn't announce a list and then
+    show nothing. A placeholder that isn't on its own line is just blanked."""
+    out = _SKILLS_SECTION_RE.sub("", template)
+    return out.replace("{skills_catalog}", "")
+
+
+# ─── Prompt assembly ──────────────────────────────────────────────────────────
+#
+# A worker body is a template. Placeholders dispatch fills in:
+#   {task_id}        the task id
+#   {skills_catalog} the worker's skills (name: description lines)
+#   {house_style}    scripts/prompts/house-style.md, the shared output standard
+#   {assignment}     everything code already knows about this run: the task
+#                    (frontmatter, description, activity log), the resolved source
+#                    transcript, rerun feedback and prior output, where output
+#                    goes, the lifecycle commands, and conditional shared notes
+#   {rerun_block}    the rerun section on its own, for worker bodies that do not
+#                    use {assignment} (empty on a first run)
+
+HOUSE_STYLE_PATH = os.path.join(PM_OS_DIR, "scripts", "prompts", "house-style.md")
+AGENT_OUTPUT_DIR = "datasets/product/agent-output"
+
+# Frontmatter worth showing the worker. Everything else (session ids, judge
+# scores, timestamps, agent bookkeeping) is noise for the work itself.
+_TASK_FIELDS = ("task_type", "output_format", "tags", "created", "creator",
+                "source_epic", "program_id", "card_type", "attachments")
+_TASK_FIELD_PREFIXES = ("meeting_", "message_")
+# Activity-log entries that carry no information for the worker.
+_LOG_BOILERPLATE = ("Created task.", "Agent starting work on this task.")
+_LOG_MAX_ENTRIES = 12
+_LOG_ENTRY_CAP = 800
+_BODY_CAP = 8000
+_FEEDBACK_CAP = 4000
+
+_CADENCE_RE = re.compile(r"PROG-\d+|datasets/programs|\bcadence\b|\bprograms?\b", re.IGNORECASE)
+_OUTPUT_IN_LOG_RE = re.compile(r"Agent work complete\. Output: (.+?)(?: Awaiting human review\.)?\s*$")
+
+
+def load_house_style(root=None):
+    """The shared output standard (scripts/prompts/house-style.md). Empty string
+    if the file is missing, so a broken checkout degrades instead of failing."""
+    path = os.path.join(root, "scripts", "prompts", "house-style.md") if root else HOUSE_STYLE_PATH
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        log(f"WARN: house style not found at {path}")
+        return ""
+
+
+def _cap(text, limit):
+    text = (text or "").strip()
+    return text if len(text) <= limit else text[:limit].rstrip() + "\n…(truncated)"
+
+
+def _rel(path):
+    """Repo-relative path for display (absolute paths outside the repo pass through)."""
+    try:
+        rel = os.path.relpath(path, PM_OS_DIR)
+    except ValueError:  # different drive on Windows
+        return path
+    return path if rel.startswith("..") else rel.replace(os.sep, "/")
+
+
+def resolve_source_meeting(value, root=None):
+    """Resolve a task's source_meeting to a transcript on disk.
+
+    The field holds a repo-relative path, a path relative to the transcript
+    target, or (after the classifier moved the file) only a stale path whose
+    basename still matches. Returns the repo-relative path, or None."""
+    if not value:
+        return None
+    root = root or PM_OS_DIR
+    value = str(value).strip()
+    target = profile_lib.transcript_config(root).get("target") or "datasets/meetings/"
+    target_abs = target if os.path.isabs(target) else os.path.join(root, target)
+    candidates = [value if os.path.isabs(value) else os.path.join(root, value),
+                  os.path.join(target_abs, value)]
+    for c in candidates:
+        if os.path.isfile(c):
+            return _rel(c)
+    name = os.path.basename(value)
+    if name:
+        hits = globmod.glob(os.path.join(globmod.escape(target_abs), "**", globmod.escape(name)),
+                            recursive=True)
+        if hits:
+            return _rel(sorted(hits)[0])
+    return None
+
+
+def _split_body(body):
+    """Split a task body into (card contents, activity-log text)."""
+    body = body or ""
+    idx = body.find("\n## Activity Log")
+    if idx == -1:
+        return body.strip(), ""
+    return body[:idx].strip(), body[idx:]
+
+
+def _previous_output(fm, entries):
+    """The output file the last run produced. A rerun resets agent_output, so
+    fall back to the most recent 'Agent work complete. Output: <path>' entry."""
+    out = str(fm.get("agent_output") or "").strip()
+    if out:
+        return out
+    for e in reversed(entries):
+        if e["actor"] == "agent":
+            m = _OUTPUT_IN_LOG_RE.search(e["content"])
+            if m:
+                return m.group(1).strip()
+    return None
+
+
+def _is_human_feedback(e):
+    c = e["content"]
+    return (e["actor"] == "human" and bool(c) and c not in _LOG_BOILERPLATE
+            and c != "Task reset for agent rerun." and e.get("type") != "status-change")
+
+
+def _rerun_feedback(fm, entries):
+    """Feedback on the previous attempt, as (human_comments, judge_fixes).
+
+    Human comments: those logged since the last agent completion or failure,
+    else the latest human comment anywhere. Judge fixes: the judge's
+    `judge_fixes` list when it asked for a revision, else the text of the latest
+    `[revision]` comment. The judge's `judge_why` note is deliberately not used:
+    it is written for the operator and mixes praise with polish suggestions."""
+    last_end = -1
+    for i, e in enumerate(entries):
+        c = e["content"]
+        if e["actor"] == "agent" and (c.startswith("Agent work complete") or c.startswith("Agent failed")):
+            last_end = i
+    humans = [e for e in entries[last_end + 1:] if _is_human_feedback(e)]
+    if not humans:
+        humans = [e for e in entries if _is_human_feedback(e)][-1:]
+
+    fixes = fm.get("judge_fixes")
+    if isinstance(fixes, (list, tuple)) and fixes:
+        fixes_text = "\n".join(f"{i}. {str(f).strip()}" for i, f in enumerate(fixes, 1))
+    else:
+        revisions = [e for e in entries if e["actor"] == "judge"
+                     and e["content"].startswith("[revision]")
+                     and "Re-dispatch failed" not in e["content"]]
+        fixes_text = (revisions[-1]["content"].removeprefix("[revision]").strip()
+                      if revisions else "")
+    return humans, fixes_text
+
+
+def build_rerun_block(fm, entries, previous_output, *, deliverable="file"):
+    """The rerun section: the feedback itself, inline, plus the file to revise.
+    One copy, used by both {assignment} and the standalone {rerun_block}."""
+    lines = ["### This is a rerun",
+             "A previous attempt at this task was sent back. Fix what the feedback "
+             "below asks for, and don't repeat an approach it rejects. Where the "
+             "operator's comment and the original description or the judge's fixes "
+             "disagree, the operator's comment wins."]
+    humans, fixes_text = _rerun_feedback(fm or {}, entries)
+    for e in humans:
+        lines += ["", f"**Operator's comment** ({e['timestamp']}):", _cap(e["content"], _FEEDBACK_CAP)]
+    if fixes_text:
+        lines += ["", "**Fixes the reviewing judge asked for:**", _cap(fixes_text, _FEEDBACK_CAP)]
+    if not humans and not fixes_text:
+        lines += ["", "No feedback was logged with the rerun; review the previous "
+                      "output against the task and improve it."]
+    if deliverable == "file" and previous_output:
+        exists = os.path.isfile(os.path.join(PM_OS_DIR, previous_output))
+        lines += ["", f"Previous output: `{previous_output}`"
+                  + ("" if exists else " (not found on disk)") + ". "
+                  "Revise that file in place and complete with the same `--output` "
+                  "path; the card only opens the file it already points at, so a new "
+                  "or re-dated copy would leave it stale."]
+    elif deliverable == "card":
+        lines += ["", "The previous draft is still in the task (its message fields or "
+                      "task file); revise it there."]
+    return "\n".join(lines)
+
+
+def _log_line_content(e):
+    """Activity-log text as shown to the worker. A judge score line keeps only
+    the score: the note after it is written for the operator, not the worker."""
+    c = e["content"]
+    if e["actor"] == "judge":
+        if c.startswith("Judge scored:"):
+            return c.split(" — ", 1)[0].split(" - ", 1)[0]
+        if c.startswith("[revision]"):
+            return "Sent back for revision (fixes are in the rerun section)."
+    return c
+
+
+def _task_block(task_id, fm, card_contents, entries, task_path):
+    """The task as data: core fields (shared with the chat runner), the extra
+    frontmatter a worker uses, the card contents and the recent activity log."""
+    from chat_runner import _task_context_block  # lazy: chat_runner imports this module
+    core = _task_context_block({**fm, "id": task_id}, include_description=False,
+                               heading="### Task")
+    extra = []
+    for k, v in fm.items():
+        if v in (None, "", [], {}):
+            continue
+        if k in _TASK_FIELDS or k.startswith(_TASK_FIELD_PREFIXES):
+            extra.append(f"- {k}: {v}")
+    parts = [core + ("\n" + "\n".join(extra) if extra else ""),
+             f"Task file: `{_rel(task_path)}`" if task_path else ""]
+    contents = re.sub(r"^## Description\s*\n", "", card_contents or "").strip()
+    parts.append("### Description and card contents\n"
+                 + (_cap(contents, _BODY_CAP) or "(empty)"))
+    shown = [e for e in entries if e["content"] not in _LOG_BOILERPLATE]
+    if shown:
+        omitted = len(shown) - _LOG_MAX_ENTRIES
+        shown = shown[-_LOG_MAX_ENTRIES:]
+        log_lines = ["### Activity log (oldest first)"]
+        if omitted > 0:
+            log_lines.append(f"({omitted} earlier entries omitted; the task file has them.)")
+        for e in shown:
+            tag = f" [{e['type']}]" if e.get("type") else ""
+            log_lines.append(f"- {e['timestamp']} {e['actor']}{tag}: "
+                             f"{_cap(_log_line_content(e), _LOG_ENTRY_CAP)}")
+        parts.append("\n".join(log_lines))
+    return "\n\n".join(p for p in parts if p)
+
+
+def _output_section(task_id, fm, worker, previous_output, rerun):
+    if (worker or {}).get("deliverable") == "card":
+        return ""
+    ext = ".html" if _resolved_format(fm, worker) == "html" else ".md"
+    if rerun and previous_output:
+        return ("### Where the output goes\n"
+                f"Revise `{previous_output}` in place (see above).")
+    if fm.get("agent_output"):
+        return ("### Where the output goes\n"
+                f"This task already has an output, `{fm['agent_output']}`. Continue "
+                "in that file and complete with the same `--output` path; the card "
+                "only opens the file it already points at.")
+    today = datetime.now().strftime("%Y-%m-%d")
+    return ("### Where the output goes\n"
+            f"Unless the task or the workflow you use names another location, write "
+            f"the deliverable to `{AGENT_OUTPUT_DIR}/{today}_<slug>{ext}`: date first, "
+            f"an underscore, then a short lowercase kebab-case slug. The operator finds "
+            f"work by its date-sorted name, so a differently named file gets lost.")
+
+
+def _lifecycle_section(task_id, worker):
+    card = (worker or {}).get("deliverable") == "card"
+    complete = (f"`./scripts/task.sh agent:complete {task_id}` (no `--output`: the "
+                f"deliverable lives on the card)" if card else
+                f"`./scripts/task.sh agent:complete {task_id} --output \"<path>\"`")
+    return "\n".join([
+        "### Finishing",
+        "The task is already marked running. End the run with exactly one of:",
+        f"- Done: {complete}. Completing hands the work to the operator for review.",
+        f"- Blocked: `./scripts/task.sh agent:ask {task_id} \"<one specific question>\"`, "
+        "then stop. The card moves to the operator, and the task is dispatched "
+        "again once they answer.",
+        f"- Can't be done: `./scripts/task.sh agent:fail {task_id} --error \"<what went wrong>\"`.",
+        f"For notes the operator should see but the deliverable shouldn't carry "
+        f"(sources, assumptions, open items), add a card comment before completing: "
+        f"`./scripts/task.sh update {task_id} --actor agent --comment \"...\"`.",
+    ])
+
+
+def _shared_notes(task_id, fm, card_contents, worker):
+    """Conditional notes that used to be pasted into several workers."""
+    notes = []
+    text = " ".join([str(fm.get("title") or ""), card_contents or "",
+                     str(fm.get("program_id") or ""), str(fm.get("tags") or "")])
+    if _CADENCE_RE.search(text):
+        notes.append(
+            "Cadence program files (`datasets/programs/PROG-*.md`) carry frontmatter "
+            "the Cadence tab and reconciler parse, so a hand-written one breaks them. "
+            "Create a program only with `./scripts/task.sh program:create \"Title\" "
+            "--type <type> --owner-role <role> --intent-file <file>`; to change one, "
+            "edit only its `## Intent` section.")
+    if (worker or {}).get("deliverable") != "card":
+        notes.append(
+            "If the task turns out to want a message or email drafted rather than a "
+            "document, it was misrouted. Draft it the way the message worker does: "
+            "follow `profile/voice/teams.md` or `profile/voice/email.md`, write it with "
+            f"`./scripts/task.sh update {task_id} --actor agent --message-channel "
+            "\"Teams\"|\"Email\" --message-to \"<name>\" [--message-subject \"...\"] "
+            "--message-body \"...\"`, set the task type so the board shows the message "
+            "card (`python3 -c \"import sys;sys.path.insert(0,'scripts');import task_lib;"
+            f"task_lib.update_task('{task_id}',changes={{'task_type':'send-message'}})\"`), "
+            "and complete without `--output`. Never send it.")
+    if not notes:
+        return ""
+    return "### Notes\n" + "\n\n".join(notes)
+
+
+def build_assignment(task_id, worker, rerun=False, task_data=None):
+    """Render the {assignment} block: the task and everything code knows about
+    this run, so the worker starts working instead of looking things up."""
+    worker = worker or {}
+    if task_data is None:
+        try:
+            task_data = task_lib.read_task(task_id)
+        except Exception as e:
+            log(f"WARN: could not read task for prompt ({e})", task_id=task_id)
+            task_data = {}
+    fm = dict(task_data.get("frontmatter") or {})
+    card_contents, log_text = _split_body(task_data.get("body"))
+    entries = task_lib.parse_activity_log(log_text)
+    previous_output = _previous_output(fm, entries)
+    deliverable = worker.get("deliverable") or "file"
+
+    sections = [f"## Your assignment: {task_id}",
+                "The task is below in full; there's no need to run `task.sh show`.",
+                _task_block(task_id, fm, card_contents, entries, task_data.get("filepath"))]
+
+    sm = fm.get("source_meeting")
+    if sm:
+        resolved = resolve_source_meeting(sm)
+        if resolved:
+            sections.append("### Source meeting\n"
+                            f"`{resolved}`: the meeting this task came from. Read it "
+                            "before starting; it holds the context the description leaves out.")
+        else:
+            sections.append("### Source meeting\n"
+                            f"The task names `{sm}`, but no transcript by that name was "
+                            "found under the meetings folder. Search for it (qmd or by "
+                            "date and title) before treating it as missing.")
+
+    if fm.get("agent_status") == "queued":
+        sections.append("### Resuming\nYou asked the operator a question on an earlier "
+                        "run and they answered; the exchange is at the end of the "
+                        "activity log. Continue from there.")
+    if rerun:
+        sections.append(build_rerun_block(fm, entries, previous_output, deliverable=deliverable))
+    sections.append(_output_section(task_id, fm, worker, previous_output, rerun))
+    sections.append(_lifecycle_section(task_id, worker))
+    sections.append(_shared_notes(task_id, fm, card_contents, worker))
+    return "\n\n".join(s for s in sections if s)
 
 
 def build_prompt_for_worker(task_id, worker, rerun=False):
-    """Build the dispatch prompt using a worker definition.
+    """Build the dispatch prompt from a worker definition.
 
-    Tries LangFuse prompt first, falls back to worker's inline markdown body.
+    The template text comes from LangFuse when configured, else the worker's
+    inline body, else the minimal fallback body; the placeholders documented
+    above are then filled from the task on disk.
     """
-    # Build filtered skills catalog
-    skill_paths = worker.get("skills", [])
-    skills_catalog = build_skills_catalog_filtered(skill_paths)
-
-    # Build rerun block
-    rerun_block = """
-9. RERUN CONTEXT (this task has been run before):
-   This is a RERUN — you are retrying a task that previously completed or failed
-   but the output was not satisfactory. When you read the task with `task.sh show`,
-   pay special attention to the Activity Log section at the bottom:
-   - Look for entries by "human" — especially [comment] entries. These contain
-     corrections and clarifications about what went wrong in the previous attempt.
-   - The most recent human comment before the "Task reset for agent rerun." entry
-     is the PRIMARY guidance for what to do differently this time.
-   - Treat human comments as HIGHER PRIORITY than the original description when
-     they conflict — the human is telling you what to fix.
-   - Read any previous agent output file if referenced — understand what was
-     produced before so you can improve on it rather than starting blind.
-   - EDIT IN PLACE: revise the existing output file and complete with the same
-     --output path. Do NOT create a -v2 or re-dated copy - the card only opens
-     the file it already points at.
-   - Do NOT repeat the same approach that failed. Address the feedback explicitly.
-
-""" if rerun else ""
+    skills_catalog = build_skills_catalog_filtered(worker.get("skills", []), task_id=task_id)
+    try:
+        task_data = task_lib.read_task(task_id)
+    except Exception as e:
+        log(f"WARN: could not read task for prompt ({e})", task_id=task_id)
+        task_data = {}
+    entries = task_lib.parse_activity_log(_split_body(task_data.get("body"))[1])
+    fm = task_data.get("frontmatter") or {}
+    rerun_block = (build_rerun_block(fm, entries, _previous_output(fm, entries),
+                                     deliverable=worker.get("deliverable") or "file") + "\n\n"
+                   if rerun else "")
 
     # Try LangFuse prompt management (get latest version text)
     prompt_text = None
@@ -604,16 +957,23 @@ def build_prompt_for_worker(task_id, worker, rerun=False):
     if prompt_text is None:
         prompt_text = worker.get("prompt_body") or ""
 
-    # Final fallback: legacy build_prompt()
     if not prompt_text:
-        return build_prompt(task_id, rerun=rerun)
+        prompt_text = _FALLBACK_PROMPT_BODY
 
-    # Substitute template variables
-    prompt_body = prompt_text.replace("{task_id}", task_id) \
-                             .replace("{skills_catalog}", skills_catalog) \
-                             .replace("{rerun_block}", rerun_block)
+    if not skills_catalog:
+        prompt_text = drop_skills_section(prompt_text)
 
-    return prompt_body
+    # Template placeholders first, then the data-bearing blocks, so text inside
+    # a task (which may contain braces) is never itself substituted.
+    prompt = prompt_text.replace("{task_id}", task_id) \
+                        .replace("{skills_catalog}", skills_catalog)
+    if "{house_style}" in prompt:
+        prompt = prompt.replace("{house_style}", load_house_style())
+    prompt = prompt.replace("{rerun_block}", rerun_block)
+    if "{assignment}" in prompt:
+        prompt = prompt.replace("{assignment}",
+                                build_assignment(task_id, worker, rerun=rerun, task_data=task_data))
+    return prompt
 
 
 # ─── Task Dispatch ────────────────────────────────────────────────────────────
@@ -639,92 +999,6 @@ def _kill_process_group(proc):
             except OSError:
                 pass
         proc.wait()
-
-
-def build_prompt(task_id, rerun=False):
-    """Build the prompt string sent to `claude -p` for a given task."""
-    skills_catalog = build_skills_catalog()
-
-    rerun_block = """
-9. RERUN CONTEXT (this task has been run before):
-   This is a RERUN — you are retrying a task that previously completed or failed
-   but the output was not satisfactory. When you read the task with `task.sh show`,
-   pay special attention to the Activity Log section at the bottom:
-   - Look for entries by "human" — especially [comment] entries. These contain
-     corrections and clarifications about what went wrong in the previous attempt.
-   - The most recent human comment before the "Task reset for agent rerun." entry
-     is the PRIMARY guidance for what to do differently this time.
-   - Treat human comments as HIGHER PRIORITY than the original description when
-     they conflict — the human is telling you what to fix.
-   - Read any previous agent output file if referenced — understand what was
-     produced before so you can improve on it rather than starting blind.
-   - EDIT IN PLACE: revise the existing output file and complete with the same
-     --output path. Do NOT create a -v2 or re-dated copy - the card only opens
-     the file it already points at.
-   - Do NOT repeat the same approach that failed. Address the feedback explicitly.
-
-""" if rerun else ""
-
-    return f"""You are the PM-OS agent working in this project. Read and follow CLAUDE.md.
-
-## Available Skills
-
-The following skills are available at .claude/skills/. Before starting work,
-identify the most relevant skill, read its SKILL.md, and follow it exactly.
-
-{skills_catalog}
-
-Your assignment is task {task_id}. Follow these steps:
-
-0. Read CLAUDE.md in the project root to understand the system.
-
-1. Read the full task:
-   Run: ./scripts/task.sh show {task_id}
-   This gives you the title, description, acceptance criteria, and activity log.
-   Pay close attention to:
-   - The `source_meeting` field — if present, READ THAT TRANSCRIPT. It contains
-     the context behind this task. Find it under datasets/meetings/.
-   - The description — it may reference a specific PM-OS skill or workflow to use
-     (e.g., "Use strategy-session skill", "Use research-gathering skill").
-   - Any referenced files or datasets paths — read them for context.
-
-2. Identify and load the relevant skill:
-   Based on the task's domain and description, find the best-matching skill
-   from the catalog above. Read its full SKILL.md at
-   .claude/skills/<category>/<skill-name>/SKILL.md and follow its workflow.
-   You MUST scan .claude/skills/ for a relevant skill before starting work.
-
-3. Mark it started:
-   Run: ./scripts/task.sh agent:start {task_id}
-
-4. Gather context:
-   - If there is a source_meeting, read the transcript file to understand the
-     full context of what was discussed and what Jay needs.
-   - If the description references other files, read those too.
-   - Follow the skill's workflow for context gathering if it defines one.
-
-5. Do the work:
-   - Produce the requested output as a file on disk.
-   - Follow the loaded skill's workflow exactly.
-   - Write output artifacts to the appropriate datasets/ directory.
-
-6. If you get stuck or need human input:
-   Run: ./scripts/task.sh agent:ask {task_id} "your specific question"
-   Then STOP immediately. Do not continue working on the task.
-
-7. When the work is complete:
-   Run: ./scripts/task.sh agent:complete {task_id} --output "path/to/output"
-   where the output path points to the primary artifact you created.
-
-8. If you encounter an unrecoverable error:
-   Run: ./scripts/task.sh agent:fail {task_id} --error "description of what went wrong"
-
-{rerun_block}Important rules:
-- Always start by reading CLAUDE.md, then the task, then the source meeting transcript if one exists.
-- Identify and follow the relevant skill before doing any work.
-- Write outputs to disk in the appropriate datasets/ directory — do not just print them.
-- Be thorough but concise. Prefer completing the task over asking questions.
-- If you ask a question, STOP immediately after. Do not guess the answer."""
 
 
 def _resolve_task_model(task, worker):
@@ -763,29 +1037,41 @@ def _persist_session_id(task_id, claude_session_id):
         log(f"WARN: could not persist session id for {task_id}", task_id=task_id)
 
 
-def _mark_running(task_id):
-    """Best-effort: stamp agent_status=running once the worker has launched.
+# agent_status values that mean "not started yet": never run (None), reset for a
+# rerun or revision (""), or resumed after the operator answered ("queued").
+_STARTABLE_AGENT_STATUSES = (None, "", "queued")
 
-    The dispatch-sweep re-dispatches any actionable task whose agent_status is
-    still empty after 90s. Workers are told to run `agent:start`, but not every
-    worker prompt does (or does it early), so a slow worker got a fresh duplicate
-    every sweep tick. Marking it here closes that window for every worker. Only
-    fills an EMPTY status - a resumed `queued` task keeps its own flow. Never
-    raises (same contract as _persist_session_id).
+
+def _mark_running(task_id):
+    """Best-effort: mark the task started once the worker has launched.
+
+    This is what `agent:start` does (status in-progress, agent_status running,
+    agent_started, the "Agent starting work" log line), done by dispatch so the
+    worker prompt doesn't spend a turn on it. Without it the dispatch-sweep
+    (empty agent_status after 90s) and the queue scan (status open, or blocked +
+    queued) re-dispatch a slow worker. Only touches a not-yet-started status, so
+    a terminal or already-running task is left alone. Never raises (same
+    contract as _persist_session_id).
     """
     try:
         fm = task_lib.read_task(task_id)["frontmatter"]
-        if fm.get("agent_status") is None:
+        if fm.get("agent_status") in _STARTABLE_AGENT_STATUSES:
             task_lib.update_task(task_id, {
+                "status": "in-progress",
                 "agent_status": "running",
                 "agent_started": task_lib._now_iso(),
-            })
+            }, comment="Agent starting work on this task.", actor="agent")
     except Exception:
         log(f"WARN: could not mark {task_id} running", task_id=task_id)
 
 
-def apply_output_format(prompt, task_fm, worker):
-    """Append the HTML contract pointer when the task resolves to html.
+def _minutes(seconds):
+    m = round(seconds / 60)
+    return f"{m} minute" if m == 1 else f"{m} minutes"
+
+
+def _resolved_format(task_fm, worker):
+    """The task's output format ('html' or 'md').
 
     A task with no declared format whose existing output is already an .html
     page (e.g. a rerun) is treated as html, ahead of any worker default."""
@@ -793,7 +1079,12 @@ def apply_output_format(prompt, task_fm, worker):
     if (not task_fm.get("output_format")
             and html_artifact_lib.is_html_path(task_fm.get("agent_output"))):
         task_fm = {**task_fm, "output_format": "html"}
-    if html_artifact_lib.resolve_output_format(task_fm, worker) == "html":
+    return html_artifact_lib.resolve_output_format(task_fm, worker)
+
+
+def apply_output_format(prompt, task_fm, worker):
+    """Append the HTML contract pointer when the task resolves to html."""
+    if _resolved_format(task_fm, worker) == "html":
         return prompt + html_artifact_lib.dispatch_block()
     return prompt
 
@@ -862,17 +1153,13 @@ def dispatch_task(task, dry_run=False, rerun=False, workers=None):
         pass
 
     # ─── Build prompt and tool list from worker ──────────────────────
-    if worker and worker.get("prompt_body"):
-        prompt = apply_output_format(
-            build_prompt_for_worker(task_id, worker, rerun=rerun),
-            _task_frontmatter(task), worker)
-        tools_str = ",".join(worker.get("allowed_tools", []))
-        max_turns = str(worker.get("max_turns", 30))
-    else:
-        prompt = apply_output_format(build_prompt(task_id, rerun=rerun),
-                                     _task_frontmatter(task), worker)
-        tools_str = "Bash(*),Read(*),Write(*),Edit(*),WebFetch(*),WebSearch(*),Agent(*),mcp__*"
-        max_turns = "30"
+    # One prompt path: no matched worker means the synthetic default worker.
+    prompt_worker = worker or _FALLBACK_DEFAULT_WORKER
+    prompt = apply_output_format(
+        build_prompt_for_worker(task_id, prompt_worker, rerun=rerun),
+        _task_frontmatter(task), worker)
+    tools_str = ",".join(prompt_worker.get("allowed_tools", []))
+    max_turns = str(prompt_worker.get("max_turns", 30))
 
     log(f"Model: {model}", task_id=task_id)
 
@@ -912,6 +1199,11 @@ def dispatch_task(task, dry_run=False, rerun=False, workers=None):
     try:
         proc = subprocess.Popen(
             cmd,
+            # Never inherit stdin: when the dispatcher is started from a process
+            # whose stdin is a socket (a judge-triggered rerun launched from a
+            # worker's shell), `script` fails at once with "tcgetattr/ioctl:
+            # Operation not supported on socket" and the task is marked failed.
+            stdin=subprocess.DEVNULL,
             stdout=stdout_target,
             stderr=subprocess.DEVNULL,
             cwd=PM_OS_DIR,
@@ -950,7 +1242,7 @@ def dispatch_task(task, dry_run=False, rerun=False, workers=None):
 
         # Hard timeout
         if elapsed >= TIMEOUT:
-            log("TIMEOUT: Task exceeded 10 minute limit", task_id=task_id)
+            log(f"TIMEOUT: Task exceeded {_minutes(TIMEOUT)} limit", task_id=task_id)
             _kill_process_group(proc)
             break
 
@@ -1027,7 +1319,7 @@ def dispatch_task(task, dry_run=False, rerun=False, workers=None):
 
     # Genuinely failed or timed-out
     error_msg = (
-        "Dispatch timeout: exceeded 10 minute limit"
+        f"Dispatch timeout: exceeded {_minutes(TIMEOUT)} limit"
         if retcode is None
         else f"exit code {retcode}"
     )

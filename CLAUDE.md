@@ -24,7 +24,7 @@ Full laws + enforcing commands: [`docs/reference/invariants.md`](docs/reference/
 | Understand or extend **Cadence** (the standing-loop "second organ": programs, sentinels, the reconciler, lifecycle, the tab) | [`docs/reference/cadence.md`](docs/reference/cadence.md) |
 | Work the right way (the loop, git mechanics, timing) | [`docs/reference/conventions.md`](docs/reference/conventions.md) |
 | Add or change a card type / theme (the rules) | [`docs/reference/design-system.md`](docs/reference/design-system.md) |
-| `.claude/` config (skills, packs, commands, hooks) | [`.claude/CLAUDE.md`](.claude/CLAUDE.md) |
+| `.claude/` config (skills, packs, commands) | [`.claude/CLAUDE.md`](.claude/CLAUDE.md) |
 | Board UI internals (server, routes, JS, Moods) | [`ui/task-board/CLAUDE.md`](ui/task-board/CLAUDE.md) |
 | Profile schema & API | [`profile/README.md`](profile/README.md) |
 | Project history / past design decisions | `docs/plans/` — the maintainer's local design archive; gitignored, not in a fresh clone |
@@ -35,7 +35,6 @@ Skill and command instructions invoke Python as `python3` (on Windows the instal
 ## Workspace Layout
 
 - `datasets/product/` — Roadmaps, backlog, PRDs, epics, customer briefs, agent-output
-- `datasets/marketing/` — Content pipeline (briefs, outlines, drafts, verify, snippets)
 - `datasets/research/` — External sources organized by strategic topic
 - `datasets/strategy/` — Strategy sessions and formal memos
 - `datasets/meetings/` — Synced meeting transcripts (`.txt`, `{domain}/YYYY-MM/`) with YAML frontmatter
@@ -60,54 +59,26 @@ Skill and command instructions invoke Python as `python3` (on Windows the instal
 
 ## MCP Data Sources
 
-Two MCP servers supplement local datasets. Steps that use them are optional and degrade gracefully when unavailable.
+Two MCP servers supplement local datasets; steps that use them are optional and degrade gracefully when unavailable. Tool prefixes depend on how each person connected the server (currently `mcp__pendo__*` and `mcp__claude_ai_Vantaca_DataBricks__*`); use whichever is present.
 
-- **Pendo** (`mcp__claude_ai_Pendo__*`) — product analytics, feature usage, segments, Pendo Listen feedback, session replays, AI agent analytics. Vantaca subId: `4818486697721856`. App IDs and tool reference live in the `context-pendo-analytics` skill.
-- **VantacaDatabricks** (`mcp__claude_ai_VantacaDatabricks__execute_sql_read_only`) — Gong sales calls, Zendesk tickets, Azure DevOps work items. Catalog `is_prod`. SQL templates and schema reference live in the `context-databricks-analytics` skill.
+- **Pendo** — product analytics, feature usage, segments, Listen feedback, session replays. IDs come from the profile; query patterns live in the `context-pendo-analytics` skill.
+- **Vantaca DataBricks** — Gong sales calls, Zendesk tickets, Azure DevOps work items, read with `execute_sql_read_only`. Schema and SQL templates live in the `context-databricks-analytics` skill.
 
-## Meeting File Schema
+## Meeting files
 
-Synced transcripts are **`.txt`** files. `granola_sync.py` / `otter_sync.py` write them (named `YYYY-MM-DD_HH-MM_{title}[_{id8}].txt`) into the profile's transcript target (default `datasets/meetings/`); `otter_classify.py` (via `transcript_post.py`) then prepends YAML frontmatter and moves the file to `{target}/{domain}/YYYY-MM/`. Frontmatter fields (empty ones omitted):
-
-```yaml
----
-title: "Meeting title"
-date: "YYYY-MM-DD"
-duration_minutes: 30
-domain: "customer"            # classifier domain path, e.g. customer, strategy, product/<area>, general
-participants:
-  - "Person Name"
-participant_emails:
-  "Person Name": "person@example.com"
-otter_id: "…"                 # source meeting id (Otter or Granola)
----
-```
+Synced transcripts are `.txt` files at `datasets/meetings/{domain}/YYYY-MM/YYYY-MM-DD_HH-MM_{title}.txt`, with YAML frontmatter: `title`, `date`, `duration_minutes`, `domain` (e.g. `customer`, `strategy`, `product/<area>`, `general`), `participants`, `participant_emails`, `otter_id`. The sync and classify pipeline is `scripts/transcript_sync.py` → `transcript_post.py`.
 
 ## Task system, cron, observability
 
-- **Task system, queues, and the agent-dispatch pipeline:** see [`docs/reference/architecture.md`](docs/reference/architecture.md) §9 + §3.
-- **Cron (recurring agent tasks):** see [`docs/reference/architecture.md`](docs/reference/architecture.md) §8.
-- **LangFuse:** a power-user opt-in for prompt versioning/tracing, not the system of record — see [`docs/reference/architecture.md`](docs/reference/architecture.md) §7.
+- **Tasks, queues and agent dispatch:** [`docs/reference/architecture.md`](docs/reference/architecture.md) §9 + §3. Output standards for dispatched workers: `scripts/prompts/house-style.md`.
+- **Cron (recurring agent tasks):** architecture §8.
+- **Judge, trust ladder, LangFuse (opt-in):** architecture §7.
 
-> In interactive sessions the task system exists but do NOT auto-pick tasks — the human is here to do something specific. Reference and update tasks during work if relevant.
+In an interactive session, don't pick up queued tasks on your own; the operator is here for something specific. Reference and update tasks when the work touches them.
 
-## Output Conventions
+## Working rules
 
-- Iterating on an artifact edits it in place; a new copy only when asked; never delete one unless asked (invariant #6).
-- Maintain `status.json` for processing state, `progress.md` for human notes.
-- Historical snapshots for roadmaps and decisions.
-- Default to markdown with clear headings; `*-draft.md` if unsure.
-
-## Tools & Permissions
-
-- Allowed: file read/write, dir listing, diffs, local shell ops in safe paths.
-- Ask first: file deletion, and anything that writes to the outside world — that's Tier-2 (invariant #5).
-- Edit artifacts in place when iterating; don't create copies.
-
-## Safety Rails
-
-- Operate within the engine repo unless explicitly instructed otherwise (invariant #7 — `~/pm-os` is retired and no longer in use, so there's no separate install to avoid).
-- Never overwrite large files you didn't produce without confirmation (iterating on an artifact is an in-place edit, not an overwrite).
-- When unsure of a path, list directories first.
-- For batch operations, show a plan and await approval.
-- **Magnolia runs natively on macOS and Windows** — never recommend WSL, Ubuntu, or a Linux VM to make it work. A script that errors on Windows is a portability bug to fix natively (the OS seam is `scripts/platform_lib.py`), not a reason to install a Unix layer.
+- Edit artifacts in place; make a copy or delete one only when asked (invariant #6). Default to markdown.
+- Ask before deleting files, overwriting large files you didn't produce, running batch operations, or anything that writes to the outside world (Tier-2, invariant #5).
+- Stay inside this repo unless told otherwise.
+- Magnolia runs natively on macOS and Windows. A script that fails on Windows is a portability bug to fix through `scripts/platform_lib.py`, never a reason to recommend WSL or a Linux VM.

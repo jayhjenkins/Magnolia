@@ -1,496 +1,102 @@
 ---
 name: metric-funnel-metric-mapping
-description: Use when designing dashboards or defining product metrics - decomposes user journey into lifecycle stages (Reach → Activation → Engagement → Retention) with stage-appropriate metrics and identifies value creation/loss at transitions
+description: Use when a product or feature's metrics need to be laid out along the user journey - breaks the journey into reach, activation, engagement (breadth and depth) and retention, assigns volume and quality metrics per stage, measures the transitions to find where value is lost, and maps the flywheel. Used by the metrics-definition, dashboard-design and tradeoff-decision workflows.
 ---
 
-# Funnel-Based Metric Mapping
+# Funnel metric mapping
 
-## Purpose
+A single North Star says whether the product is healthy, not where it is leaking. Laying metrics along the user journey shows where users find value, where they drop off, and how stages feed each other. Use it when defining metrics for new work, structuring a dashboard, or locating where a change helped or hurt. Skip it for a feature too small to have a journey, or a one-off outcome measured at a single point.
 
-Structure metrics along the user journey to ensure comprehensive coverage of product health. Identifies where users find value, where they drop off, and how different stages connect to create growth flywheels.
+## The stages and what belongs at each
 
-## When to Use This Skill
+| Stage | Definition | Metrics that belong here | What matters |
+|---|---|---|---|
+| **Reach** | Users become aware of or can access the product | Invitations sent, eligible users, landing or entry-page visitors, sign-up page views, campaign or notification clicks | Volume entering the top |
+| **Activation** | Users finish setup and reach a first-value moment | Account setup or first-login rate, setup completion, time to first value action, setup abandonment | How efficiently reach turns into use |
+| **Engagement: breadth** | Users come back and use the product regularly | Daily/weekly/monthly actives, session frequency, feature adoption rate | How often and how widely people return |
+| **Engagement: depth** | Users complete the actions that create value | Tasks completed (payments, requests submitted, approvals decided), value-realisation events, two-way interactions | Real value exchanged, not browsing |
+| **Retention** | Users keep returning over time | Returning-user rate, cohort retention curves, active weeks per month, churn | Habit and long-term stickiness |
 
-Activate automatically when:
-- Designing dashboards to monitor product health
-- Defining success metrics for new products/features
-- Diagnosing where users drop off in the journey
-- `metrics-definition` workflow needs to decompose user journey
-- `dashboard-design` workflow structures metrics by lifecycle
-- Need holistic view beyond single North Star metric
-- Identifying gaps in current measurement approach
+Add **expansion** where it applies (seats added, communities or modules turned on, tier upgrades), which in B2B products happens at the account level.
 
-**When NOT to use:**
-- Feature is too small to have a multi-stage journey
-- User journey is non-sequential (pure utility tools)
-- Only measuring single point-in-time outcome
+Two stage-specific cautions. Time in product belongs to breadth at most, never depth: in a task-oriented product more time can mean slower or harder, so pair it with what users completed. And "activated" must be defined precisely (which event, within what window); "users who signed up" is not activation.
 
-## The Standard Funnel Stages
+## Variations by product type
 
-### Stage 1: Reach
-**Definition:** Users become aware of and access your product
+- **Two-sided or multi-sided products:** map each side as its own funnel and add a balance metric. In a marketplace that is supply and demand by region and time. In a B2B product the sides are often the people who configure or administer (management-company staff turning a feature on, setting it up) and the people who use it (residents, board members). Each side has its own reach-to-retention path; say how one feeds the other.
+- **Content or communication products:** separate creators from consumers. Creators drive consumer engagement (more posts or announcements give readers a reason to come back).
+- **SaaS:** the user funnel (trial or invite, first core action, weekly use, renewal) plus the account funnel (adoption across seats or communities, expansion).
 
-**Appropriate Metrics:**
-- App downloads
-- Website visits
-- Sign-up page views
-- Marketing campaign impressions
-- Referral link clicks
+## Steps
 
-**What matters:** Volume of potential users entering top of funnel
+1. **Map the journey.** What is the first touchpoint? What setup is required? What is the core value action? How does a habit form? Sketch the stages for each side.
+2. **Assign metrics.** For each stage: what defines success, what the key conversion event is, one volume metric and one quality metric. 1-3 metrics per stage, each with an exact formula (`metric-proxy-metric-selection` when the outcome is indirect).
+3. **Measure the transitions.** Conversion between adjacent stages and the time it takes. The biggest drop is usually where the work should go.
+4. **Find the flywheel.** Does the output of one stage feed the input of another? Network effects, notifications, one side creating value for the other. Map the loop and name the metric that drives it.
+5. **Prioritise.** The 1-2 most actionable metrics per stage, the weakest transition, the weakest link in the flywheel. Not every metric is equal.
 
-**Example (Uber Drivers):** Driver app downloads
+## Transitions: where value is lost
 
-### Stage 2: Activation
-**Definition:** Users complete setup and reach "first value" moment
+Compute reach-to-activation, activation-to-engagement and engagement-to-retention, plus time to convert (time to first value, time to a weekly habit).
 
-**Appropriate Metrics:**
-- Profile completion rate
-- Registration → "ready to use" conversion
-- Time to first value action
-- Onboarding completion rate
-- Setup abandonment rate
+Rough heuristics from consumer products, useful only until the product has its own history: under about 20% reach-to-activation suggests onboarding friction; under about 50% activation-to-engagement suggests the first-value moment is not compelling; under about 40% engagement-to-retention suggests value is not sustained. Replace these with the product's own past rates and comparable features as soon as they exist; a B2B task product with infrequent needs (paying dues monthly) will have very different natural rates from a social app.
 
-**What matters:** Efficiency of converting reach to active usage
+## Infrequent needs
 
-**Example (Uber Drivers):** Profile setup completion, background check passed, ready to drive
+Some products serve a need that comes up a few times a year (reporting a broken gate, disputing a charge). Weekly activity and "active in 3 of 4 weeks" mean little there. Pick the period to match how often the need naturally arises, judge activation against the people who had the need (not everyone with access), and measure retention per need: when the user has the next problem, do they use the product again?
 
-### Stage 3: Engagement (Active Usage)
-**Definition:** Users perform core product actions regularly
+## Quantity and quality
 
-**Appropriate Metrics:**
-- Daily/Weekly/Monthly Active Users (DAU/WAU/MAU)
-- Time spent in product
-- Core actions per session
-- Feature adoption rates
-- Session frequency
+More users is not always more value. Pair each volume metric with a quality one so a stage cannot look healthy on counts alone:
+- Activation quality: reached the first-value action, not just finished setup.
+- Engagement quality: two-way and value-creating actions over one-way browsing.
+- Retention quality: regular, task-completing users over marginal ones; promoters over detractors.
 
-**What matters:** Breadth of usage, how often users return
+Tiering helps: instead of one flat activation number, show setup complete, first task complete, first task repeated.
 
-**Example (Uber Drivers):** Time spent browsing app, earnings page clicks (intent signal)
+## Flywheels
 
-### Stage 4: Engagement (Depth)
-**Definition:** Users complete valuable transactions or deep interactions
+A flywheel is a loop where one stage's output feeds another's input. Find what creates triggers (notifications, messages), what brings users back, and what creates value for other users. Protect the metrics that drive the loop; a change that grows a non-loop metric while shrinking a loop metric is a long-term loss even when totals look fine (`metric-tradeoff-evaluation`).
 
-**Appropriate Metrics:**
-- Transactions per period
-- Messages sent (quality interactions)
-- Content created
-- Successful completions
-- Value realization events
+## What this yields
 
-**What matters:** Depth of engagement, actual value exchange
+- Stages per side, each with 1-3 metrics (volume and quality) and exact formulas.
+- Transition conversion rates and times, measured or estimated (labelled which).
+- The flywheel, with the metric that drives it.
+- The priority: which stage and transition to work on.
 
-**Example (Uber Drivers):** Rides accepted and completed, cash-outs (value realization)
-
-### Stage 5: Retention
-**Definition:** Users return repeatedly over extended time periods
-
-**Appropriate Metrics:**
-- Weekly/Monthly returning user rate
-- Churn rate
-- Lifetime value (LTV)
-- Cohort retention curves
-- Days active per month
-
-**What matters:** Long-term stickiness, habit formation
-
-**Example (Uber Drivers):** Weekly rides per driver, hours driven per month, month-over-month active drivers
-
-## Funnel Variations by Product Type
-
-### Two-Sided Marketplaces
-**Critical:** Measure BOTH sides separately
-
-**Supply Side Example (Uber Drivers):**
-- Reach: Driver app downloads
-- Activation: Profile complete, ready to drive
-- Engagement: Hours online, rides accepted
-- Retention: Monthly active drivers
-
-**Demand Side Example (Uber Riders):**
-- Reach: Rider app downloads
-- Activation: Account created, payment added
-- Engagement: Rides requested per week
-- Retention: Monthly active riders
-
-**Balance Metric:** Supply/demand ratio by geography and time
-
-### Content Platforms
-**Focus:** Creation vs. consumption
-
-**Creator Funnel:**
-- Reach: Sign-ups
-- Activation: First post/video/story
-- Engagement: Posts per week
-- Retention: Creators active monthly
-
-**Consumer Funnel:**
-- Reach: App opens
-- Activation: Follow first creator
-- Engagement: Time spent viewing content
-- Retention: Daily active users
-
-**Key Insight:** Creator side drives demand side (more content = more engagement)
-
-### SaaS Products
-**Focus:** Trial to paid conversion
-
-**User Funnel:**
-- Reach: Trial sign-ups
-- Activation: Core feature used (aha moment)
-- Engagement: Weekly active usage
-- Retention: Subscription renewals
-
-**Account Expansion:**
-- Seat additions
-- Feature tier upgrades
-- Contract expansions
-
-## Identifying Flywheel Dynamics
-
-**Definition:** Outputs of one stage feed inputs of another, creating self-reinforcing growth
-
-### Example 1: Social Media Flywheel (Snapchat)
-
-```
-Stories Shared → Notifications to Friends → Friend Opens App → Friend Sends Message → 
-Original User Gets Notification → Opens App → Creates More Stories → [LOOP]
-```
-
-**Critical Metrics:**
-- Stories shared per user (creates notifications)
-- Messages sent (creates reciprocal engagement)
-- Notifications received (drives app opens)
-
-**What Breaks It:**
-- Reduced story sharing → Fewer notifications → Less app opening
-- Snapchat redesign example: Time on creator content ↑ but messages ↓ = broken flywheel
-
-### Example 2: Marketplace Flywheel (Uber)
-
-```
-More Drivers → Shorter Wait Times → More Riders → More Driver Earnings → 
-More Drivers Want to Join → [LOOP]
-```
-
-**Critical Metrics:**
-- Driver supply (hours online per geography)
-- Wait time (demand-side experience)
-- Rides per driver (earnings proxy)
-- New driver sign-ups (supply growth)
-
-**What Breaks It:**
-- Poor driver experience → Driver churn → Longer wait times → Rider churn
-
-### Example 3: Content Platform Flywheel (YouTube)
-
-```
-More Creators → More Content Variety → More Viewers → Better Creator Earnings → 
-More Creators Join → [LOOP]
-```
-
-**Critical Metrics:**
-- New creators per month
-- Content upload frequency
-- Viewer watch time
-- Creator monetization rate
-
-**What Breaks It:**
-- Algorithm favors passive consumption over discovery → Fewer creator views → Creator churn
-
-## Transition Analysis: Where Value Is Lost
-
-**Purpose:** Identify biggest drop-offs and opportunities
-
-### Conversion Rates Between Stages
-
-Calculate:
-- Reach → Activation: % who complete setup
-- Activation → Engagement: % who perform core action
-- Engagement → Retention: % who return next period
-
-**Red flags:**
-- <20% reach to activation: Onboarding friction
-- <50% activation to engagement: "Aha moment" not compelling
-- <40% engagement to retention: Value not sustained
-
-### Time-to-Conversion
-
-Measure:
-- Time from download to first value
-- Time from sign-up to daily habit
-- Time from trial to paid conversion
-
-**Benchmarks vary by category:**
-- Consumer social: Minutes to first value
-- B2B SaaS: Days/weeks to first value
-- Marketplaces: Hours to first transaction
-
-## Balancing Quantity vs. Quality
-
-**Challenge:** More users doesn't always mean more value
-
-### Quality Indicators by Stage
-
-**Activation Quality:**
-- % who reach "aha moment" vs. just complete setup
-- Depth of profile completion
-- Speed to first value action
-
-**Engagement Quality:**
-- Two-way interactions vs. one-way consumption
-- Deep actions vs. shallow browsing
-- Value-creating behaviors vs. vanity metrics
-
-**Retention Quality:**
-- Power users (top quartile activity) vs. marginal users
-- Paying customers vs. free users
-- Advocates (NPS promoters) vs. detractors
-
-### Example: Uber Driver Quality Funnel
-
-Instead of flat funnel, bucket by quality:
-
-**Reach:** All driver applicants
-**Activation (tiered):**
-- Tier 1: Profile complete
-- Tier 2: Background check passed
-- Tier 3: First ride completed
-
-**Engagement (tiered by rating):**
-- 4.5-4.74: Active drivers
-- 4.75-5.0: High-quality drivers  
-- 5.0 + tips: Exceptional drivers
-
-**Goal:** Maximize hours driven in highest quality tiers
-
-## Workflow Steps
-
-### 1. Map User Journey
-
-Ask:
-- What's the first touchpoint with your product?
-- What setup/configuration is required?
-- What's the core value action?
-- How do users build habits?
-
-Sketch journey stages.
-
-### 2. Assign Metrics to Stages
-
-For each stage:
-- What defines success at this stage?
-- What's the key conversion event?
-- What volume metric matters?
-- What quality indicator matters?
-
-List 1-3 metrics per stage.
-
-### 3. Identify Transitions
-
-Between each stage:
-- What's the conversion rate?
-- How long does transition take?
-- What causes drop-off?
-- What accelerates progress?
-
-Calculate or estimate conversion rates.
-
-### 4. Find Flywheel Connections
-
-Ask:
-- Does output of Stage N feed input of Stage M?
-- Are there network effects?
-- Does supply create demand or vice versa?
-- What virtuous cycles exist?
-
-Map feedback loops.
-
-### 5. Prioritize Metrics
-
-From comprehensive list:
-- Which 1-2 metrics per stage are most actionable?
-- Which transitions have worst conversion rates?
-- Which flywheel connections are weakest?
-
-Create prioritized metrics dashboard.
-
-## Common Mistakes
+## Common mistakes
 
 | Mistake | Fix |
-|---------|-----|
-| Only measuring final stage (retention) | Cover all stages to find drop-off points |
-| Same metric for all stages | Use stage-appropriate metrics |
-| Ignoring quality, only measuring quantity | Add quality indicators at each stage |
-| Not calculating transition rates | Measure conversion between stages |
-| Missing flywheel dynamics | Identify feedback loops and network effects |
-| Flat funnel for two-sided markets | Separate funnels for each market side |
+|---|---|
+| Only measuring retention | Retention can't be fixed without knowing which earlier stage leaks. |
+| Same metric at every stage | Use stage-appropriate metrics. |
+| Counts only | Add a quality metric per stage. |
+| No transition rates | Measure conversion between stages. |
+| One funnel for a two-sided product | One funnel per side, plus balance. |
+| "Activated" undefined | Name the event and the window. |
 
-## Anti-Rationalization Blocks
+## Example: new-resident onboarding (illustrative)
 
-| Rationalization | Reality |
-|-----------------|---------|
-| "We only care about retention" | Can't fix retention without understanding earlier stages |
-| "Our product doesn't have stages" | Every product has awareness → usage → habit |
-| "Activation metrics are obvious" | Define precisely what "activated" means |
-| "Quality doesn't matter yet" | Quality users drive retention and flywheel effects |
-| "Funnel is linear" | Real funnels have loops and feedback effects |
+A resident portal is turned on for a community by its management company. Two sides:
 
-## Success Criteria
+**Management-company staff (configure):** reach = communities where the portal is available; activation = communities with resident invitations sent; engagement = communities where staff post announcements or enable payments in the portal; retention = communities still sending portal communications each month.
 
-Funnel-based metric mapping succeeds when:
-- All 4-5 major lifecycle stages identified
-- 1-3 metrics assigned to each stage
-- Stage-appropriate metric types used (volume for reach, quality for retention)
-- Transition conversion rates estimated or measured
-- Flywheel dynamics identified and measured
-- Two-sided markets have separate funnels per side
-- Quality indicators complement quantity metrics
-- Prioritization complete (not all metrics are equal)
+**Residents (use):**
+- Reach: residents invited (eligible residents with a login provisioned).
+- Activation: residents who log in successfully at least once within 30 days of invitation / residents invited. Quality: share whose first login needed no password reset or support contact.
+- Breadth: weekly active residents / residents with access.
+- Depth: residents who complete a task in the week (payment, request submitted, document opened) / weekly active residents.
+- Retention: residents active in at least 3 of the last 8 weeks; autopay enrolment as the long-lived signal.
 
-## Real-World Examples
+**Weakest transition:** typically invitation to first login, which also shows up as support calls at go-live. **Flywheel:** more residents self-serving -> fewer calls to the management company -> the company moves more communication into the portal -> residents get more reasons to log in.
 
-### Example 1: Uber Driver Funnel
+## Measuring it in Pendo
 
-**Reach:**
-- Driver app downloads
-- Referral link clicks
+Optional; IDs and patterns are in `context-pendo-analytics`. Resolve page or feature names with Pendo `listPagesFeaturesAndEvents`, and audit any ID you rely on with `quality-pendo-tag-audit`.
 
-**Activation:**
-- Profile completion rate: 70%
-- Background check pass rate: 85%
-- Time to first ride: 5 days (median)
-
-**Engagement (Breadth):**
-- Weekly active drivers
-- Hours online per week
-- Earnings page views (intent signal)
-
-**Engagement (Depth):**
-- Rides accepted per week
-- Acceptance rate: 90%+
-- Cash-outs per month (value realization)
-
-**Retention:**
-- Monthly active drivers
-- Hours driven per month
-- Month-over-month retention rate: 80%
-
-**Quality Dimensions:**
-- Rating buckets: 4.5-4.74, 4.75-5.0, 5.0+ with tips
-- Goal: Maximize hours in 5.0+ bucket
-
-**Flywheel:** More quality drivers → Shorter wait times → More riders → More earnings per driver → Driver retention ↑
-
-### Example 2: Facebook Dating Funnel
-
-**Reach:**
-- Users who view dating tab
-- Dating profile views
-
-**Activation:**
-- Profile created and complete
-- First match made
-- Time to first match: 24 hours
-
-**Engagement (Breadth):**
-- Weekly active dating users
-- Profile views per user
-- Swipes per session
-
-**Engagement (Depth):**
-- Matches per user per week
-- Two-message conversations (quality interaction)
-- Messages per conversation
-
-**Retention:**
-- Week-over-week returning users
-- Days active per month
-
-**Counter-metrics (Cannibalization):**
-- Facebook main feed engagement
-- Timeline posts per day
-
-**Flywheel:** Matches → Conversations → Satisfied users → Tell friends → More users join → Better match pool → More matches
-
-**What could break it:** Users succeed and leave (find partner), need constant new user influx
-
-### Example 3: Airbnb Guest Check-in Journey
-
-**Reach:**
-- Booking confirmation received
-
-**Activation:**
-- 2-3 day reminder acknowledged
-- Check-in instructions received
-
-**Engagement (Check-in Process):**
-- Questions sent to host (INVERSE metric - lower is better)
-- Host response lag time (lower is better)
-- Time from arrival vicinity to WiFi connected
-
-**Engagement (During Stay):**
-- In-stay messages (operational questions - lower is better)
-- Amenity usage
-- Length of stay
-
-**Retention:**
-- Rebook rate (same guest books another Airbnb)
-- Days to next booking
-- Lifetime bookings per guest
-
-**Flywheel:** Seamless check-in → Great stay experience → 5-star review → Host reputation ↑ → More bookings → Host stays on platform
-
-### Example 4: YouTube Homepage Feature
-
-**Reach:**
-- Users who land on homepage
-- Homepage impressions
-
-**Activation:**
-- % scrolling down homepage (exploration)
-- % clicking any video from homepage
-
-**Engagement (Breadth):**
-- Videos clicked per homepage visit
-- Save-to-watch-later clicks
-- New genre exploration rate
-
-**Engagement (Depth):**
-- Watch time from homepage-sourced videos
-- % completing videos found on homepage
-- Return visits to homepage
-
-**Retention:**
-- Daily active users (platform-wide)
-- Homepage visit frequency
-
-**Mission Alignment (Beyond Metrics):**
-- % discovering new genres/interests
-- Diversity of content consumed
-- Educational content engagement
-
-**Flywheel:** Better recommendations → More clicks → More watch time → Better algorithm training → Better recommendations
-
-## Related Skills
-
-- **north-star-alignment**: Ensures funnel metrics ladder up to company goals
-- **proxy-metric-selection**: Creates measurable proxies for each funnel stage
-- **tradeoff-evaluation**: Resolves conflicts when optimizing different funnel stages
-- **root-cause-diagnosis**: Uses funnel location to narrow problem scope
-- **metrics-definition** (workflow): Uses funnel mapping as Step 2
-- **dashboard-design** (workflow): Structures dashboard by funnel stages
-
-## Integration Points
-
-**Called by workflows:**
-- `metrics-definition` - Step 2: Decompose user journey into funnel stages
-- `dashboard-design` - Step 2: Ensure coverage across lifecycle stages
-- `tradeoff-decision` - Step 4: Identify where in funnel problem occurs
-
-**Works with:**
-- `north-star-alignment` to connect funnel metrics to company goals
-- `proxy-metric-selection` to create measurable indicators per stage
-- `meeting-synthesis` to find customer evidence of friction points
-
+- Ordered steps: Pendo `queryFunnel` with 2-3 `steps` (each `{kind, id}`); returns conversion and time between steps. Use `funnelBy: "object"` when the unit moving through the steps is a business object (a request, an invoice) rather than a person.
+- Activation and early retention: Pendo `cohortRetentionCurve` with `cohortMode: "first"` (`scope` page, feature, trackEvent or productArea).
+- Stage volumes over time: Pendo `entityUsageTimeSeries` per entity; `aggregateEntityUsage` with an inline `productArea` list to count a set of entities as one deduplicated population (never add unique-visitor rows together).
+- Account side: Pendo `entityUsage` with `groupBy: "account"`.
+- For a recently launched feature, measure inside its lifetime in weekly periods; a monthly or six-month retention curve on a ten-week-old feature describes who is in the segment today, not retention.
