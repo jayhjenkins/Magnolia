@@ -100,10 +100,10 @@ def _capture_dispatch(monkeypatch, task, worker):
 
     monkeypatch.setattr(task_dispatch, "log", lambda *a, **k: None)
     monkeypatch.setattr(task_dispatch, "build_claude_cmd", fake_cmd)
+    # One prompt path: with no matched worker, dispatch uses the synthetic
+    # default worker through the same builder.
     monkeypatch.setattr(task_dispatch, "build_prompt_for_worker",
-                        lambda tid, w, rerun=False: "WORKER PROMPT")
-    monkeypatch.setattr(task_dispatch, "build_prompt",
-                        lambda tid, rerun=False: "LEGACY PROMPT")
+                        lambda tid, w, rerun=False: f"PROMPT[{w['name']}]")
     workers = None
     if worker is not None:
         workers = [worker]
@@ -117,7 +117,7 @@ def _capture_dispatch(monkeypatch, task, worker):
 _WORKER = {"name": "w", "prompt_body": "do it", "allowed_tools": ["Read"], "max_turns": 5}
 
 
-@pytest.mark.parametrize("worker,base", [(_WORKER, "WORKER PROMPT"), (None, "LEGACY PROMPT")])
+@pytest.mark.parametrize("worker,base", [(_WORKER, "PROMPT[w]"), (None, "PROMPT[default]")])
 def test_dispatch_call_site_html(tasks_root, monkeypatch, worker, base):
     import html_artifact_lib
     tid, _ = task_lib.create_task("Swim lanes", queue="agent", output_format="html")
@@ -127,7 +127,7 @@ def test_dispatch_call_site_html(tasks_root, monkeypatch, worker, base):
     assert p.endswith(html_artifact_lib.dispatch_block())
 
 
-@pytest.mark.parametrize("worker,base", [(_WORKER, "WORKER PROMPT"), (None, "LEGACY PROMPT")])
+@pytest.mark.parametrize("worker,base", [(_WORKER, "PROMPT[w]"), (None, "PROMPT[default]")])
 def test_dispatch_call_site_md(tasks_root, monkeypatch, worker, base):
     tid, _ = task_lib.create_task("Strategy memo", queue="agent")
     p = _capture_dispatch(monkeypatch, {"id": tid, "title": "Strategy memo"}, worker)

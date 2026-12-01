@@ -8,11 +8,19 @@ the task plus a LangFuse score on the task's worker-execution trace. This is the
 route attention, reorder Review, or gate anything. It exists to build the
 judge↔human agreement dataset before the system trusts it to triage.
 
-The verdict is (score, per-dimension breakdown, rationale) with dimensions that
-mirror the pipeline stages — context / reasoning / evidence / format — so a low
-score localizes which stage failed (the GEPA credit-assignment note in the
-vision). The rationale is a single substantive paragraph: it helps human↔judge
-alignment now and is the textual feedback string a future optimizer consumes.
+The judge grades the output against the ASK: did the reader get what they asked
+for, at the size they asked for. A wrong premise (a guessed-at input, a different
+question answered, claims the sources do not support) dominates. The verdict is:
+
+    score       1-10, the quality bar enforce_lib compares to revision_bar
+    dimensions  per-kind breakdown (document: premise / accuracy / fit / clarity)
+    outcome     "pass" | "revise" | "ask"  (None for a legacy rubric without it)
+    fixes       short, specific fixes; the ONLY text sent back to the worker on a rerun
+    question    for outcome "ask": what the operator must supply (park, never rerun)
+    why         a short note for the operator (board hover, Quality tab, eval digest)
+
+When scripts/prompts/house-style.md exists, it is included in the judging prompt
+as the output standard the worker was given.
 
 Model: Claude headless (Opus), like the rest of the dispatch system. No MCP — the
 judge reads the task + artifact locally and emits structured JSON.
@@ -58,121 +66,168 @@ CLAUDE_TIMEOUT = 240  # seconds
 # LangFuse prompt of the matching name (registered in scripts/langfuse_setup.py);
 # judge.py prefers the LangFuse version and falls back to these when it's down.
 #
-# Only the document rubric asks for the four pipeline dimensions; message and
-# meeting return score + why (the fitted paragraph carries the reasoning).
+# Every rubric judges the output against the ASK (did the reader get what they
+# asked for, at the size they asked for), treats a wrong premise as the thing
+# that matters most, and ends with the same verdict contract (_VERDICT_CONTRACT):
+# an outcome (pass / revise / ask), a short list of fixes for a rerun, a question
+# for the operator when an input is missing, and a short note for the operator.
+#
+# Bump RUBRIC_VERSION whenever the inline rubric text changes, so scores from
+# different rubric generations can be told apart (judge_rubric_version).
 
-DEFAULT_RUBRIC_DOCUMENT = """You are the PM-OS shadow judge. You score the OUTPUT DOCUMENT a worker agent \
-produced for a product-management task, judging how well it answers the task it was given.
+RUBRIC_VERSION = "v2"
 
-Score on a 1-10 integer scale across four dimensions that mirror the work's pipeline stages, \
-so a weak score points at the stage that failed:
-- context   — did it gather and use the right inputs (the task ask, source material, prior decisions)?
-- reasoning — is the thinking sound, decisive, and free of hand-waving or contradiction?
-- evidence  — are claims grounded in specifics (quotes, data, citations) rather than assertion?
-- format    — is it structured, scannable, and fit for its artifact type (PRD, research, memo, etc.)?
+_VERDICT_CONTRACT = """How to reach a verdict
 
-Then give an overall score (1-10) reflecting whether you, as a demanding PM lead, would let this \
-document move forward as-is.
+Pick one outcome.
 
-Calibration anchors: 9-10 = ship-ready, would forward untouched. 7-8 = solid, minor edits. \
-5-6 = usable draft with real gaps. 3-4 = significant rework needed. 1-2 = off-target or empty.
+"pass" means the output gives the reader what they asked for. It can still have things you would \
+polish; mention those in "why" for the operator, and leave "fixes" empty. Most competent work is a pass.
 
-Write the rationale as ONE substantive paragraph (3-5 sentences): name the weakest and strongest \
-dimension, point to a concrete spot in the document, and say what would raise the score. Be specific \
-and measured — no superlatives, no filler.
+"revise" means something makes the output wrong or unfit for the ask, and another attempt by the \
+agent with the same inputs would fix it: it answers a different question, states things the sources do \
+not support, is the wrong size or shape for the request, or breaks the house style in a way the reader \
+would notice. Put each fix in "fixes" as one short instruction that names the place in the output and \
+what to change. One to three fixes is typical. The agent will act on every fix literally, so do not list \
+praise, polish, or anything the request and house style do not call for.
 
-Return ONLY a single JSON object, no prose around it, no markdown fences:
-{"score": <1-10 int>, "dimensions": {"context": <1-10>, "reasoning": <1-10>, "evidence": <1-10>, \
-"format": <1-10>}, "why": "<one paragraph>"}"""
+"ask" means the real problem is an input only the operator can supply: the agent could not find \
+something the request names, the request is ambiguous in a way that changes the answer, or there is a \
+decision that belongs to the operator. A rerun would only guess again, so the work goes back to the \
+operator instead. Put the one question you would ask them in "question", phrased so they can answer \
+it in a line.
 
+Then give an overall score from 1 to 10 for whether the operator can use this as-is for what they \
+asked. It is a judgment, not an average of the dimensions. Calibration: 9-10 use as-is; 7-8 small edits \
+the operator could make in a minute; 5-6 the right idea with a real problem; 3-4 a wrong premise or \
+significant rework; 1-2 off target or empty. A pass normally scores 7 or above; revise and ask \
+normally score below 7.
 
-DEFAULT_RUBRIC_MESSAGE = """You are the PM-OS shadow judge. You score a DRAFTED MESSAGE a worker agent \
-prepared for the operator to send, judging whether the operator could send it as-is. The card records ONE \
-channel (Teams, Email, or Slack) and ONE message for that channel — this is the correct shape, not a gap. \
-Judge the single drafted message against the channel it was actually written for; do not penalize it for \
-lacking a version in the other channel.
+"why" is a note to the operator, two to four plain sentences: lead with the thing that most affects \
+whether they can use it, then anything worth a glance. No praise for its own sake, no superlatives.
 
-A VOICE GUIDE is provided below the task. Use it as the standard for the `voice` and `format` \
-dimensions — the message should sound like the operator and follow their channel conventions, not generic "good writing".
-
-Score on a 1-10 integer scale across four dimensions:
-- voice       — does it sound like the operator per the voice guide for the channel it was drafted in \
-(direct, plain, warm-but-efficient, their asks and rhythm)?
-- format      — channel-fit per the guide for the channel actually used: Teams should be tight, low-caps, \
-minimal greeting/sign-off, no em dashes; email should have a subject + greeting + close, 1-3 sentence \
-paragraphs, skimmable, and em dashes are fine there. Also judge whether the chosen channel fits the ask \
-(a quick internal nudge fits Teams; a formal record or external recipient fits email).
-- fulfils_ask — does it make the actual request the task asked, to the right recipient, framed for them?
-- clarity     — clear, self-contained, sendable; no placeholders, loose ends, or buried ask.
-
-Do NOT penalize a message for lacking citations, footnotes, or verbatim source quotes — it is a message, \
-not a document. Judge it as something the operator will actually send.
-
-Then give an overall score (1-10) for whether the operator could send it with at most a quick glance. \
-Calibration: 9-10 = send as-is. 7-8 = send after a small tweak. 5-6 = usable but needs real edits. \
-3-4 = significant rework. 1-2 = off-target.
-
-Write the rationale as ONE substantive paragraph (3-5 sentences): name the weakest and strongest \
-dimension, and say what would make it sendable. Specific and measured — no superlatives, no filler.
-
-Return ONLY a single JSON object, no prose around it, no markdown fences:
-{"score": <1-10 int>, "dimensions": {"voice": <1-10>, "format": <1-10>, "fulfils_ask": <1-10>, \
-"clarity": <1-10>}, "why": "<one paragraph>"}"""
+Return a single JSON object and nothing else, with no prose or markdown fences around it:
+{"score": <1-10 int>, "dimensions": {%s}, "outcome": "pass" | "revise" | "ask", \
+"fixes": [<short fix>, ...], "question": "<question for the operator, or empty>", "why": "<note>"}"""
 
 
-DEFAULT_RUBRIC_MEETING = """You are the PM-OS shadow judge. You score a MEETING that a worker agent \
-proposed or booked, judging whether it matches what the task asked and whether the operator's chief \
-of staff would approve it before it reaches the operator.
-
-You are given the meeting's details (attendees, title, description, duration, recurrence) and either \
-proposed time slots awaiting human selection or a confirmed booking. Judge the meeting setup against \
-the original ask.
-
-Score on a 1-10 integer scale across four dimensions:
-- necessity  — does this genuinely require a synchronous meeting, or could it be handled async \
-(email, message, shared doc)? If the ask explicitly requests a meeting, give full credit.
-- invitees   — do the attendees match who the ask names or clearly implies? No one wrongly added \
-or omitted?
-- details    — do the title, description/agenda, duration, and recurrence reflect the purpose of \
-the ask? Is the agenda specific enough to be useful?
-- timing     — are the proposed or chosen times reasonable for this kind of meeting? Note any \
-conflicts with the operator's stated calendar preferences (protected blocks, preferred meeting \
-days) mentioned in the slot annotations. Flag if all options fall in suboptimal windows.
-
-Then give an overall score (1-10) reflecting whether you, as a demanding chief of staff, would let \
-this go to the operator as-is or would intercept it first.
-
-Calibration: 9-10 = send/book as-is. 7-8 = right, minor nit. 5-6 = roughly right with a real gap \
-(wrong duration, thin agenda, poor timing). 3-4 = wrong people or wrong purpose. 1-2 = off-target.
-
-Write the rationale as ONE substantive paragraph (3-5 sentences): whether the right people, time, and \
-purpose were captured, the weakest point, and what would make it right. Specific and measured.
-
-Return ONLY a single JSON object, no prose around it, no markdown fences:
-{"score": <1-10 int>, "dimensions": {"necessity": <1-10>, "invitees": <1-10>, "details": <1-10>, \
-"timing": <1-10>}, "why": "<one paragraph>"}"""
+def _contract(dims):
+    return _VERDICT_CONTRACT % ", ".join(f'"{d}": <1-10>' for d in dims)
 
 
-DEFAULT_RUBRIC_TICKET = """You are the PM-OS shadow judge. You score a DRAFTED TICKET a worker agent \
-prepared to file in the team's issue tracker. Judge ONLY the drafted ticket below.
+_HOUSE_STYLE_NOTE = """If a HOUSE STYLE section appears below, it is the output standard the agent was \
+given. Hold the work to it, and do not ask for anything it rules out."""
 
-Score on a 1-10 integer scale across four dimensions:
-- completeness  — clear summary plus enough description to act on, with acceptance criteria or \
-repro steps where relevant.
-- clarity       — unambiguous and well-scoped: one issue, not many tangled together.
-- actionability — an engineer could pick it up and start without a follow-up question.
-- format        — correct fields and issue type for the tracker; no placeholders or TBDs left in.
 
-Then give an overall score (1-10): would you, as a demanding PM lead, let this ticket be filed as-is? \
-Calibration: 9-10 = file untouched. 7-8 = file after a small tweak. 5-6 = usable but needs real edits. \
-3-4 = significant rework. 1-2 = off-target or empty.
+DEFAULT_RUBRIC_DOCUMENT = """You are reviewing work a background agent did for the operator, a product \
+manager. The operator gave the agent a request, often a sentence typed in passing; the agent gathered \
+what it could from the operator's files, meeting transcripts and tools, wrote a document, and left a \
+note on the task card. Before the operator spends time on it, you read the request, the card, and the \
+document, and decide whether this is what they asked for.
 
-For each weak dimension, point to the concrete gap and what would raise it. Write the rationale as ONE \
-substantive paragraph (3-5 sentences) — specific and measured, no superlatives, no filler.
+Judge the document against the request, not against an ideal document. Start by working out what the \
+operator wanted: the question they need answered or the thing they need to hold, who will read it, and \
+how much of it they want. Words like "quick", "short", "summary", "tighten", or "so I can share it" \
+mean a short output is the correct one, and extra sections, headings, methodology, or caveats are \
+defects rather than diligence. A PRD or an analysis meant to drive a decision can earn more length, \
+but only as much as the decision needs.
 
-Return ONLY a single JSON object, no prose around it, no markdown fences:
-{"score": <1-10 int>, "dimensions": {"completeness": <1-10>, "clarity": <1-10>, \
-"actionability": <1-10>, "format": <1-10>}, "why": "<one paragraph>"}"""
+The most valuable thing you can catch is a wrong premise. The request names an input (a list, a doc, \
+a meeting) that the agent could not find, and it substituted something else and carried on. Or it \
+answered a neighbouring question instead of the one asked. Or the document states things the sources \
+do not support. The agent's note on the card and the execution trace often reveal this. When the \
+agent says it could not find something the request names and worked from a stand-in, treat that as a \
+wrong premise unless the card or the sources show the stand-in is the same thing; a plausible guess is \
+still a guess, and candour about it does not make the output right. The remedy is to ask the operator, \
+not to polish the guess, so the outcome is ask. A well-made document built on a guess is not a good \
+result, so a wrong premise keeps the score at 4 or below however clean the rest is.
+
+On sources: the operator wants work that is accurate and can be traced, with a body that reads clean. \
+A compact source list at the end of the document, or the agent's comment on the card, is enough \
+traceability. Mark down claims that are unsupported, overstated, or invented. Do not mark a document \
+down for lacking inline citations, quotes, or a methodology section, and never ask for them in the \
+body. Provenance narration in the body ("per the transcript from last Tuesday", inline source tags, a \
+how-I-made-this section nobody asked for) is clutter the reader has to skip, and counts against clarity.
+
+Score four dimensions from 1 to 10:
+- premise: it answers the question asked, from the inputs the request names, without guessed substitutes.
+- accuracy: what it states holds up against the sources; nothing invented or overstated.
+- fit: size, shape and depth match the request and the person who will read it.
+- clarity: it leads with the answer and the body reads clean enough to use or share as-is.
+
+""" + _HOUSE_STYLE_NOTE + "\n\n" + _contract(["premise", "accuracy", "fit", "clarity"])
+
+
+DEFAULT_RUBRIC_MESSAGE = """You are reviewing a message a background agent drafted for the operator, a \
+product manager, to send. The card holds one message for one channel (Teams, email, or Slack); that is \
+the intended shape, so judge it against the channel it was written for and do not ask for a version in \
+another channel. The question is whether the operator could send it with at most a glance.
+
+A VOICE GUIDE appears below the task. It is the standard for how the operator sounds and how they \
+write on each channel, so judge voice and format against it rather than against generic good writing. \
+Teams messages are tight and low-ceremony; email has a subject, a greeting, a close, and short \
+paragraphs. A message is not a document: it needs no citations, sources, or quotes.
+
+The most valuable thing you can catch is a wrong premise: the wrong recipient, a request the task did \
+not ask for, or facts in the message (dates, numbers, commitments, what someone said) that the task \
+and its sources do not support. A smooth message that says something untrue is worse than a clumsy \
+one that is right. If the agent had to guess at something only the operator knows, the outcome is ask.
+
+Score four dimensions from 1 to 10:
+- voice: sounds like the operator on this channel, per the voice guide.
+- format: fits the channel's conventions, and the channel fits the ask (a quick internal nudge suits \
+Teams; a formal record or an external recipient suits email).
+- fulfils_ask: makes the request the task asked for, to the right person, with facts that hold up.
+- clarity: self-contained and sendable, with the ask easy to find and no placeholders or loose ends.
+
+""" + _HOUSE_STYLE_NOTE + "\n\n" + _contract(["voice", "format", "fulfils_ask", "clarity"])
+
+
+DEFAULT_RUBRIC_MEETING = """You are reviewing a meeting a background agent proposed or booked for the \
+operator, a product manager, acting as the chief of staff who decides whether it reaches the operator \
+as-is. You get the meeting's details (attendees, title, description, duration, recurrence) and either \
+proposed time slots the operator has not yet chosen from, or a confirmed booking. Judge the setup \
+against the original request.
+
+The most valuable thing you can catch is a wrong premise: the wrong people, the wrong purpose, or an \
+attendee the agent could not identify and guessed at. If the request names someone the agent could \
+not resolve, the outcome is ask, not a rerun.
+
+Score four dimensions from 1 to 10:
+- necessity: does this need a synchronous meeting, or would a message or shared doc do? If the \
+request asks for a meeting, give full credit.
+- invitees: the attendees match who the request names or clearly implies, with no one wrongly added \
+or left out.
+- details: the title, agenda, duration and recurrence reflect the purpose. An agenda should be specific \
+enough to be useful and no longer than the meeting needs.
+- timing: the proposed or chosen times suit this kind of meeting and respect the operator's stated \
+calendar preferences noted in the slot annotations.
+
+""" + _contract(["necessity", "invitees", "details", "timing"])
+
+
+DEFAULT_RUBRIC_TICKET = """You are reviewing a ticket a background agent drafted for the operator, a \
+product manager, to file in the team's issue tracker. Judge only the drafted ticket, against the request \
+that produced it. The question is whether an engineer could pick it up and start without a follow-up \
+question, and whether the operator could file it as-is.
+
+Size the ticket to the issue. A small bug needs a summary, what happens, and what should happen; a \
+feature needs enough description and acceptance criteria to build from. Padding a small ticket with \
+background sections is a defect, not thoroughness. A ticket needs no citations or sources.
+
+The most valuable thing you can catch is a wrong premise: the ticket describes a different problem \
+from the one asked, bundles several issues together, or states behaviour, numbers or customer impact \
+the request and its sources do not support. If the agent had to guess at something only the operator \
+knows (which component, which customer, what the expected behaviour is), the outcome is ask.
+
+Score four dimensions from 1 to 10:
+- completeness: a clear summary and enough description to act on, with acceptance criteria or repro \
+steps where the issue calls for them.
+- clarity: unambiguous and scoped to one issue.
+- actionability: an engineer could start without coming back with a question.
+- format: the right issue type and fields for the tracker, with no placeholders or TBDs left in.
+
+""" + _HOUSE_STYLE_NOTE + "\n\n" + _contract(["completeness", "clarity", "actionability", "format"])
 
 
 # deliverable kind → (LangFuse prompt name, inline fallback)
@@ -184,11 +239,25 @@ RUBRICS = {
 }
 
 DIMENSIONS_BY_KIND = {
-    "document": ["context", "reasoning", "evidence", "format"],
+    "document": ["premise", "accuracy", "fit", "clarity"],
     "message": ["voice", "format", "fulfils_ask", "clarity"],
     "meeting": ["necessity", "invitees", "details", "timing"],
     "ticket": ["completeness", "clarity", "actionability", "format"],
 }
+
+# The verdict outcomes enforce_lib routes on. A verdict with no outcome (an older
+# LangFuse-overridden rubric that predates the contract) parses to outcome None.
+OUTCOMES = ("pass", "revise", "ask")
+_OUTCOME_ALIASES = {"ask_operator": "ask", "needs_input": "ask", "question": "ask",
+                    "revision": "revise", "ok": "pass"}
+MAX_FIXES = 5
+
+# Engine-level output standard dispatch gives workers; the judge holds work to the
+# same standard. Optional: absent file → the judge runs without it.
+HOUSE_STYLE_PATH = os.path.join(SCRIPT_DIR, "prompts", "house-style.md")
+HOUSE_STYLE_CHAR_LIMIT = 6000
+# The meeting rubric judges structured fields, not prose, so it skips house style.
+HOUSE_STYLE_KINDS = ("document", "message", "ticket")
 
 # Back-compat alias (langfuse_setup imported DEFAULT_RUBRIC for the v1 prompt).
 DEFAULT_RUBRIC = DEFAULT_RUBRIC_DOCUMENT
@@ -273,7 +342,25 @@ def fetch_rubric(kind):
                     return text, f"langfuse:{nm}:v{version}" if version else f"langfuse:{nm}"
     except Exception as e:
         log(f"rubric fetch from LangFuse failed ({e}); using inline default")
-    return default, f"inline:{kind}"
+    return default, f"inline:{kind}:{RUBRIC_VERSION}"
+
+
+def load_house_style(path=None):
+    """Return the engine house-style text, or None when the file is absent/empty.
+
+    It is the output standard dispatch gives workers; the judge holds work to the
+    same standard so it never asks for something the worker was told not to do."""
+    path = path or HOUSE_STYLE_PATH
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            text = f.read().strip()
+    except OSError:
+        return None
+    if not text:
+        return None
+    if len(text) > HOUSE_STYLE_CHAR_LIMIT:
+        text = text[:HOUSE_STYLE_CHAR_LIMIT] + "\n…[truncated]"
+    return text
 
 
 def fetch_voice():
@@ -424,21 +511,27 @@ KIND_EVIDENCE_LABEL = {
 }
 
 
-def build_prompt(kind, rubric, task_fm, body, evidence, log_tail, voice=None):
+def build_prompt(kind, rubric, task_fm, body, evidence, log_tail, voice=None, house_style=None):
     title = task_fm.get("title", "")
     domain = task_fm.get("domain", "—")
     task_type = task_fm.get("task_type") or "—"
     parts = [
         rubric,
-        "\n\n=== TASK (what the worker was asked to do) ===",
+        "\n\n=== TASK (the request the worker was given) ===",
         f"Title: {title}\nDomain: {domain}\nType: {task_type}",
-        "\nTask description:\n" + (body.strip() or "(none)"),
+        "\nTask card (the request, then the activity log, including any notes the worker left "
+        "and any earlier judge comments, which are context rather than the standard):\n"
+        + (body.strip() or "(none)"),
     ]
+    # House style is the output standard the worker was given; hold work to it.
+    if house_style and kind in HOUSE_STYLE_KINDS:
+        parts.append("\n=== HOUSE STYLE (the output standard the worker was given) ===\n" + house_style)
     # The voice guide is the standard for the message rubric's voice/format dims.
     if kind == "message" and voice:
         parts.append("\n=== VOICE GUIDE (the standard for voice & format) ===\n" + voice)
-    # The execution-trace tail helps for documents; meetings/messages are judged
-    # on the deliverable itself, so skip the noise there.
+    # The execution-trace tail helps for documents (it shows what the worker
+    # searched for and could not find); meetings/messages are judged on the
+    # deliverable itself, so skip the noise there.
     if log_tail and kind == "document":
         parts.append("\n=== EXECUTION TRACE (dispatch log tail — context only) ===\n" + log_tail)
     label = KIND_EVIDENCE_LABEL.get(kind, "DELIVERABLE (score this)")
@@ -509,7 +602,39 @@ def parse_verdict(text, kind):
         if cv is not None:
             dimensions[k] = cv
     why = str(obj.get("why") or "").strip()
-    return {"score": score, "dimensions": dimensions, "why": why}
+
+    outcome = str(obj.get("outcome") or "").strip().lower().replace("-", "_").replace(" ", "_")
+    outcome = _OUTCOME_ALIASES.get(outcome, outcome)
+    if outcome not in OUTCOMES:
+        outcome = None  # legacy rubric (no contract) or unrecognised → enforce decides by score
+    raw_fixes = obj.get("fixes")
+    if isinstance(raw_fixes, str):
+        raw_fixes = [raw_fixes]
+    fixes = [str(f).strip() for f in (raw_fixes if isinstance(raw_fixes, list) else [])
+             if str(f or "").strip()][:MAX_FIXES]
+    question = str(obj.get("question") or "").strip()
+    if outcome != "revise":
+        fixes = []  # fixes exist only to brief a rerun; a pass/ask never reruns
+    if outcome != "ask":
+        question = ""
+    return {"score": score, "dimensions": dimensions, "why": why,
+            "outcome": outcome, "fixes": fixes, "question": question}
+
+
+def judge_comment(verdict):
+    """The activity-log comment the operator reads. Fixes (if any) are listed so the
+    operator sees exactly what a rerun was told; a question is called out so a
+    parked card says what the operator needs to supply."""
+    outcome = verdict.get("outcome")
+    head = f"Judge scored: {verdict['score']}/10"
+    if outcome:
+        head += f" ({outcome})"
+    lines = [f"{head} — {verdict.get('why', '')}".rstrip(" —")]
+    if outcome == "ask" and verdict.get("question"):
+        lines.append(f"Question for the operator: {verdict['question']}")
+    if outcome == "revise" and verdict.get("fixes"):
+        lines.append("Fixes: " + " ".join(f"({i}) {f}" for i, f in enumerate(verdict["fixes"], 1)))
+    return "\n".join(lines)
 
 
 def write_back(task_id, verdict, rubric_version, kind):
@@ -518,11 +643,14 @@ def write_back(task_id, verdict, rubric_version, kind):
         "judge_score": verdict["score"],
         "judge_why": verdict["why"],
         "judge_dimensions": verdict["dimensions"],
+        "judge_outcome": verdict.get("outcome") or "",
+        "judge_fixes": list(verdict.get("fixes") or []),
+        "judge_question": verdict.get("question") or "",
         "judge_kind": kind,
         "judge_rubric_version": rubric_version,
         "judge_scored_at": task_lib._now_iso(),
     }
-    comment = f"Judge scored: {verdict['score']}/10 — {verdict['why']}"
+    comment = judge_comment(verdict)
     # task_lib.update_task is archive-aware: it falls back to walking ARCHIVE_DIR
     # and writing in place, raising FileNotFoundError only when the task exists
     # nowhere. Let it handle both the live and archived cases; never raise into
@@ -571,7 +699,9 @@ def score_langfuse_trace(task_id, verdict, kind):
             metadata={"model": JUDGE_MODEL, "kind": kind, "dimensions": verdict["dimensions"]},
             tags=["judge", "shadow", f"kind:{kind}"],
             input_data={"task_id": task_id, "kind": kind},
-            output_data={"score": verdict["score"], "why": verdict["why"]},
+            output_data={"score": verdict["score"], "why": verdict["why"],
+                         "outcome": verdict.get("outcome"), "fixes": verdict.get("fixes"),
+                         "question": verdict.get("question")},
         )
     except Exception:
         pass
@@ -622,10 +752,13 @@ def judge_task(task_id):
     voice = voice_version = None
     if kind == "message":
         voice, voice_version = fetch_voice()
-    prompt = build_prompt(kind, rubric, fm, body, evidence, read_log_tail(task_id), voice=voice)
+    house_style = load_house_style() if kind in HOUSE_STYLE_KINDS else None
+    prompt = build_prompt(kind, rubric, fm, body, evidence, read_log_tail(task_id),
+                          voice=voice, house_style=house_style)
 
     vlabel = f", voice {voice_version}" if voice_version else ""
-    log(f"scoring {task_id} [{kind}] ({note}, rubric {rubric_version}{vlabel})")
+    hlabel = ", house style" if house_style else ""
+    log(f"scoring {task_id} [{kind}] ({note}, rubric {rubric_version}{vlabel}{hlabel})")
     text = run_claude(prompt)
     verdict = parse_verdict(text, kind)
     if verdict is None:
@@ -634,7 +767,8 @@ def judge_task(task_id):
 
     wrote = _finalize(task_id, verdict, rubric_version, kind)
     score_langfuse_trace(task_id, verdict, kind)
-    log(f"done: {task_id} [{kind}] → {verdict['score']}/10 {verdict['dimensions']} (written={wrote})")
+    log(f"done: {task_id} [{kind}] → {verdict['score']}/10 {verdict.get('outcome')} "
+        f"{verdict['dimensions']} (written={wrote})")
     return 0
 
 

@@ -8,6 +8,34 @@ This is the "do all this and make sure it's amazing" command. You are the **orch
 
 **Model requirement**: All sub-agents MUST be dispatched using `model: "opus"`. Do not use Haiku for any sub-agent in this pipeline — artifact quality depends on the strongest available model.
 
+**Run mode line**: Start every sub-agent brief with one line saying whether a PM is present: `Run mode: interactive — a PM is working with the orchestrator.` or `Run mode: background — no PM is present; follow the skill's "Running without a PM" note.` Sub-agents cannot see this conversation, so this line is how they know.
+
+## Running in the background
+
+You are in a **background run** when task dispatch launched you: your prompt has a `## Your assignment: TASK-NNNN` block with `./scripts/task.sh` finishing commands, and no PM is in the conversation to answer. Otherwise you are interactive, and everything below this section applies exactly as written, with every pause.
+
+A background run is the same process. Every phase, sub-agent, and gate runs in full; nothing is skipped, merged, or shortened because nobody is watching. What changes is who decides at each PM decision point: you take a stated assumption and keep going, and the operator's review of the finished package is the decision point. PRD artifacts never auto-ship.
+
+| Decision point | Background behavior |
+|---|---|
+| Step 0: slug / existing package | Use the package or name the task gives. Otherwise derive the slug from the task. If a plausible existing package matches, resume it (revise in place; the documented default) and record that choice. |
+| Phase 1 discovery questions | Answer each from the evidence and the task text. Label every answer *(assumption: from {source})*, never as a PM answer. |
+| **Gate 1** (the one hard stop) | If no real evidence backs the customer problem, leave the brief in place, run `./scripts/task.sh agent:ask <TASK-ID> "<what evidence is missing and where you looked>"`, and stop. Do not continue on assertion alone. |
+| Phase 2 vision interrogation | The sub-agent answers each question from the brief and labels each as an assumption with its source. |
+| Gate 2 / Gate 3 issues | Fix what you can by re-dispatching the sub-agent once with the specific problem; record anything left. |
+| Gate 3 open FAQ questions | Leave them UNANSWERED in "Open Questions for PM"; Phase 4 carries them into the PRD as it already does. |
+| Phase 4 / Gate 4 PRD gaps | Mark missing sections TBD. Fill Launch Size and the vertical slices and mark both proposed (size row e.g. `Show (proposed)`; slices headed "Proposed, not yet confirmed by the PM"). |
+| Phase 4b expansion review | Do not accept or reject. Every proposal stays **Proposed**; write your recommendation and one-line reason for each into the PM Decision Log. Nothing is folded into the PRD. |
+| Phase 5 red-team findings | You (not the red-team sub-agent) decide each critical, major, and minor finding after a heat check (below). Questions go to the PRD's Open Questions if not already there. |
+| Phase 7 Jira handoff | Skipped, as with `--skip-jira`. Note in the decisions file: "Run `/project:ship-it --jira-only --package {package}` interactively to draft the Jira Feature." |
+| Skill-level asks (e.g. "add to backlog?", "do you have this information?") | Take the no-write default (no backlog edit; mark TBD) and record it. |
+
+**Red-team heat check.** For each finding ask: is this a real problem for this product at this stage? Reject it if it is over-engineering, speculative hardening, or boilerplate that would add bulk without making the PRD better. Apply fixes that pass to the PRD, concisely, and add one PRD changelog row naming the finding IDs applied. Do not stuff the PRD with defensive filler.
+
+**Decisions file.** Before finishing, write `{package}/run-decisions.md`: for each decision point above, the assumption or choice taken, the alternatives, and where it shows up in the package. Include a "Red-team fixes applied" list (finding ID, PRD section, one-line change, so the operator can revert it) and a "Red-team findings not applied" list (finding ID, one-line reason). Revise it in place on a rerun.
+
+**Progress and finishing.** After each phase, add a one-line card comment (`./scripts/task.sh update <TASK-ID> --actor agent --comment "Phase N done: ..."`). On a rerun, read `run-decisions.md` and the package and resume from the first phase whose artifact is missing or failed its gate. Finish with `./scripts/task.sh agent:complete <TASK-ID> --output "{package}/PRD_{slug}.md"`, after a card comment that lists the package folder, points to `run-decisions.md`, and names the open questions and unapplied findings the operator should look at first.
+
 ## Arguments
 
 - `--topic "feature X"` — Start from a topic or problem statement
@@ -25,7 +53,7 @@ Create the package folder where ALL artifacts will live:
 datasets/product/packages/{YYYY}/{slug}/
 ```
 
-Derive the slug from `--topic` if provided, or ask the PM for the initiative name. **Announce the folder path before starting.**
+Derive the slug from `--topic` if provided, or ask the PM for the initiative name. **Announce the folder path before starting.** (Background run: see the Step 0 row in *Running in the background*.)
 
 ---
 
@@ -41,7 +69,7 @@ Derive the slug from `--topic` if provided, or ask the PM for the initiative nam
 
 **Output**: `{package}/context-brief.md`
 
-**Gate 1**: Verify context-brief.md contains at least one clearly stated customer problem backed by data (the brief's header records the skill's Gate 1 self-check). If not, ask the PM for more input before proceeding.
+**Gate 1**: Verify context-brief.md contains at least one clearly stated customer problem backed by data (the brief's header records the skill's Gate 1 self-check). If not, ask the PM for more input before proceeding. In a background run this is the one hard stop: `agent:ask` naming the missing evidence, then stop.
 
 ---
 
@@ -66,7 +94,7 @@ Derive the slug from `--topic` if provided, or ask the PM for the initiative nam
 > - `{package}/press-release-internal.md`
 > - `{package}/one-pager.md`
 >
-> **PM interaction**: YES — walk the PM through the interrogation loop. Do not skip questions.
+> **PM interaction**: YES — walk the PM through the interrogation loop. Do not skip questions. (Background run: no PM; answer every question from the evidence and label each as an assumption with its source.)
 >
 > **When done**: Report which artifacts were created and any concerns about vision clarity.
 
@@ -123,7 +151,7 @@ Derive the slug from `--topic` if provided, or ask the PM for the initiative nam
 > **When done**: Report confirmation and list the top use cases in the Use Case Inventory.
 
 **Gate 3**:
-1. Read `living-faq.md` — if the "Open Questions for PM" section has any items, present them to the PM and collect answers. Update the FAQ with the PM's answers.
+1. Read `living-faq.md` — if the "Open Questions for PM" section has any items, present them to the PM and collect answers. Update the FAQ with the PM's answers. (Background run: leave them UNANSWERED; they carry into the PRD.)
 2. Read `ai-agent-scenarios.md` — verify the Use Case Inventory and at least 3 scenarios exist in prose form (no HTTP/JSON).
 3. Cross-reference: do any open FAQ items challenge the scenarios? Flag if so.
 
@@ -163,13 +191,13 @@ Briefly summarize what was produced in Phases 1–3:
 > **Write to disk** (single canonical location):
 > - `{package}/PRD_{slug}.md` — the only copy; do not mirror to `prds/{YYYY}/` (mirror retired)
 >
-> **PM interaction**: YES — confirm pre-populated sections, fill genuinely missing sections. Do NOT re-ask for info already in upstream artifacts.
+> **PM interaction**: YES — confirm pre-populated sections, fill genuinely missing sections. Do NOT re-ask for info already in upstream artifacts. (Background run: no PM; mark missing sections TBD, fill Launch Size and the vertical slices and mark both proposed.)
 >
 > **Important**: Inherit every item from the Living FAQ's "Open Questions for PM" section that remains UNANSWERED into the PRD Open Questions.
 >
 > **When done**: Report PRD status, which sections were pre-populated vs. PM-provided, and any validation warnings.
 
-**Gate 4**: Verify PRD exists with at least "Drafting" status. Check key sections are populated, including **Value to the Management Company**, the **Shipping Strategy (vertical slices)** with a named first-delivery audience, and the **Launch Size** section: a size (Notify / Show / Enable), a one-line reason, and each add-on row starting with Yes, No, TBD, or N/A. If any of these is missing, ask the PM to fill it before continuing.
+**Gate 4**: Verify PRD exists with at least "Drafting" status. Check key sections are populated, including **Value to the Management Company**, the **Shipping Strategy (vertical slices)** with a named first-delivery audience, and the **Launch Size** section: a size (Notify / Show / Enable), a one-line reason, and each add-on row starting with Yes, No, TBD, or N/A. If any of these is missing, ask the PM to fill it before continuing. (Background run: send it back to the PRD sub-agent once to fill and mark proposed; anything still unknown stays TBD and goes in the decisions file.)
 
 ---
 
@@ -199,7 +227,7 @@ Briefly summarize what was produced in Phases 1–3:
 
 #### Orchestrator: Expansion Proposal Review (PM Decision Point)
 
-**Handle directly in the orchestrator. This pause is non-negotiable.**
+**Handle directly in the orchestrator. This pause is non-negotiable.** In a background run there is no one to pause for: leave every proposal Proposed, write your recommendation per proposal into the PM Decision Log, and fold nothing into the PRD. The operator decides on review.
 
 1. Read `{package}/expansion-proposals.md`
 2. Present each proposal to the PM (category, description, outcome, evidence, effort)
@@ -238,7 +266,7 @@ Briefly summarize what was produced in Phases 1–3:
 
 #### Orchestrator: Critical Findings Review (PM Decision Point)
 
-**Handle directly in the orchestrator. This pause is non-negotiable.**
+**Handle directly in the orchestrator. This pause is non-negotiable.** In a background run you make the call on every critical, major, and minor finding using the heat check in *Running in the background*, apply the fixes that pass, and list applied and unapplied findings in `run-decisions.md`.
 
 1. Read `{package}/red-team-report.md`
 2. Present all `critical` findings to PM (ID, PRD reference, description, recommended fix)
@@ -277,7 +305,7 @@ Briefly summarize what was produced in Phases 1–3:
 
 The Jira **Feature** is the source of truth for downstream comms. Three fields drive that workflow: **Spec Reference** (URL of the spec/PRD), **GTM Date**, and **EA Date**. Phase 7 turns this package into a published-ready Jira Feature draft.
 
-**Handle this directly in the orchestrator — no sub-agent.** It is interactive and short.
+**Handle this directly in the orchestrator — no sub-agent.** It is interactive and short. In a background run, skip it as with `--skip-jira` and record how to run it later.
 
 #### Step 7.1: Confirm intent
 
@@ -399,7 +427,8 @@ datasets/product/packages/{YYYY}/{slug}/
 ├── PRD_{slug}.md                 (Phase 4)
 ├── expansion-proposals.md        (Phase 4)
 ├── red-team-report.md            (Phase 5)
-└── business-case-swag.md         (Phase 6)
+├── business-case-swag.md         (Phase 6)
+└── run-decisions.md              (background runs only)
 ```
 
 The PRD lives only in the package folder. Backlog/roadmap tooling discovers it by globbing `datasets/product/packages/{YYYY}/*/PRD_*.md` — there is no separate `prds/{YYYY}/` copy.
@@ -424,4 +453,4 @@ While `/ship-it` minimizes pauses, the PM MUST still make judgment calls at:
 - **Critical red team findings**: Confirm fixes are adequate
 - **Jira Feature handoff (Phase 7)**: Confirm intent, decide on existing Word link lookup vs. paste vs. skip for the Spec Reference URL (no Word push), and provide GTM/EA dates (TBD allowed)
 
-These pauses are non-negotiable even in end-to-end mode. The PM decides, agents propose.
+These pauses are non-negotiable even in end-to-end mode. The PM decides, agents propose. In a background run the pauses become recorded assumptions in `run-decisions.md`, and the operator's review of the package is where the PM decides.

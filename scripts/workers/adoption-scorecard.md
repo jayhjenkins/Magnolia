@@ -16,7 +16,6 @@ allowed_tools:
   - "Agent(*)"
   - "mcp__pendo__*"
   - "mcp__claude_ai_Pendo__*"
-  - "mcp__claude_ai_VantacaDatabricks__*"
   - "mcp__claude_ai_Vantaca_DataBricks__*"
 skills:
   - context-pendo-analytics

@@ -160,6 +160,10 @@ Produce a single-page summary using template `datasets/product/templates/one-pag
 - **Judgment calls deferred to PM**: Product positioning, competitive framing, timeline
 - **Agent decides**: Document structure, language quality, section completeness
 
+## Running without a PM
+
+When your brief says `Run mode: background` (or you were dispatched from a task with no PM in the conversation), run every task above in full. For the interrogation loop, answer each of the six questions yourself from the Context Brief and the task, push back on your own vague answers the way you would on a PM's, and record each answer as an assumption with its source, e.g. *(assumption: from context brief E3)*. Positioning, competitive framing, and timeline stay your proposal for the operator to review. If the brief cannot answer Q1 or Q2 at all, say so in your report instead of inventing a segment or problem. With a PM present, nothing here applies.
+
 ## Related Skills
 
 - `meeting-synthesis`: May provide input context

@@ -171,6 +171,7 @@ The goal is to make the ambitious plan robust. If something is broken, fix it. I
 - **PM reviews findings** — confirms severity, approves recommended fixes
 - **Critical findings block progression** — PM must address before Phase 6
 - **Major findings are tracked** — do not block, but are recorded
+- **Running without a PM** (background run): review exactly as above. The orchestrator, not this agent, decides each finding after a heat check and applies the fixes that pass; write recommended fixes as specific and short as possible so they can be applied without padding the PRD.
 - **Agent does NOT write to the Living FAQ** — all red team concerns (including abuse/misuse and harm scenarios) go into `red-team-report.md` only. The Living FAQ stays focused on business-user and customer questions.
 
 ## Gate

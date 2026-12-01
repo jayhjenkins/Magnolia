@@ -182,7 +182,7 @@ Read, in order, and take every adoption or outcome metric they define:
 2. `metrics_<slug>.md`, if present: `## Primary Metrics` (Formula / Baseline / Target bullets). Skip `## Counter-Metrics`.
 3. The PRD's `### Success Measure & Opportunity Sizing` table, for any adoption or outcome target not already covered.
 
-Use the package's metrics; don't invent your own. Classify each as `primary` (adoption: did people start and keep using it) or `outcome` (the result the feature exists to move). Record where each came from in `source_ref` (file plus section). Keep it to the metrics that matter, usually 2-5. If the package defines none, stop and say so, and point to `/metrics:definition` to define them first.
+Use the package's metrics; don't invent your own. Classify each as `primary` (adoption: did people start and keep using it) or `outcome` (the result the feature exists to move). Record where each came from in `source_ref` (file plus section). Keep it to the metrics that matter, usually 2-5. If the package defines none, stop and say so, and point to `/metrics-definition` to define them first.
 
 ### Phase 10 — Make each metric measurable the same way every time
 

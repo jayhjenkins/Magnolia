@@ -181,12 +181,12 @@ Add psychological pressure to ensure enforcement:
 - Verify skill blocks rationalization attempts
 - Confirm iron laws are enforced
 
-**Technique Skills** (e.g., meeting-synthesis, source-normalization):
+**Technique Skills** (e.g., meeting-synthesis, pendo-analytics):
 - Test application to new scenarios
 - Verify correct procedure execution
 - Check integration with other skills
 
-**Workflow Skills** (e.g., content-pipeline, product-planning):
+**Workflow Skills** (e.g., prd-creation, launch-announcement):
 - Test end-to-end execution
 - Verify checkpoints and quality gates
 - Confirm state management and resumption

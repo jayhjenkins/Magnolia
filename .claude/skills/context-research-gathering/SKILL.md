@@ -276,7 +276,7 @@ After gathering research from the local library and cross-dataset context, optio
 
 ### Pendo Feedback Topics
 
-Use `mcp__claude_ai_Pendo__generate_feedback_topics` (subId: from profile (`profile_lib.py --pendo-subid`)) to surface AI-clustered customer feedback themes relevant to the research topic. This provides live customer voice data that may not yet exist in the research library.
+Use Pendo `generateFeedbackTopics` (subId: from profile (`profile_lib.py --pendo-subid`)) to surface AI-clustered customer feedback themes relevant to the research topic. This provides live customer voice data that may not yet exist in the research library.
 
 - Filter by `similaritySearchTerms` using the research topic keywords
 - Filter by relevant `feedbackTypes` based on research topic:
@@ -285,7 +285,7 @@ Use `mcp__claude_ai_Pendo__generate_feedback_topics` (subId: from profile (`prof
   - customer-segmentation → filter by `accountTypes` ["Customer", "Prospect", "Churned"] separately
   - pricing-strategy → ["Product Enhancement Request"] with `similaritySearchTerms`: ["pricing", "cost", "value"]
 
-For deeper exploration, use `mcp__claude_ai_Pendo__get_feedback_insights` with the same filters to get AI-extracted actionable insights with supporting quotes.
+For deeper exploration, use Pendo `getFeedbackInsights` with the same filters to get AI-extracted actionable insights with supporting quotes.
 
 ### Gong Tracker Data (via Databricks)
 
@@ -478,7 +478,6 @@ Research gathering complete when:
 
 ## Related Skills
 
-- **source-integrity**: Validates source checksums and metadata
 - **strategy-session**: Primary consumer of gathered research
 - **content-drafting**: Uses gathered research for citations
 - **research-processing**: Adds new sources to research library

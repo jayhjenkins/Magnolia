@@ -68,7 +68,7 @@ Format output as:
 
 ### Workflows
 - **content-pipeline**: Description...
-- **product-planning**: Description...
+- **prd-creation**: Description...
 ```
 
 ## Search by Keyword
@@ -92,7 +92,7 @@ When no relevant skill exists for a task:
 | Meta | System improvement | using-skills, skill-discovery, create-skill |
 | Quality Gates | Validation checks | citation-compliance, epic-validation |
 | Context Assembly | Reusable context | meeting-synthesis, research-gathering |
-| Workflows | End-to-end processes | content-pipeline, product-planning |
+| Workflows | End-to-end processes | prd-creation, launch-announcement |
 
 ## Success Criteria
 

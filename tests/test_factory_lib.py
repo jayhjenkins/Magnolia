@@ -76,7 +76,7 @@ def test_validate_worker_accepts_good_and_flags_missing_fields(tmp_path):
     good.write_text(
         "---\nname: sample\ndescription: Use when x\npriority: 10\ntier: standard\n"
         "match:\n  task_type: []\nallowed_tools:\n  - \"Bash(*)\"\nskills: []\n"
-        "timeout: 300\nmax_turns: 15\n---\n\nbody\n")
+        "timeout: 300\nmax_turns: 15\n---\n\nbody\n\n{house_style}\n\n{assignment}\n")
     assert factory_lib.validate_worker(str(good)) == []
     bad = tmp_path / "bad.md"
     bad.write_text("---\nname: sample\ndescription: Use when x\n---\n\nbody\n")
@@ -119,3 +119,31 @@ def test_receipt_failure_rolls_back_commit(tasks_root, tmp_path, monkeypatch):
     head_after = _git(str(repo), "rev-parse", "HEAD").stdout.strip()
     assert head_after == head_before        # no orphan commit
     assert (repo / "new.md").exists()        # scaffolded file preserved in working tree
+
+
+def test_validate_worker_flags_body_without_assignment(tmp_path):
+    import factory_lib
+    w = tmp_path / "noassign.md"
+    w.write_text(
+        "---\nname: s\ndescription: Use when x\npriority: 10\ntier: standard\n"
+        "match:\n  task_type: []\nallowed_tools:\n  - \"Bash(*)\"\ntimeout: 300\nmax_turns: 15\n---\n\nDo the thing.\n")
+    assert any("{assignment}" in p for p in factory_lib.validate_worker(str(w)))
+
+
+def test_every_shipped_worker_passes_validate_worker():
+    import glob, os, factory_lib
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    bad = {p: factory_lib.validate_worker(p)
+           for p in glob.glob(os.path.join(root, "scripts", "workers", "*.md"))}
+    assert not {p: v for p, v in bad.items() if v}, bad
+
+
+def test_create_worker_skeleton_validates(tmp_path):
+    """The skeleton embedded in meta-create-worker, filled in, passes the gate."""
+    import os, re, factory_lib
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    skill = open(os.path.join(root, ".claude", "skills", "meta-create-worker", "SKILL.md")).read()
+    skeleton = re.search(r"```yaml\n(---\n.*?)```", skill, re.S).group(1)
+    w = tmp_path / "sample.md"
+    w.write_text(skeleton)
+    assert factory_lib.validate_worker(str(w)) == []

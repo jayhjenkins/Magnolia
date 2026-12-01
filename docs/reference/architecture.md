@@ -12,15 +12,17 @@ Three layers, one rule. The **engine** (skills, scripts, card registry, UI) is s
 
 ## 2. Skills + packs + auto-discovery
 
-Skills auto-discover from `.claude/skills/<name>/SKILL.md` (flat — one level deep, no manifest). A **pack** (`.claude/packs.yaml`) is a named set of skill folders; `core` is always active; the active list is per-person in `profile/config.yaml` `active_skill_packs`. Packs gate the **background-worker dispatch catalog and the Profile UI only — NOT your interactive Claude Code session**, where native auto-discovery is unchanged. A skill in no pack stays always-available.
+Skills auto-discover from `.claude/skills/<name>/SKILL.md` (flat — one level deep, no manifest). A **pack** (`.claude/packs.yaml`) is a named set of skill folders; `core` is always active; the active list is per-person in `profile/config.yaml` `active_skill_packs`. Packs group skills for the **Profile/Workers UI only — NOT your interactive Claude Code session**, where native auto-discovery is unchanged, and not what a worker sees: a worker is shown exactly its own `skills:` list (§3). A skill in no pack stays always-available. `tests/test_packs_lib.py` checks that every skill a pack names exists on disk.
 
 **Canonical source:** `.claude/CLAUDE.md`; `.claude/packs.yaml`.
 
 ## 3. Worker dispatch — workers scope, skills instruct
 
-`scripts/task_dispatch.py` matches an agent-queue task to exactly one `scripts/workers/*.md` worker (`_default`, `researcher`, `product-analyst`, `scheduler`, `ticket-creator`, plus eval/grad/message workers). The worker declares tools, skills, tier, and timeout — that's *scope*; the skills it names supply the *how*. The model is resolved per task by `profile_lib.resolve_model(worker_tier, posture, task_override)` and passed as `--model` to `claude -p`.
+`scripts/task_dispatch.py` matches an agent-queue task to exactly one `scripts/workers/*.md` worker (`_default`, `researcher`, `product-analyst`, `scheduler`, `ticket-creator`, plus eval/grad/message workers). The worker declares tools, skills, tier, timeout and, optionally, `deliverable: card` (the result lives on the card, not in a file) — that's *scope*; the skills it names supply the *how*. `timeout` is a hard kill (a run that completes stops early, so a generous limit costs nothing); `max_turns` is declared but has no effect on the launch dispatch currently uses. The model is resolved per task by `profile_lib.resolve_model(worker_tier, posture, task_override)` and passed as `--model` to `claude -p`.
 
-**Canonical source:** `scripts/workers/_default.md`; `scripts/task_dispatch.py`.
+A worker body is a short template. Dispatch fills `{skills_catalog}` with only the worker's listed skills: `skills: []` means no catalog, and the lead-in line above the placeholder is dropped; names that don't resolve are logged and left out, never widened to the full catalog. `{house_style}` is the shared output standard in `scripts/prompts/house-style.md`. `{assignment}` (`build_assignment`) carries the task, source meeting, rerun feedback, output path and finish commands, so workers don't fetch or restate them. New workers follow `meta-create-worker`.
+
+**Canonical source:** `scripts/workers/_default.md`; `scripts/task_dispatch.py`; `scripts/prompts/house-style.md`.
 
 ## 4. The adapter seam + Tier-2 gate
 
@@ -53,8 +55,10 @@ Each task-type climbs a per-type trust tier in `scripts/ladder_lib.py` (`shadow 
 | Tier | Judge `< bar` (revisions remaining) | Judge `>= bar` |
 |---|---|---|
 | **shadow** | park (advisory — human reviews everything) | park |
-| **supervised** | **revise** — reset + re-dispatch `--rerun` carrying `judge_why` (bounded by `max_revisions`) | park for human approval |
+| **supervised** | **revise** — reset + re-dispatch `--rerun` carrying only the judge's `fixes` (bounded by `max_revisions`); park when the verdict has no fixes | park for human approval |
 | **autonomous** *(action type + global flag ON)* | revise | **auto-ship** via the Tier-2-gated `shipper.autoship` + a never-deleted Keep/Undo receipt |
+
+**What the judge returns.** `scripts/judge.py` grades the output against the ask: did the reader get what they asked for, at the size they asked for. A wrong premise (an input the worker could not find and guessed at, a different question answered, claims the sources do not support) dominates the score; the absence of inline citations is never marked down, since sources belong in a compact end note or the worker's card comment. When `scripts/prompts/house-style.md` exists the judge includes it as the standard the worker was given. The verdict is `score` + per-kind `dimensions` (document: premise / accuracy / fit / clarity) + `outcome` (`pass` | `revise` | `ask`) + `fixes` (the short list a rerun receives, nothing else) + `question` (for `ask`) + `why` (a short note for the operator). It is written to frontmatter as `judge_score`, `judge_dimensions`, `judge_why`, `judge_outcome`, `judge_fixes`, `judge_question`, with `judge_rubric_version` (`inline:<kind>:v2`) separating rubric generations. Routing: `ask` always parks (the operator must supply the input; a rerun would guess again); below the bar, only a `revise` with fixes reruns, and a below-bar `pass` parks without a rerun; a passing score flagged `revise` never auto-ships. A verdict with no `outcome` (an older LangFuse-overridden rubric) routes on score alone with `why` as the revision text.
 
 Three composing gates, none collapsible: **(1)** auto-ship is **judge-gated** — only a passing score ships; unscored/below-bar work never ships (fail-safe to *park*). **(2)** the **action/artifact split** is enforced in code — only `ACTION_TYPES` (`send-message`, `publish-ticket`) can auto-ship; artifacts (PRDs, research, memos) hard-stop at supervised regardless of tier. **(3)** Tier-2 composition — `shipper.autoship` calls the same `adapters.publish()`, so an unconfirmed integration still raises `NeedsConfirmation` → the one-time confirm card (autonomy never bypasses invariant #5's first-write confirm).
 

@@ -15,8 +15,8 @@ def test_workers_payload_has_tier_model_packs():
     assert r["model"] == "opus"
     # product-analyst's skills live in the pm pack -> pm membership
     assert "pm" in by_name["product-analyst"]["packs"]
-    # default (catch-all) has no skills -> no pack membership
-    assert by_name["default"]["packs"] == []
+    # a worker with no skills (message-writer) -> no pack membership
+    assert by_name["message-writer"]["packs"] == []
 
 
 def test_workers_payload_model_tracks_posture():

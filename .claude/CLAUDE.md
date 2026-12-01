@@ -1,22 +1,6 @@
 # .claude/ Configuration Reference
 
-Tooling reference for the `.claude/` directory — SKILL.md format, slash commands, hooks, settings. For the system as a whole start at the repo-root [`CLAUDE.md`](../CLAUDE.md) router; architecture lives in [`docs/reference/architecture.md`](../docs/reference/architecture.md), the laws in [`docs/reference/invariants.md`](../docs/reference/invariants.md).
-
-## Modes
-
-Two operational modes routed by working directory or invoked command:
-
-1. **Product Mode** (default outside `datasets/marketing/`)
-   - Outputs: backlog/roadmap, customer briefs, internal docs, PRDs
-   - Sources: `datasets/meetings/**`, `datasets/product/**`
-   - Commands: `/project:*`, `/metrics:*`, `/task:*`, `/strategy:*`
-
-2. **Content Mode** (inside `datasets/marketing/**` or when `/content:*` runs)
-   - Outputs: briefs, outlines, drafts, verification reports, snippets
-   - Non-negotiables: intent-first, footnote+verbatim quote per factual sentence, grade 8 readability, no em dashes, "(source needed)" stops processing
-   - Sources: `datasets/marketing/content/**/inputs/**`, verified meeting files
-
-If both could apply and the user invokes `/content:*`, prefer Content Mode.
+Tooling reference for the `.claude/` directory — SKILL.md format, packs, slash commands, settings. For the system as a whole start at the repo-root [`CLAUDE.md`](../CLAUDE.md) router; architecture lives in [`docs/reference/architecture.md`](../docs/reference/architecture.md), the laws in [`docs/reference/invariants.md`](../docs/reference/invariants.md).
 
 ## Skills (`.claude/skills/`)
 
@@ -53,7 +37,7 @@ Keep `description` action-oriented and trigger-led ("Use when…") so the skill 
 
 `.claude/packs.yaml` defines the packs (`core`/`pm`/`exec`/`eng`/`recruiting`/`ops`) as named sets of skill folders. To add a skill to a pack: drop the folder in `.claude/skills/` (auto-discovered), then add its folder name to a pack's `skills:` in `packs.yaml`. A skill in no pack stays always-available.
 
-What packs gate (the background-worker dispatch catalog + Profile UI, not your interactive session) and the active-list mechanism (`profile/config.yaml` `active_skill_packs`, with `core` always active) live in [`docs/reference/architecture.md`](../docs/reference/architecture.md) §2.
+A background worker sees exactly the skills in its own `skills:` list (`scripts/workers/*.md`); packs group skills for the Profile and Workers screens. The active-list mechanism (`profile/config.yaml` `active_skill_packs`, with `core` always active) is in [`docs/reference/architecture.md`](../docs/reference/architecture.md) §2.
 
 ## Slash Commands (`.claude/commands/`)
 
@@ -61,15 +45,7 @@ Command files (`.claude/commands/<name>.md`) are thin wrappers that point at a s
 
 Most commands say "MANDATORY: use the X skill" and reference the path. Auto-discovery means Claude can also invoke the underlying skill directly via the `Skill` tool when description matches.
 
-## Hooks (`.claude/hooks/`)
-
-`hooks.json` registers a SessionStart hook (fires on `startup|resume|clear|compact`) that runs `session-start.sh`. The script reads `.claude/skills/meta-using-skills/SKILL.md` and injects it as `additionalContext` wrapped in `<EXTREMELY_IMPORTANT>` tags. This is the bootstrap that establishes the mandatory skill-usage protocol every session.
-
 ## Settings
 
-- `settings.local.json` — project-scoped settings (permissions, env vars, hooks)
-- `~/.claude/settings.json` — global settings (enabled plugins, e.g. `superpowers@superpowers-marketplace`)
-
-## Tools & Permissions
-
-Default-allow: file read/write, dir listing, diffs, local shell in safe paths. Ask before: MCP tools that modify external systems (Asana, HubSpot, Jira publish), deleting files. Edit artifacts in place when iterating (no `-v2` copies); minimal idempotent diffs.
+- `settings.local.json` — project-scoped settings. Today it only enables the `qmd` server from `.mcp.json` (`enabledMcpjsonServers`); it is also where permissions, env vars or hooks would go.
+- `~/.claude/settings.json` — the user's global settings (enabled plugins, e.g. `superpowers@superpowers-marketplace`)

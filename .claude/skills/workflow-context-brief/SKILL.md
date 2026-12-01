@@ -77,6 +77,10 @@ Fill every template section. Use `[E#]` citations inline. Keep it under ~1,500 w
 
 PASS requires **at least one clearly stated customer problem backed by data**: the Problem Statement cites at least one `E#` that is a real source (meeting, usage, ticket, call, Listen feedback or idea, research), not a PM assertion. A `0 matches` row shows a source was checked; it does not back a problem. Write the result in the header's Gate 1 field. On FAIL, tell the PM what evidence is missing and ask for it before the caller proceeds.
 
+## Running without a PM
+
+When this runs inside a background task (dispatched from a task, no PM in the conversation), Steps 1, 2, 4, and 5 run in full. In Step 3, answer each discovery question from the evidence and the task text and label each answer *(assumption: from {source})*, not *(PM assertion)*. Do not ask the questions. Gate 1 still needs a real data source: on FAIL, leave the brief in place, run `./scripts/task.sh agent:ask <TASK-ID> "<what evidence is missing and where you looked>"`, and stop. With a PM present, nothing here applies.
+
 ## Downstream Consumers
 
 | Consumer | Reads |

@@ -14,6 +14,7 @@ allowed_tools:
   - "Read(*)"
   - "Write(*)"
   - "mcp__qmd__*"
+  - "mcp__pendo__*"
   - "mcp__claude_ai_Pendo__*"
 skills: []
 langfuse_prompt: "worker-product-review-prep"

@@ -35,10 +35,16 @@ def test_meta_create_worker_exists_and_frontmatter():
     assert "factory_lib" in body
     assert "test_engine_no_jay" in body
     assert "profile/integrations.yaml" in body
-    # embeds a worker skeleton with the dispatch placeholders
-    assert "{task_id}" in body
-    assert "{skills_catalog}" in body
+    # embeds a worker skeleton in the current shape: dispatch fills the task,
+    # house style and lifecycle, so the skeleton carries none of the old steps
+    for ph in ("{skills_catalog}", "{house_style}", "{assignment}"):
+        assert ph in body
     assert "tier:" in body
+    assert "deliverable: card" in body
+    skeleton = body.split("## Worker Skeleton", 1)[1].split("```", 2)[1]
+    for stale in ("Read CLAUDE.md", "Read and follow CLAUDE.md", "task.sh show",
+                  "agent:start", "agent:complete", "{rerun_block}"):
+        assert stale not in skeleton, stale
 
 
 def test_meta_create_worker_skeleton_is_denylist_clean():

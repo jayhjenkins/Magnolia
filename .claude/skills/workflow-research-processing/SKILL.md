@@ -32,7 +32,7 @@ Activate when:
 
 ### 2. Normalize Source
 
-**Invoke:** `source-normalization` skill
+Do this step directly (the `source-normalization` skill it used to call was removed).
 
 **Outputs:**
 - Stable ID (src_{hash})
@@ -110,7 +110,7 @@ Activate when:
 
 ### 7. Validate Source Integrity
 
-**Invoke:** `source-integrity` skill
+Do this step directly (the `source-integrity` skill it used to call was removed).
 
 - Verify checksum calculated
 - Verify all required metadata present
@@ -150,6 +150,4 @@ tags: ["keyword1", "keyword2"]
 
 ## Related Skills
 
-- `source-normalization`: Normalizes input format
-- `source-integrity`: Validates metadata and checksum
 - `research-gathering`: Uses processed sources for strategy sessions

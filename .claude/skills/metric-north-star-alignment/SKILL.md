@@ -1,317 +1,105 @@
 ---
 name: metric-north-star-alignment
-description: Use when defining success metrics for products or features - connects product metrics to company mission and business model by mapping to North Star metrics (MAU, conversion rate, transactions)
+description: Use when a product or feature metric needs to be tied to company-level success - identifies the business model and its North Star, builds the chain from a feature metric through intermediate metrics to the North Star, states the mission link, and narrows 3-7 candidates to 1-2. Used by the metrics-definition, goal-setting, metric-diagnosis, tradeoff-decision and dashboard-design workflows.
 ---
 
-# North Star Alignment
+# North Star alignment
 
-## Purpose
+Every metric a team commits to should explain how moving it helps the company. This skill finds the company's North Star from how the company makes money, then builds a chain from the feature's own behaviour up to it, so the team works on something it can move and leadership can see why it matters.
 
-Connect product and feature metrics to company-level success by identifying the appropriate North Star metric based on business model type. Ensures every metric ladders up to revenue and strategic goals.
+Use it when defining success for new work, when a target must ladder to a company goal, when two metrics conflict and you need to know which matters more, or when someone asks "how does this tie to company goals?". It adds little for purely operational metrics (deploy frequency, bug counts) or internal tools with no customer or revenue link.
 
-## When to Use This Skill
+## 1. Identify the business model
 
-Activate automatically when:
-- Starting any new product initiative and need to define success criteria
-- Creating PRDs and need metrics that tie to company goals
-- Prioritizing work and need to justify impact on top-line metrics
-- `metrics-definition` workflow requires company-level metric alignment
-- Evaluating trade-offs between competing priorities
-- User asks "how does this tie to company goals?"
+Ask how the company makes money: who pays, and what drives revenue (attention, subscriptions, transactions, basket size). Most companies fit one of five patterns, and each has a standard North Star:
 
-**When NOT to use:**
-- Metrics are purely operational (deployment frequency, bug counts)
-- Working on internal tools with no revenue connection
-- Company mission/business model is unknown (gather context first)
+| Business model | North Star | Notes |
+|---|---|---|
+| User-generated content + ads | Monthly active users; time on site | Time matters here only because attention is what is sold. |
+| Consumer freemium | Monthly active users; free-to-paid conversion | Avoid ARPU/ARPA: the product team rarely controls price. |
+| Enterprise SaaS | Active users (adoption); free/trial-to-paid conversion | Also seat expansion within accounts; feature adoption as a leading indicator. |
+| Two-sided marketplace | Active users on each side, measured separately; transactions per period | A healthy marketplace balances supply and demand; one side alone misleads. |
+| E-commerce | Active shoppers; average order value | Larger baskets mean more revenue per transaction. |
 
-## The 5 Business Model Types
+If the company seems not to fit, it is usually a blend; name the dominant pattern and the secondary one. State the model explicitly even when it seems obvious, because the rest of the chain depends on it.
 
-Every product metric must correlate with one of these North Star patterns:
+**B2B products where the payer is not the user.** Read the company and products from `profile/profile.yaml`. Many B2B products, including a resident and board-member portal sold to management companies, have a paying customer (the organisation) and end users (its staff, or the people it serves). Treat this like a marketplace with two levels and measure both:
 
-### 1. User-Generated Content + Ads
-**Examples:** Facebook, Twitter, Reddit, Google, Snapchat, YouTube
+- Customer (account) metrics: accounts that have turned a feature on or use it, active accounts, accounts expanding. Revenue follows adoption, retention and expansion at this level.
+- End-user (visitor) metrics: weekly active users, task completion, repeat use, for each user type (for example residents and board members).
 
-**North Star Metrics:**
-- **Monthly Active Users (MAU)** - universal gold standard
-- **Time on Site (TOS)** - more time = more ads shown = more revenue
+A feature can win at one level and not the other. Say which level the North Star sits at and carry both through the chain.
 
-**When to use:**
-- Company monetizes through advertising
-- User attention directly drives revenue
-- Content keeps users engaged
+**Time on site is not a North Star outside ad models.** In a task-oriented product, more time can mean the task got slower or harder. It never stands as a value metric on its own; pair it with what users accomplished.
 
-### 2. Consumer Freemium
-**Examples:** Mobile games, Tinder, Spotify, Dropbox
+## 2. Map the North Star
 
-**North Star Metrics:**
-- **MAU** - baseline engagement
-- **Free → Paid Conversion Rate** - % of free users upgrading
+From the model, name the primary North Star (usually an active-user measure plus one value measure), say how revenue follows it, and write it as a formula: what is counted, over what population and period. "Weekly active residents = distinct logged-in residents with at least one session in a Sunday-to-Saturday week" is a North Star; "engagement" is not.
 
-**Avoid:**
-- ARPU/ARPA (PMs can't control pricing directly)
+## 3. Build the chain with intermediate metrics
 
-### 3. Enterprise SaaS
-**Examples:** Salesforce, Slack, Microsoft 365
-
-**North Star Metrics:**
-- **MAU** - product adoption
-- **Free → Paid Conversion Rate** - trial to paying customer
-
-**Additional considerations:**
-- Seat expansion within accounts
-- Feature adoption as leading indicator
-
-### 4. Two-Sided Marketplaces
-**Examples:** Uber, Airbnb, eBay, Facebook Marketplace
-
-**North Star Metrics:**
-- **MAU for EACH side** separately (riders AND drivers for Uber)
-- **Transactions per period** - captures value exchange
-
-**Critical:**
-- Measure both sides of the market
-- Balance supply and demand metrics
-
-### 5. E-Commerce
-**Examples:** Amazon, Shopify stores, Etsy
-
-**North Star Metrics:**
-- **MAU** - active shoppers
-- **Average Order Value (AOV) / Basket Size** - revenue per transaction
-
-**Revenue model:**
-- Take percentage of each transaction
-- Larger carts = more revenue
-
-## Mission Statement Integration
-
-North Star metrics are necessary but not sufficient. Also connect to mission:
-
-**Examples:**
-- Stripe: "Increase the Internet's GDP" → transaction volume, merchant success
-- Google: "Organize world's information" → information accessibility, query success
-- Facebook: "Connect people" → meaningful interactions, relationship building
-
-**How to use:**
-- State both financial metric AND mission impact
-- Show feature serves strategic positioning, not just revenue
-- Demonstrate long-term value alignment
-
-## Creating Intermediate Metrics
-
-Most features can't directly move company-wide North Star metrics. Create a chain:
+Most features cannot move a company-wide North Star visibly on their own. Build the chain:
 
 ```
-Feature Metric → Intermediate Metric → North Star Metric
+Feature metric -> Intermediate metric -> North Star
 ```
 
-**Intermediate metric requirements:**
-1. **Directly measurable** by your product/team
-2. **Correlates with** North Star metric
-3. **Actionable** - you can impact it with product changes
+An intermediate metric must be:
+1. Directly measurable by the team (it is instrumented, or can be).
+2. Plausibly correlated with the North Star, with the logic stated.
+3. Actionable: product changes the team controls can move it.
 
-**Example: YouTube Homepage**
-- North Star: Time on Site
-- Intermediate Metrics:
-  - % users scrolling down homepage (exploration)
-  - % clicking videos from homepage (activation)
-  - % watching ≥10 min after homepage click (engagement)
-  - % discovering new genres (mission: broaden interests)
+Brainstorm 3-7 candidates that cover different parts of the journey (exploration, activation, core behaviour, repeat use, quality). For each, write one sentence on why moving it should move the North Star. Where the true outcome is hard to observe, design the metric with `metric-proxy-metric-selection`; to lay candidates along the journey, use `metric-funnel-metric-mapping`.
 
-**Example: Uber Driver App**
-- North Star: Monthly Active Drivers (supply side)
-- Intermediate Metrics:
-  - Profile completion rate (activation)
-  - Time spent browsing app (engagement signal)
-  - Ride acceptance rate (core behavior)
-  - Hours driven per week (retention)
-  - Driver rating + tips (quality indicator)
+## 4. State the mission link
 
-## Validation Checklist
+The North Star is necessary but not sufficient. Say how the work serves the company's mission and positioning, not only revenue: what non-financial value it creates, and whether it strengthens the core value proposition. This matters most when metrics later conflict, because the mission is the tie-breaker between two metrics that both look good financially (`metric-tradeoff-evaluation`).
 
-Before finalizing metric selection:
+## 5. Prioritise to 1-2
 
-1. **Business model identified?**
-   - [ ] Confirmed company's primary revenue model
-   - [ ] Mapped to one of 5 categories
+From the candidates, pick 1-2 primary metrics and keep 3-5 as supporting:
+- Which can the team move most directly?
+- Which has the clearest, shortest link to the North Star?
+- Which gives an early (leading) signal rather than hindsight?
+- Which can be explained in one sentence?
 
-2. **North Star mapped?**
-   - [ ] Primary North Star metric identified
-   - [ ] Secondary metrics noted (if applicable)
+Record why the winners won. Ten equally weighted metrics tell a team nothing about what to do.
 
-3. **Intermediate metrics created?**
-   - [ ] 3-7 intermediate metrics brainstormed
-   - [ ] Each is directly measurable by your team
-   - [ ] Correlation to North Star explained
+## What this yields
 
-4. **Mission alignment stated?**
-   - [ ] Feature impact on mission articulated
-   - [ ] Goes beyond pure financial metrics
+- Business model, named, with the secondary pattern if blended.
+- North Star with a formula, at account and user level where both apply.
+- The chain from feature metric through intermediate metric(s) to the North Star, one sentence of logic per link.
+- Mission link, in one or two sentences.
+- 3-7 candidates, with 1-2 prioritised and the reason.
 
-5. **Prioritization complete?**
-   - [ ] 1-2 key metrics selected from candidates
-   - [ ] Rationale for prioritization documented
-
-## Workflow Steps
-
-### 1. Identify Business Model
-
-Ask clarifying questions:
-- How does the company make money?
-- Who pays? (users, advertisers, merchants, etc.)
-- What drives revenue? (attention, subscriptions, transactions, etc.)
-
-Map to one of 5 categories.
-
-### 2. Map North Star Metrics
-
-Based on business model category, identify:
-- Primary North Star metric (usually MAU + one other)
-- How revenue correlates with these metrics
-- Why these metrics matter strategically
-
-### 3. Define Intermediate Metrics
-
-For the specific product/feature:
-- What user behaviors can you directly measure?
-- Which behaviors correlate with North Star movement?
-- What's the logical chain from feature → intermediate → North Star?
-
-Brainstorm 3-7 candidates.
-
-### 4. Validate Mission Alignment
-
-Ask:
-- How does this feature serve the company mission?
-- Does it align with strategic positioning?
-- What non-financial value does it create?
-
-Document the connection.
-
-### 5. Prioritize Metrics
-
-From 3-7 candidates, select 1-2 primary metrics:
-- Which are most actionable?
-- Which have clearest North Star correlation?
-- Which can you explain in one sentence?
-
-## Common Mistakes
+## Common mistakes
 
 | Mistake | Fix |
-|---------|-----|
-| "Engagement" without definition | Define precise numerator/denominator formula |
-| Using ARPU when can't control pricing | Use conversion rate or usage frequency instead |
-| Single-sided marketplace metrics | Measure both sides separately (supply AND demand) |
-| No intermediate metrics | Create measurable proxies your team controls |
-| Ignoring mission alignment | Connect to strategic goals beyond revenue |
-| Too many metrics (10+) | Prioritize to 1-2 key metrics with 3-5 supporting |
+|---|---|
+| "Engagement" with no definition | Write the numerator and denominator. |
+| ARPU when the team cannot set price | Use conversion or usage frequency. |
+| One side of a two-sided or B2B product | Measure each side (or each level) separately. |
+| No intermediate metric | Find the measurable step the team controls. |
+| Revenue only, no mission | Say what the work does for the customer and the positioning. |
+| Ten metrics, no priority | 1-2 primary, 3-5 supporting. |
 
-## Anti-Rationalization Blocks
+## Example: board-member approvals on mobile (illustrative)
 
-| Rationalization | Reality |
-|-----------------|---------|
-| "Engagement is obvious" | Define mathematically: numerator/denominator |
-| "Everyone knows our business model" | State explicitly for clarity |
-| "This doesn't map to revenue" | Everything maps to revenue; find the path |
-| "We're unique, categories don't fit" | 95% of companies fit 5 categories; edge cases rare |
-| "Mission doesn't matter, just revenue" | Long-term success requires mission alignment |
+A resident and board-member portal is sold to management companies, which pay per community. The team is adding invoice approvals to the mobile app for board members.
 
-## Success Criteria
+- **Business model:** enterprise SaaS with two levels. Management companies pay; residents and board members use it. Revenue follows management-company retention and expansion.
+- **North Star:** at account level, management companies whose boards actively use the portal; at user level, board-member weekly active rate = board members with a session in the week / board members with portal access.
+- **Chain:** approvals completed on mobile (feature) -> median days from invoice routed to board decision (intermediate) -> board-member weekly active rate and fewer staff hours chasing approvals (North Star, account value).
+- **Mission link:** boards govern their community with less friction; the management company looks more responsive to the boards it serves.
+- **Candidates:** share of routed invoices decided on mobile; median days to decision; share decided within 3 days; board-member weekly active rate; approvals reopened or reversed (quality); staff reminder emails sent per invoice.
+- **Primary:** median days to decision (the outcome boards and staff feel) and share decided on mobile (adoption, the leading signal). The rest are supporting or counter-metrics.
 
-North Star Alignment succeeds when:
-- Business model explicitly identified and categorized
-- Primary North Star metric stated with mathematical formula
-- Intermediate metrics defined (3-7 candidates, 1-2 prioritized)
-- Each intermediate metric's correlation to North Star explained
-- Mission alignment articulated beyond financial metrics
-- Metrics are actionable by the team building the feature
+## Checking against live data
 
-## Real-World Examples
+Optional; if a source is unavailable, say which check was skipped and continue. IDs and patterns are in `context-pendo-analytics` (subscription from `python3 scripts/profile_lib.py --pendo-subid`, apps from `analytics.pendo.app_ids` in `profile/integrations.yaml`).
 
-### Example 1: Airbnb Check-in Experience
-**Business Model:** Two-sided marketplace
-**North Star:** 
-- MAU (guests) - primary revenue driver
-- Booking value - secondary (revenue per transaction)
-
-**Intermediate Metrics:**
-- Messages sent to host (friction indicator - INVERSE metric, lower is better)
-- Lag time for host responses (speed of issue resolution)
-- Time from arrival to "fully set up" (aggregate friction)
-
-**Mission Alignment:** "Belong anywhere" → Seamless check-in = feeling at home quickly
-
-### Example 2: Facebook Dating
-**Business Model:** Ads (parent company)
-**North Star:**
-- MAU (dating product)
-- Time on Facebook platform (ads shown)
-
-**Intermediate Metrics:**
-- Number of matches per user
-- Two-way conversations (quality engagement proxy)
-- Off-platform connections (friend requests, status changes)
-- Weekly active dating users
-
-**Counter-metrics:**
-- Timeline post frequency (cannibalization check)
-- Overall Facebook engagement (ensure not cannibalizing main product)
-
-**Mission Alignment:** "Build community and connect people" → Meaningful relationships
-
-### Example 3: Uber Driver App Quality Features
-**Business Model:** Two-sided marketplace
-**North Star:**
-- Monthly Active Drivers (supply side critical)
-- Hours driven (depth of engagement)
-
-**Intermediate Metrics:**
-- Driver ratings (quality indicator)
-- Tips received (super-quality indicator)
-- Ride acceptance rate (willingness to drive)
-- Cash-out frequency (value realization)
-
-**Visualization:**
-- X-axis: Driver rating buckets (4.5-4.74, 4.75-5.0, 5.0+ w/ tips)
-- Y-axis: Hours driven
-- Goal: Maximize hours in highest quality bucket
-
-**Mission Alignment:** "Transportation for everyone" → High-quality reliable drivers
-
-## Related Skills
-
-- **proxy-metric-selection**: Creates measurable indicators when North Star is hard to measure directly
-- **funnel-metric-mapping**: Decomposes North Star into lifecycle stages
-- **tradeoff-evaluation**: Uses North Star to resolve conflicting metric priorities
-- **metrics-definition** (workflow): Orchestrates North Star alignment with other metric skills
-
-## Integration Points
-
-**Called by workflows:**
-- `metrics-definition` - Step 1: Establish North Star before defining feature metrics
-- `metric-diagnosis` - Step 4: Assess whether metric change impacts top-line
-- `tradeoff-decision` - Step 1: Determine which metric matters more strategically
-- `dashboard-design` - Step 1: Anchor dashboard to company mission
-- `goal-setting` - Step 1: Understand movement needed for company goals
-
-**Calls these skills:**
-- Uses `meeting-synthesis` if customer evidence needed for mission alignment
-- May invoke `research-gathering` for competitive North Star benchmarks
-
-## Validation with Live Data (Optional)
-
-When Pendo MCP is connected, validate North Star alignment with actual product data.
-
-### Current PES Baseline
-
-Use `mcp__claude_ai_Pendo__productEngagementScore` (subId: from profile (`profile_lib.py --pendo-subid`), appId for relevant app) to get current adoption, stickiness, and growth scores. Compare proposed North Star metrics against actual PES components:
-- If North Star relates to growth → check growth score trend
-- If North Star relates to engagement → check stickiness score (DAU/MAU or WAU/MAU)
-- If North Star relates to adoption → check adoption score
-
-### App-Level Baseline Metrics
-
-Use `mcp__claude_ai_Pendo__activityQuery` with `entityType: "visitor"`, `group: ["visitorId"]`, `count: true` for each app to establish current MAU/DAU baselines for the Enterprise SaaS North Star mapping.
-
-Available apps and their IDs are profile-supplied — read `analytics.pendo.app_ids` from `profile/integrations.yaml` (or see the pendo-analytics skill). Pick the app by name from that map; do not hardcode an appId.
-
+- Current actives: Pendo `appUsageTimeSeries` (`period: "weekly"`); drop the in-progress week, which reads as a drop.
+- Stickiness: Pendo `appUsage` with `stickinessMeasures` (for example `wauMauStickiness`); don't divide counts from separate calls.
+- Account-level adoption: Pendo `entityUsage` with `groupBy: "account"` on the feature's page or feature ID.
+- Engagement score: Pendo `productEngagementScore` (adoption, stickiness, growth; 180 days maximum) to see which component the North Star relates to.

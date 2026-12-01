@@ -32,7 +32,6 @@ Activate automatically when:
 - Creating new PRDs from meeting synthesis
 - Reviewing PRD proposals before transitioning to Actionable
 - User requests PRD validation
-- `product-planning` workflow invokes this quality gate
 - PRDs are being prioritized or scheduled
 
 ## Validation by PRD Status
@@ -179,7 +178,7 @@ Check each criterion sequentially:
 ✓ Success Measurable? [Yes/No] → [Has metrics/opportunity sizing]
 ```
 
-**Launch Size (warning only, not a rubric criterion).** If the PRD has a Launch Size section, check that the size is one of Notify / Show / Enable, the reason is filled, and each add-on row starts with Yes, No, TBD, or N/A. List anything missing under a `Warnings:` line in the report. It never changes PASS/FAIL.
+**Launch Size (warning only, not a rubric criterion).** If the PRD has a Launch Size section, check that the size is one of Notify / Show / Enable (a trailing `(proposed)` from a background run is fine), the reason is filled, and each add-on row starts with Yes, No, TBD, or N/A. List anything missing under a `Warnings:` line in the report. It never changes PASS/FAIL.
 
 ### 3. Generate Report
 
@@ -235,7 +234,6 @@ Failed criteria:
 ### Product Planning Integration
 
 **Invoked by:**
-- `product-planning` workflow (after drafting, before output)
 - `prd-creation` workflow (before writing PRD file)
 
 **Blocking behavior:**
@@ -300,7 +298,6 @@ PRD validation passes when:
 ## Related Skills
 
 - **meeting-synthesis**: Gathers evidence from meeting transcripts
-- **product-planning**: Invokes this quality gate before PRD output
 - **prd-creation**: Invokes this quality gate before writing PRD file
 
 ## Anti-Rationalization Blocks

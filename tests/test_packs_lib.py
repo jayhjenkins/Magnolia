@@ -111,9 +111,9 @@ def test_active_skill_folders_core_always_on(tmp_path):
 def test_active_skill_folders_unlisted_stays_visible(tmp_path):
     packs = {"core": {"label": "", "description": "", "skills": ["task-create"]},
              "pm": {"label": "", "description": "", "skills": ["workflow-prd-creation"]}}
-    on_disk = {"task-create", "workflow-prd-creation", "quality-content-style"}
+    on_disk = {"task-create", "workflow-prd-creation", "unpacked-skill"}
     got = packs_lib.active_skill_folders(["pm"], packs=packs, on_disk=on_disk)
-    assert "quality-content-style" in got   # in no pack -> always available
+    assert "unpacked-skill" in got   # in no pack -> always available
 
 
 def test_active_skill_folders_no_manifest_returns_all(tmp_path):
@@ -157,3 +157,13 @@ def test_build_skills_catalog_gates_to_active(tmp_path):
     catalog = task_dispatch.build_skills_catalog(root=str(tmp_path))
     assert "task-create" in catalog
     assert "workflow-jira-home" not in catalog   # eng pack inactive -> gated out
+
+
+def test_every_packed_skill_exists_on_disk():
+    """Every skill a pack names in the real .claude/packs.yaml must be a folder
+    with a SKILL.md, so deleting a skill can't leave a dangling pack entry."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    on_disk = packs_lib._on_disk_skill_folders(root=root)
+    missing = [f"{pid}: {s}" for pid, spec in packs_lib.load_packs(root=root).items()
+               for s in spec.get("skills", []) if s not in on_disk]
+    assert not missing, "packs.yaml names skills with no folder:\n" + "\n".join(missing)
