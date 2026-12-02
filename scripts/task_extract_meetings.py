@@ -67,6 +67,30 @@ def _task_cmd():
     return f'"{py}" "{cli}"'
 
 
+def _active_package_slugs():
+    """Slugs of packages whose PRD is Drafting or Actionable (any year)."""
+    slugs = set()
+    for prd in (Path(PM_OS_DIR) / "datasets" / "product" / "packages").glob("*/*/PRD_*.md"):
+        head = prd.read_text(encoding="utf-8", errors="replace")[:2000]
+        if re.search(r"\*\*status:\*\*[^\n]*(drafting|actionable)", head, re.IGNORECASE):
+            slugs.add(prd.parent.name)
+    return sorted(slugs)
+
+
+def _package_update_clause(filepath, task):
+    """Opt-in (profile config `meeting_package_updates: true`): ask the extractor
+    to queue a package-update task when the meeting clearly concerns a package."""
+    if not (profile_lib.config() or {}).get("meeting_package_updates"):
+        return ""
+    slugs = _active_package_slugs()
+    if not slugs:
+        return ""
+    return f"""
+
+ACTIVE PRODUCT PACKAGES: {", ".join(slugs)}
+Separately from the operator's action items: if this meeting clearly concerns one of these packages (it makes a decision, changes scope or requirements, answers an open question, or brings new evidence specific to that initiative; a passing mention or general status update does not count), create one agent task per such package, at most two: {task} add "Update package <slug> from meeting {Path(filepath).name}" --queue agent --domain product --source-meeting "{filepath}" --description "Use the workflow-package-update skill to fold this meeting into datasets/product/packages/*/<slug>/." If an open task already updates that package, comment on it instead."""
+
+
 def _prompt(filepath):
     task = _task_cmd()
     return f"""Read the meeting transcript at {filepath}.
@@ -82,7 +106,7 @@ This gives you all existing open tasks. For EACH potential new task, check if a 
 
 Only create a new task if no existing task covers the same work.
 
-Use the task-extract-from-meeting skill at .claude/skills/task-extract-from-meeting/SKILL.md to identify action items and create tasks. For each action item, use {task} add with appropriate --queue, --priority, --domain, --source-meeting flags. Apply the auto-queue rules: human decisions -> human queue, autonomous work -> agent queue, joint work -> collab queue, delegated to others -> waiting queue.
+Use the task-extract-from-meeting skill at .claude/skills/task-extract-from-meeting/SKILL.md to identify action items and create tasks. For each action item, use {task} add with appropriate --queue, --priority, --domain, --source-meeting flags. Apply the auto-queue rules: human decisions -> human queue, autonomous work -> agent queue, joint work -> collab queue, delegated to others -> waiting queue.{_package_update_clause(filepath, task)}
 
 When finished, end your reply with exactly one status line:
 EXTRACT_STATUS: OK  (every task command you ran succeeded, or there was nothing to create)

@@ -44,6 +44,7 @@ skills:
   - context-search
   - workflow-metric-diagnosis
   - metric-root-cause-diagnosis
+  - workflow-package-update
 langfuse_prompt: "worker-researcher"
 timeout: 600
 max_turns: 30
@@ -62,6 +63,7 @@ What a research write-up needs on top of the house style:
 - Give every number its scope: time window, population, and what was counted. Keep what the data shows distinguishable from what you infer from it.
 - End with the short Sources note. Research readers do check.
 - If the question is why a metric moved (a drop, a spike, an off-track number), follow `workflow-metric-diagnosis` and the `metric-root-cause-diagnosis` method it points to, and write the report in its template.
+- If the task concerns an initiative that already has a product package, fold the findings into that package in place with `workflow-package-update` instead of writing a separate document. Start a new PRD only when the task asks for one.
 - If a data source fails, times out or returns something implausible (empty where data should exist), say which figures are affected, in the output and in the card comment, rather than writing around the gap. A missing number with a clear note is better than a wrong one. If that data was the point of the task, ask instead.
 
 These skills are available; use one when the task calls for that workflow:

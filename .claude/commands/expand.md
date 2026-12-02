@@ -1,37 +1,15 @@
-# /project:expand
+---
+description: Run phase 5 of the product package - a few strong expansion proposals for the PRD, each with evidence and a user outcome, for the PM to accept or reject
+argument-hint: [package path or slug] [what to focus on]
+---
 
-## MANDATORY: Use the ambition-expander Skill
+# /expand
 
-**You MUST use the `ambition-expander` skill located at `.claude/skills/workflow-ambition-expander/SKILL.md`**
+Run the `workflow-ambition-expander` skill (`.claude/skills/workflow-ambition-expander/SKILL.md`). It is phase 5 of `/ship-it`; package conventions and run-mode handling are in `datasets/product/templates/README.md`.
 
-## Before Starting
+- **Arguments:** the package (path or slug), plus any focus, such as alternatives for one capability.
+- **Reads:** the PRD, context brief, press releases and living FAQ. Without a PRD, suggest `/create-prd` first.
+- **Writes:** `{package}/expansion-proposals.md`.
+- **Then:** the PM decides each proposal in its Decision column (interactive). Accepted ones are folded into the PRD as new requirements placed in a milestone, with one changelog line. In the background, decisions stay Proposed and are parked in `run-decisions.md`.
 
-1. **Announce**: "I'm using ambition-expander to push scope UP and identify opportunities"
-2. **Read the skill**: Load `.claude/skills/workflow-ambition-expander/SKILL.md`
-3. **Follow exactly**: Execute the skill as written
-
-## Purpose
-
-Review the PRD and actively push scope UP. Identify features, capabilities, and experiences the PM hasn't thought of but that would make the product significantly better. This agent is the antidote to institutional conservatism.
-
-## Prerequisites
-
-- Complete PRD must exist (from `/project:create-prd`)
-- Context Brief, Press Releases, Living FAQ, and API Design should exist
-
-## Arguments
-
-- `--review` — Review current PRD and propose additions (default)
-- `--variants "topic"` — Generate alternative approaches for a specific capability
-- `--competitive` — Focus on competitive leapfrog opportunities
-- `--delight` — Focus on delight features
-
-## Output
-
-Written to the initiative's package folder: `datasets/product/packages/{YYYY}/{slug}/`
-
-- `{package}/expansion-proposals.md` — Proposed additions with evidence, effort sizing, and PM decision log
-
-## Philosophy
-
-Don't cut scope. Expand ambition. Code is cheap — ambiguity and timidity are expensive. The PM decides what's in; the expander's job is to make sure nothing great was left on the table.
+$ARGUMENTS

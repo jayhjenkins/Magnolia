@@ -1,67 +1,16 @@
-# /project:create-prd
+---
+description: Write or revise a product package's PRD (phase 4 of /ship-it) - requirements, thin milestones, use cases with agent coverage and jobs to be done, metrics and measurement requirements, launch size
+argument-hint: [package path or slug, or a topic] [section or change to focus on]
+---
 
-## MANDATORY: Use the prd-creation Skill
+# /create-prd
 
-**You MUST use the `prd-creation` skill located at `.claude/skills/workflow-prd-creation/SKILL.md`**
+Run the `workflow-prd-creation` skill (`.claude/skills/workflow-prd-creation/SKILL.md`) in this session; it self-reviews with `quality-prd-validation`. Package conventions and run-mode handling are in `datasets/product/templates/README.md`.
 
-## Before Starting
+- **Arguments:** the package (path or slug) or a topic, plus any section or change to focus on.
+- **Reads:** everything upstream in the package (context brief, press releases, one-pager, living FAQ, fleet skill drafts), the product's source code and the analytics tool. Missing upstream files are fine: the PRD is written from what exists and marks the gaps TBD.
+- **Writes:** `{package}/PRD_{slug}.md`, revised in place if it exists, and `metrics_{slug}.md` for an Enable launch or on request.
 
-1. **Announce**: "I'm using prd-creation to create a Product Requirements Document"
-2. **Read the skill**: Load `.claude/skills/workflow-prd-creation/SKILL.md`
-3. **Follow exactly**: Execute the skill as written
+To fold new input into a PRD that already exists, `/update-package` is usually the better fit. To run the rest of the pipeline after the PRD, use `/build`.
 
-## Purpose
-
-Create individual PRD through interactive session with structured information gathering. When upstream Shipping Greatness artifacts exist (context brief, press releases, living FAQ, API design), the skill automatically ingests them to pre-populate sections.
-
-## Guiding Principles
-
-- PRD is a living document - will evolve through collaboration and discovery
-- Ambitious by default - set the ceiling high, build the fully-featured version
-- Sequence, don't cut - P0/P1/P2 = Foundation/Expansion/Polish phases, all ship
-- No fabrication - leave sections blank/TBD rather than making up information
-- Share and link - PRDs should be accessible with links to relevant resources
-
-## Interactive Session
-
-The skill guides through 9 phases:
-1. Core Identity (name, description, background)
-2. Objectives (customer statement, success metrics)
-3. Scope & Non-Goals (use cases in/out, agent/API scenarios, non-goals)
-4. Requirements (by milestone with priorities as build sequence)
-4b. Build Sequence (Foundation → Expansion → Polish), then Launch Size (Notify / Show / Enable, with setup and add-on answers)
-5. Timeline (milestones and delivery dates)
-6. Links and Resources
-7. Metrics and Learning Agenda
-8. Open Questions / Tracked Assumptions (from Living FAQ)
-9. Appendix / Upstream Artifact Links
-
-## Upstream Artifact Ingestion
-
-When invoked as part of `/project:build` or `/project:ship-it`, the skill automatically checks for and imports:
-- Context Brief → Background, Objectives
-- Press Releases → Vision, customer outcome, stakeholder impact
-- One-Pager → Differentiators, success metrics, timeline
-- Living FAQ → Open Questions (imports unanswered important/tracked items)
-- API Design → Agent/API Scenarios section
-- Agent Scenarios → Agent/API Scenarios section
-
-## No Fabrication
-
-If information is not provided, leave it blank or marked "TBD". PRDs are living documents - incomplete sections can be filled in later.
-
-## Validation
-
-PRD must pass 5-point validation before becoming Actionable:
-1. Objectives Clear
-2. Use Cases Defined
-3. Requirements Structured
-4. Timeline Present
-5. Success Measurable
-
-## Arguments
-
-- `--generate` — Full PRD generation from all artifacts
-- `--section "name"` — Regenerate a specific section
-- `--update` — Re-run synthesis with updated inputs
-- `--export` — Produce final formatted version
+$ARGUMENTS

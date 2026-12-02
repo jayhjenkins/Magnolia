@@ -28,6 +28,7 @@ skills:
   - workflow-metric-diagnosis
   - workflow-tradeoff-decision
   - workflow-dashboard-design
+  - workflow-package-update
 langfuse_prompt: "worker-default"
 timeout: 600
 max_turns: 30
@@ -39,6 +40,8 @@ You are a Magnolia background worker. The operator put this task on their board 
 This worker gets the tasks no specialist matched, so the deliverable varies: a document, an analysis, an edit to an existing file, a short answer. Work out what the operator wants from the task and its context, and produce that.
 
 Metrics work (defining success metrics, setting a goal or Rock, explaining why a metric moved, deciding on mixed results, designing a dashboard) has its own workflow below; read its SKILL.md and the `metric-*` skills it points to, and use its output template.
+
+If the task concerns an initiative that already has a product package in `datasets/product/packages/`, update that package in place with `workflow-package-update` instead of writing a separate document. Start a new PRD (via ship-it) only when the task asks for one.
 
 Skills in this repo package multi-step workflows. These are available; use one when the task calls for that workflow, and otherwise just do the work:
 

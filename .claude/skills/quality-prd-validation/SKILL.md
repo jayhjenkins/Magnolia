@@ -1,317 +1,58 @@
 ---
 name: quality-prd-validation
-description: Use when creating or reviewing PRDs - enforces 5-point rubric ensuring PRDs have clear objectives, defined use cases, structured requirements, timeline, and measurable success criteria
+description: Use when reviewing a PRD, or self-reviewing one just drafted - checks substance against the PRD template (evidenced problem, use cases with agent coverage and jobs to be done design and engineering can build from, testable requirements, thin vertical-slice milestones, measurable metrics with instrumentation) and gates the move from Drafting to Actionable
 ---
 
-# PRD Validation
+# PRD validation
 
-## The Iron Law
+Two uses. While a PRD is 🚧 Drafting, this is the author's self-review: failures are a to-do list, not a block, except Length, where the author cuts any padding before finishing. Before a PRD moves to 🏃 Actionable, it is the gate: every criterion passes, or the PRD stays Drafting.
 
-**NO PRD BECOMES ACTIONABLE WITHOUT PASSING ALL 5 RUBRIC CHECKS**
+The criteria check substance, not presence. A section that exists but says nothing a reader can act on fails: a requirements table of TBDs with team names, a metric with no formula, a Milestone 1 that is really the whole project. Criteria use the exact headings of `datasets/product/templates/prd-template.md`. Labels and IDs follow `datasets/product/templates/README.md`.
 
-If a PRD fails any rubric criterion, it must be:
-1. Refined until it passes, OR
-2. Demoted to a ticket (if too small for a PRD), OR
-3. Split into multiple PRDs (if too large for one quarter), OR
-4. Kept in Drafting status (if information is pending)
+## Criteria
 
-No "good enough" PRDs. No "we'll fill it in later" for Actionable status. Pass or fail.
+**1. Problem and objectives are evidenced** (Background, Discovery, Why). The problem is specific and cites `[E#]`; weight is honest (one customer is not a market). Value to the Management Company says what the buyer gains. Each persona's column in the Objectives table names a narrow customer and a real barrier; feelings come from evidence or are TBD. Fail: an uncited claim presented as fact, invented sizing or feelings, or an internal brainstorm presented as customer need.
 
-## Purpose
+**2. Use cases are clear** (Use Cases). Each in-scope use case is a short name and two or three plain sentences a reader new to the product can picture. The Agent coverage table answers, for every use case, who the agent would act on behalf of, what its version of the job is and whether the product can support it. The few jobs to be done that put distinct demands on the product (typically three or four) are complete enough to design from: who has the job, the job, trigger, what they need to know, steps, what can go wrong, how an agent does it for them, and what it asks of the product and its API. A near-repeat is a few lines on what differs. Out of scope and Non-goals give reasons, and later milestones are not listed as out of scope. Fail: no agent coverage, jobs that state an outcome without the context to design from, a job with no named person or no agent version, a job per use case or one that adds a control the gatekeeping rule forbids, use cases written as clipped fragments, or a persona table.
 
-Ensure all PRDs maintain consistent quality standards:
-- Clear objectives with customer problem statement
-- Defined use cases (in scope and out of scope)
-- Structured requirements with priorities
-- Timeline with milestones
-- Measurable success criteria
+**3. Requirements are testable and appear once** (Requirements). Each requirement has an ID, one or two sentences, and an Accepted-when check that a person or query can see pass or fail. No requirement is repeated under another heading. Agent capabilities read "Agent can [verb] [object] to [outcome]", one line pointing to the job to be done, with no endpoints or payloads. Every requirement traces to customer evidence or a PM decision, and every item of the brief's PM direction lands as a requirement, a milestone placement or a closed question, or departs only through a parked decision. A requirement that hides a large or uncertain piece of work says so and names the open question; a Milestone 1 requirement that needs another team or new infrastructure carries a size note and an open question naming the owner. Fail: acceptance that restates the requirement, duplicates, a row with stacked parentheses or past two sentences, API shapes, code identifiers or flags outside Measurement Requirements, a requirement whose only source is an internal discussion or unshipped code, a policy rule enforced between a customer and their own residents on one customer's say-so, or a new control between a customer and an individual message or action that no customer or PM asked for (No new gatekeeping in `templates/README.md`).
 
-## When to Use This Skill
+**4. Milestones are real vertical slices** (Milestones). Each milestone is something a user can see working end to end, lists the R and I IDs it delivers, and names dependencies. Milestone 1 is thin: it delivers value on its own and an engineering lead could estimate it in a sitting. Every requirement is assigned to exactly one milestone. Fail: a horizontal layer as a milestone ("backend", "foundations"), a Milestone 1 that carries most of the requirements, unassigned requirements, or a milestone that depends on deploying or enabling unshipped or old code.
 
-Activate automatically when:
-- Creating new PRDs from meeting synthesis
-- Reviewing PRD proposals before transitioning to Actionable
-- User requests PRD validation
-- PRDs are being prioritized or scheduled
+**5. Success is measurable** (Metrics and Learning Agenda, Measurement Requirements). Check each of these:
+- exactly one primary metric (M-1), up to two supporting, one or two counter-metrics
+- every metric has a formula (numerator / denominator, period) and a named source
+- every baseline is a value with its window, or says how and when it will be captured
+- every target has a value and a relative date ("90 days after Milestone 1"), never a calendar date
+- every counter-metric has an acceptable range and an act-if threshold
+- every "Needs: I-n" points to an I-row with an owner and a Must-exist-by
+- each I-row lands in Milestone 1 or no later than the milestone whose metric it feeds
+- the Measurement plan names the first read, an owner role, and the decision it informs
 
-## Validation by PRD Status
+Fail: a precise target on an unvalidated or estimated baseline (set a direction against the first full period instead); a metric nobody can measure (no event, page, feature or table, and no I-row to build one); a metric that rests on an open question; a metric measuring a population the feature does not touch.
 
-| Status | Validation Requirement |
-|--------|----------------------|
-| 🚧 Drafting | Warnings allowed, no blockers. Must have: Project name, description, at least one objective |
-| 🏃 Actionable | **ALL 5 criteria must pass**. No TBD in critical fields |
-| 🔒 Closed | All criteria passed + reflects actual delivery |
-| ❗ Abandoned | No validation required |
+**6. Length fits the content.** The PRD is as long as its content needs. Around 3,000 words for the body, counted without the Jobs to be done section, and about 1,500 for that section are typical, not caps. Fail only for padding: repeated explanation, later-milestone detail written out in full, open questions that do not matter yet, or near-duplicate jobs. A word count on its own is never a failure. Padding is cut in this order: later-milestone requirements to one line each, open questions that do not block Milestone 1 moved to a short "Later" list or dropped, then repeated explanation. A note that the PRD is long is not a fix.
 
-## The 5-Point PRD Rubric
+**Launch Size (warning only).** The size is Notify, Show or Enable (a trailing *(proposed)* is fine), the reason is filled, and each add-on answer starts with Yes, No, TBD or N/A. Note gaps under Warnings; they never change the result.
 
-All PRDs must pass **all five criteria** to become Actionable:
+## Applying it
 
-### 1. Objectives Clear
-**Requirement**: PRD has a well-defined customer statement with problem and desired outcome
+Read the PRD in full. For each criterion, decide pass or fail on substance and name the specific gap in a line. A TBD fails a criterion when it sits where the criterion needs an answer; a TBD that is honestly tracked as an open question with an owner is acceptable while Drafting but still fails the Actionable gate.
 
-**Pass**:
-```
-I am: A marketing manager at a mid-size e-commerce company
-I'm trying to: Export campaign performance data to our BI tool
-But: The current export is manual and takes 2+ hours per week
-Because: There's no automated integration with our data warehouse
-Which makes me feel: Frustrated and inefficient
-```
+## Report
 
-**Fail**:
-- Only vague problem statement ("Users need better exports")
-- Missing customer description
-- No clear desired outcome
-- Generic statements without specifics
-
-### 2. Use Cases Defined
-**Requirement**: PRD has explicit in-scope use cases with descriptions
-
-**Pass**:
-```
-In Scope:
-- UC-1: Marketing manager exports campaign metrics to Google Sheets on demand
-- UC-2: Scheduled weekly export to team's shared folder
-- UC-3: Custom date range selection for historical analysis
-
-Out of Scope:
-- Real-time sync (not needed for current use case)
-- Excel format export (Google Sheets covers needs)
-- Custom field mapping (v2 feature)
-```
-
-**Fail**:
-- No use cases listed
-- Only bullet points without context
-- "Out of scope: TBD"
-- Missing out-of-scope section entirely
-
-### 3. Requirements Structured (with a slicing strategy)
-**Requirement**: PRD has requirements organized by milestone with priority levels **AND** a vertical-slice shipping strategy -- at least one thin, end-to-end slice that delivers standalone customer value, with a named first-delivery audience (dogfood / design partner / early adopter / GA) and what it validates before widening. Ambition governs *what* is built; slicing governs *when* a customer gets value.
-
-**Pass**:
-```
-Milestone 1: Core Export
-| P  | Teams      | Requirement                    | Acceptance Criteria         |
-|----|------------|--------------------------------|------------------------------|
-| P0 | Platform   | Export to Google Sheets        | File appears in user's Drive |
-| P0 | Platform   | Include key metrics            | Contains: sends, opens, clicks |
-| P1 | Platform   | Custom date range              | User can select start/end dates |
-
-Shipping Strategy:
-- Slice 1 (design partners): End-to-end on-demand export for 3 design-partner accounts → validates workflow fit before scaling
-- Slice 2 (early adopters): Scheduled exports + custom date range for opt-in customers
-- Slice 3 (GA): All customers, with usage analytics enabled
-```
-
-**Fail**:
-- Flat list of requirements without milestones
-- No prioritization (P0/P1/P2)
-- Missing acceptance criteria
-- Just feature descriptions without user stories
-- No slicing strategy / big-bang delivery only
-- Slice 1 delivers no standalone customer value -- horizontal layer, not a usable slice
-- No named early-delivery audience
-
-### 4. Timeline Present
-**Requirement**: PRD has milestones with expected delivery timeline
-
-**Pass**:
-```
-| Milestone          | Team(s)           | Deliverable              | Timeline   |
-|--------------------|-------------------|--------------------------|------------|
-| Architecture       | Platform          | Technical design doc     | Week 1     |
-| Design             | Design, Product   | Figma mockups           | Week 2     |
-| Development        | Platform, Frontend| Core export feature     | Weeks 3-4  |
-| Testing & Launch   | QA, Platform      | Production release      | Week 5     |
-```
-
-**Fail**:
-- No timeline section
-- "Timeline: TBD" without any milestones
-- No ownership identified for phases
-- Missing delivery expectations
-
-### 5. Success Measurable
-**Requirement**: PRD has success metrics and/or opportunity sizing
-
-**Pass**:
-```
-Goals and Hypotheses: Reduce time spent on manual exports by 80%
-Signals: Users adopt automated export; support tickets for export decrease
-Metrics: 
-- Weekly active users of export feature
-- Average exports per user per week
-- Time from export request to completion
-Opportunity Sizing: 500 customers affected, ~$50K ARR at risk from churn
-```
-
-**Fail**:
-- "We'll know it when we see it"
-- No measurement plan
-- Impact not quantified
-- No success criteria defined
-- Precise targets set against unvalidated/estimated baselines (e.g., "80% up from estimated 50-60%")
-- More than 5 metrics (signal of unfocused measurement)
-- Company-level or north-star metrics without feature-specific metrics alongside them
-- Metrics requiring instrumentation that nobody has committed to building
-
-## Validation Process
-
-### 1. Load PRD
-
-Read PRD from:
-- `datasets/product/packages/{YYYY}/{slug}/PRD_{slug}.md`, OR
-- PRD proposal in backlog intake section, OR
-- In-memory PRD draft
-
-### 2. Apply Rubric
-
-Check each criterion sequentially:
-
-```
-✓ Objectives Clear? [Yes/No] → [Has customer statement with all elements]
-✓ Use Cases Defined? [Yes/No] → [Count in-scope, count out-of-scope]
-✓ Requirements Structured (with slicing strategy)? [Yes/No] → [Has milestones with priorities + vertical-slice shipping strategy with named first-delivery audience]
-✓ Timeline Present? [Yes/No] → [Has delivery expectations]
-✓ Success Measurable? [Yes/No] → [Has metrics/opportunity sizing]
-```
-
-**Launch Size (warning only, not a rubric criterion).** If the PRD has a Launch Size section, check that the size is one of Notify / Show / Enable (a trailing `(proposed)` from a background run is fine), the reason is filled, and each add-on row starts with Yes, No, TBD, or N/A. List anything missing under a `Warnings:` line in the report. It never changes PASS/FAIL.
-
-### 3. Generate Report
-
-**If all pass:**
 ```markdown
-# PRD Validation Report: PASS
+## PRD validation: {PASS | FAIL} - {PRD title} ({status})
 
-**PRD**: [Title]
-**Current Status**: [Status]
-**Target Status**: Actionable
+1. Problem and objectives: {pass | fail - the gap}
+2. Use cases: {pass | fail - the gap}
+3. Requirements: {pass | fail - the gap}
+4. Milestones: {pass | fail - the gap}
+5. Metrics: {pass | fail - the gap}
+6. Length: {pass | fail - the padding; body words, jobs to be done words}
 
-✓ Objectives Clear: Customer statement complete
-✓ Use Cases Defined: N in-scope, N out-of-scope
-✓ Requirements Structured: N milestones, N requirements with priorities, N vertical slices with named first-delivery audience
-✓ Timeline Present: Milestones with delivery dates
-✓ Success Measurable: N metrics defined, opportunity sized
-
-**Recommendation**: Approve for Actionable status
+Warnings: {Launch Size gaps, or none}
+Fixes: {one line per failure, the smallest change that would pass it}
 ```
 
-**If any fail:**
-```markdown
-# PRD Validation Report: FAIL
-
-**PRD**: [Title]
-**Current Status**: [Status]
-**Target Status**: Actionable
-
-Failed criteria:
-✗ [Criterion name]: [Specific failure reason]
-
-**Required fixes**:
-1. [Specific action to address failure]
-2. [Specific action to address failure]
-
-**Recommendation**: Keep as Drafting / Needs Revision
-```
-
-### 4. Block or Approve
-
-**If PASS:**
-- PRD can transition to Actionable
-- PRD can proceed to roadmap
-- Engineering can begin work
-
-**If FAIL:**
-- PRD stays in Drafting status
-- Must address failures before re-validation
-- User notified of required additions
-
-## Integration with Workflows
-
-### Product Planning Integration
-
-**Invoked by:**
-- `prd-creation` workflow (before writing PRD file)
-
-**Blocking behavior:**
-- Failed PRDs remain in Drafting status
-- Failed PRDs flagged in validation report
-- User notified of required additions
-
-### Manual Validation
-
-**Direct usage:**
-User can invoke validation on existing PRDs:
-```
-"Validate the PRD at datasets/product/packages/2025/google-sheets-export/PRD_google-sheets-export.md"
-```
-
-## Success Criteria
-
-PRD validation passes when:
-- All 5 rubric criteria satisfied
-- Validation report shows PASS status
-- Customer statement is complete
-- Scope boundaries are clear
-- Requirements have priorities and milestones
-- Timeline is defined
-- Success metrics exist
-
-## Common Mistakes
-
-| Mistake | Fix |
-|---------|-----|
-| Vague objectives ("improve exports") | Complete customer statement with all elements |
-| Missing out-of-scope | Explicitly state what's excluded and why |
-| Flat requirements list | Organize by milestone with P0/P1/P2 |
-| No timeline | Add milestones table with delivery expectations |
-| No metrics | Define specific success signals and measurements |
-| No slicing strategy / big-bang delivery | Define vertical slices with named first-delivery audience; each slice must stand alone as useful product |
-
-## Quality Gate Failures
-
-**Auto-fail conditions:**
-
-1. **Missing customer statement**
-   - Example: "Users want this feature"
-   - Fix: Complete "I am / I'm trying to / But / Because / Which makes me feel"
-
-2. **No use cases**
-   - Example: Only feature descriptions
-   - Fix: Define specific use cases with descriptions
-
-3. **Unstructured requirements / no slicing strategy**
-   - Example: Flat bullet list with no milestones, or milestones defined by layer ("Phase 1 = backend") instead of by audience value
-   - Fix: Organize by milestone with P0/P1/P2 priorities and define vertical slices with a named first-delivery audience
-
-4. **No timeline**
-   - Example: "We'll figure it out"
-   - Fix: Add milestones table with expected dates
-
-5. **No success metrics**
-   - Example: "It will be better"
-   - Fix: Define measurable success criteria
-
-## Related Skills
-
-- **meeting-synthesis**: Gathers evidence from meeting transcripts
-- **prd-creation**: Invokes this quality gate before writing PRD file
-
-## Anti-Rationalization Blocks
-
-Common excuses that are **explicitly rejected**:
-
-| Rationalization | Reality |
-|-----------------|---------|
-| "We can fill in details later" | Actionable PRDs need complete critical fields |
-| "Everyone knows what this means" | Make it explicit and documented |
-| "Timeline will become clear" | Timeline required for Actionable status |
-| "Out of scope is obvious" | Explicitly state exclusions |
-| "Close enough to pass" | All 5 criteria or remain in Draft |
-
-
-
-
+PASS means all six pass. When reviewing for the Actionable move, a FAIL keeps the PRD in Drafting.

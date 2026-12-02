@@ -43,23 +43,25 @@ This skill exists because of a real incident: a Home rollout's ARC-conversion fu
 
 Read the PRD/spec. `$ARGUMENTS` may be a feature slug or a direct file path.
 
-- If given a slug, first check for an existing product package at `datasets/product/packages/<year>/<slug>/` — this repo's per-feature folder convention (`PRD_<slug>.md`, `metrics_<slug>.md`, `one-pager.md`, etc. all live there). Read the PRD and any existing `metrics_*.md` from it.
+- If given a slug, first check for an existing product package at `datasets/product/packages/<year>/<slug>/` — this repo's per-feature folder convention (`PRD_<slug>.md`, `one-pager.md`, etc. all live there). Read the PRD, especially its `## Metrics and Learning Agenda` block (the metrics table and Measurement plan) and the Measurement Requirements table (I-rows) under Requirements. These are the launch's metrics as written; use them rather than re-deriving your own.
 - If no package is found, ask for the PRD/spec path directly, or ask the user to describe the launch in a sentence if no written spec exists yet.
 - Extract: feature name, affected pages/surfaces, primary user action, any cohort/flag info if this is a flagged/phased rollout, and the package's directory path (needed for Phase 6).
 
 ### Phase 2 — Determine what to measure
 
-Land on exactly **one goal/objective metric** — usually a funnel step-completion rate or an adoption signal answering "did the thing this feature is for actually get used successfully." Then name **one to three do-no-harm metrics** for the affected surface — typically a frustration signal (rage/dead-click rate) and an active-usage floor.
+When the PRD has a Metrics and Learning Agenda block, read it as written: **M-1 is the goal metric**, with its formula, baseline and target; **the C-n rows are the do-no-harm metrics**, with their act-if thresholds. You may add this skill's own surface-health metrics for the affected surface (a frustration signal such as rage/dead-click rate, an active-usage floor) with `role: context`, so they inform the read without changing the PRD's commitments. Supporting metrics (M-2, M-3) belong to Part B.
 
-Pick metrics based on what's realistically available in Pendo for this surface right now, not an idealized list. If a perfect signal doesn't exist yet, pick the best available proxy (a `button:clicked` filter, a page-level frustration rate, time-on-page) and say so plainly in the output rather than blocking on instrumentation that doesn't exist.
+When there is no PRD or it has no metrics block, land on exactly **one goal/objective metric** — usually a funnel step-completion rate or an adoption signal answering "did the thing this feature is for actually get used successfully." Then name **one to three do-no-harm metrics** for the affected surface — typically a frustration signal (rage/dead-click rate) and an active-usage floor.
+
+Either way, pick metrics based on what's realistically available in Pendo for this surface right now, not an idealized list. If a perfect signal doesn't exist yet, pick the best available proxy (a `button:clicked` filter, a page-level frustration rate, time-on-page) and say so plainly in the output rather than blocking on instrumentation that doesn't exist.
 
 ### Phase 3 — Validate the metrics (hard gate)
 
-For every page/feature ID chosen in Phase 2, invoke the `quality-pendo-tag-audit` skill via the Skill tool to confirm it actually isolates the intended element. **Do not proceed to Phase 4 on an unaudited ID.** Fold the audit's findings into this launch's monitor file (Phase 6) — including any corrections made and whether a cutover needs sequencing per that skill's step 8.
+The PRD tells you what to audit: each metric's Source names the event, page, feature or table, and each I-row names an instrument that was to be built or confirmed. Check that every I-row a tracked metric depends on actually exists and matches its name in the PRD; where shipped instrumentation differs from the PRD (a different event name, a different tagging approach) or a required baseline capture never happened, record it as a note and use what actually shipped. For every page/feature ID chosen in Phase 2, invoke the `quality-pendo-tag-audit` skill via the Skill tool to confirm it actually isolates the intended element. **Do not proceed to Phase 4 on an unaudited ID.** Fold the audit's findings into this launch's monitor file (Phase 6) — including any corrections made and whether a cutover needs sequencing per that skill's step 8.
 
 ### Phase 4 — Establish baseline
 
-Pull as much recent pre-launch history as is reasonably available for each validated metric — aim for 1 to 3 weeks, adapt to whatever actually exists (a brand-new surface may have none; use whatever comparable window you can find, or note there isn't one). Compute a simple mean and observed range for each. Note day-of-week or hour-of-day patterns only if they'd materially change how you read a partial day's numbers later — don't over-formalize this into a rigid methodology.
+If the PRD's baseline for a metric is a value with its window, or a baseline-capture I-row ran before cutover, start from that. If it says "first full period after Milestone 1" (or similar), there is no pre-launch history by design; say so and treat it as no real historical sample in Phase 5. Otherwise, pull as much recent pre-launch history as is reasonably available for each validated metric — aim for 1 to 3 weeks, adapt to whatever actually exists (a brand-new surface may have none; use whatever comparable window you can find, or note there isn't one). Compute a simple mean and observed range for each. Note day-of-week or hour-of-day patterns only if they'd materially change how you read a partial day's numbers later — don't over-formalize this into a rigid methodology.
 
 ### Phase 5 — Compute sample size and estimated duration
 
@@ -177,12 +179,9 @@ Part A asks "is it safe, and did the goal metric clear its bar?" Part B asks the
 
 ### Phase 9 — Extract the adoption and outcome metrics from the package
 
-Read, in order, and take every adoption or outcome metric they define:
-1. The PRD's `## Metrics and Learning Agenda` primary table (`Goal / Hypothesis | Signal | Metric | Baseline | Target | Source`). **Skip its guardrail table** - those are do-no-harm metrics and belong to Part A.
-2. `metrics_<slug>.md`, if present: `## Primary Metrics` (Formula / Baseline / Target bullets). Skip `## Counter-Metrics`.
-3. The PRD's `### Success Measure & Opportunity Sizing` table, for any adoption or outcome target not already covered.
+Read the PRD's `## Metrics and Learning Agenda` table (`ID | Role | Metric | Formula | Baseline | Target | Source | Instrumented?`) and take the M-n rows: M-1 (Primary) and any Supporting rows. **Skip the C-n (Counter) rows** - those are do-no-harm metrics and belong to Part A. The Measurement plan's first read and owner tell you when the first reading is due and who reads it.
 
-Use the package's metrics; don't invent your own. Classify each as `primary` (adoption: did people start and keep using it) or `outcome` (the result the feature exists to move). Record where each came from in `source_ref` (file plus section). Keep it to the metrics that matter, usually 2-5. If the package defines none, stop and say so, and point to `/metrics-definition` to define them first.
+Use the package's metrics; don't invent your own. Classify each as `primary` (adoption: did people start and keep using it) or `outcome` (the result the feature exists to move). Record where each came from in `source_ref` (file plus section and ID, e.g. `PRD_<slug>.md - Metrics and Learning Agenda, M-1`). If the PRD has no metrics block, stop and say so, and point to `/metrics-definition` to define them first.
 
 ### Phase 10 — Make each metric measurable the same way every time
 
@@ -191,9 +190,9 @@ For each metric, write a fixed `query`: `{"source": "pendo|databricks", "spec": 
 ### Phase 11 — Set the baseline and targets
 
 - **Pre-launch baseline** (`"method": "pre-launch"`) when the behavior already existed before launch (an old flow, a comparable surface): pull the same recipe over a pre-launch window (2-4 periods), record `value` and `window`.
-- **First-period baseline** (`"method": "first-period"`, `"value": null`) when the PRD says "NEW" or nothing comparable existed: the first full period that starts on or after launch becomes the baseline automatically when it is recorded (a partial launch week never does), labeled as such on the page. Don't make up a pre-launch number.
+- **First-period baseline** (`"method": "first-period"`, `"value": null`) when the PRD's baseline says "first full period after Milestone 1" (or launch), or nothing comparable existed: the first full period that starts on or after launch becomes the baseline automatically when it is recorded (a partial launch week never does), labeled as such on the page. Don't make up a pre-launch number.
 - **No baseline** (`"method": "none"`) only when neither is possible; the metric then reads `Below target` or `Hit target`, with no on-pace judgment.
-- **Target**: `{"value": <number>, "display": "<as the PRD states it, e.g. >= 70%>", "date": "YYYY-MM-DD"}`. Take the date from the PRD's horizon ("within 90 days of launch"); if none is stated, omit `date` (the default is launch + 90 days) and say so.
+- **Target**: `{"value": <number>, "display": "<as the PRD states it, e.g. >= 70%>", "date": "YYYY-MM-DD"}`. The PRD states targets with relative dates ("90 days after Milestone 1"); convert to a calendar date from the date that milestone reached customers. If none is stated, omit `date` (the default is launch + 90 days) and say so.
 
 ### Phase 12 — Write the scorecard and schedule its refresh
 
@@ -237,7 +236,7 @@ If you pulled pre-launch baselines in Phase 11, they're already in the metric en
 | Demanding perfect Pendo instrumentation before starting | Pick the best available proxy metric and say so; don't block the whole launch on ideal tagging |
 | Hand-editing a rendered page | The data file is the source of truth - edit it and run `render` |
 | Pulling a refresh with a different ID, window, or formula than the stored `query.spec` | Readings are only comparable if the recipe never moves; a real method change is labeled `METHODOLOGY CHANGE:` |
-| Putting PRD guardrail metrics on the adoption scorecard | Guardrails are do-no-harm - they belong to Part A |
+| Putting the PRD's counter-metrics (C-n) on the adoption scorecard | Counter-metrics are do-no-harm - they belong to Part A |
 | Inventing a pre-launch baseline for a brand-new behavior | Use `first-period`: the first full period after launch becomes the labeled baseline |
 | Writing the monitor file to a generic output folder when a product package exists | Phase 6 writes into the feature's package so it sits with the PRD, not in a disconnected folder |
 | Adding a calendar floor ("wait 14 days to be safe") on top of the computed N, without a stated statistical reason, and applying it to do-no-harm metrics that were never gated by that N to begin with | N is goal-metric-specific; do-no-harm runs on its own threshold/test logic. Evaluate the moment N is actually met — a large effect size resolving fast is a reason to check your math, not to add days |
@@ -261,5 +260,5 @@ If you pulled pre-launch baselines in Phase 11, they're already in the metric en
 - `quality-pendo-tag-audit` — invoked as a hard gate in Phase 3
 - `context-pendo-analytics` — underlying Pendo MCP tool reference
 - `workflow-prd-creation` — where the PRD this skill reads typically comes from
-- `workflow-metrics-definition` — defines the package's metrics when the PRD has none (Part B's prerequisite)
+- `workflow-metrics-definition` — defines the PRD's metrics block (package mode) when the PRD has none
 - `context-html-artifact` — the HTML contract both pages meet (the renderer handles it)

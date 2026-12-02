@@ -24,9 +24,9 @@ Never run `doc_sync.py sync-one`, `sync-folder`, `sync-all`, or `sync-back` from
 
 ## When to Use
 
-- User invokes `/project:publish-package`
+- User invokes `/publish-package`
 - User asks to "share" a product package or wants its Word links
-- After `/project:ship-it` or `/project:build`, when the PM needs URLs to hand to stakeholders or Jira
+- After `/ship-it` or `/build`, when the PM needs URLs to hand to stakeholders or Jira
 
 **When NOT to use:**
 - The PM wants a document put into Word for the first time, or wants Word refreshed from markdown - point them to the editor 3-dot menu ("Publish to Word" / "Sync with Word").
@@ -91,11 +91,11 @@ Two URLs feed the Jira Feature ticket:
 - **`PRD_{slug}.md`** → the Jira Feature's **Spec Reference** field (profile `fields.spec_reference`), the load-bearing field for downstream Teams comms.
 - **`press-release-internal.md`** → an "Internal Press Release" link in the Feature's description body.
 
-`/project:ship-it` Phase 7 option (a) runs the same `urls --json` lookup. For manual use: copy the URLs from the table and paste into `/jira:create --feature`.
+`/ship-it` phase 8 (Jira draft) option (a) runs the same `urls --json` lookup. For manual use: copy the URLs from the table and paste into `/jira-create --feature`.
 
 ## Related Skills
 
 - **workflow-doc-sync**: Reference for the low-level doc_sync maintenance CLI (operator-run only)
-- **prd-creation**: Creates PRDs that live in packages
+- **workflow-prd-creation**: Creates PRDs that live in packages
 - **ship-it / build**: Upstream workflows that create the package artifacts
 - **workflow-jira-home**: Consumes the Spec Reference URL when drafting the Jira Feature

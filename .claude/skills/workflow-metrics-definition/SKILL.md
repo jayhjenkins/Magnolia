@@ -1,11 +1,15 @@
 ---
 name: workflow-metrics-definition
-description: Use when a new product, feature or initiative needs its success metrics defined (for a PRD, a product package, a launch, or a team that lacks clear metrics) - works from North Star to journey to proxies to counter-metrics and produces 1-2 primary metrics with formulas, baselines and targets, supporting metrics, counter-metrics with thresholds, and a monitoring plan.
+description: Use when a new product, feature or initiative needs its success metrics defined (for a PRD, a product package, a launch, or a team that lacks clear metrics) - works from North Star to journey to proxies to counter-metrics and produces 1-2 primary metrics with formulas, baselines and targets, supporting metrics, counter-metrics with thresholds, and a monitoring plan. Inside a PRD it runs in package mode and writes only the PRD's metrics block and measurement requirements.
 ---
 
 # Metrics definition
 
 Answers "how will we know this worked?" before the work ships. The method runs from the company's North Star down to the feature: North Star, then the user journey, then measurable proxies, then counter-metrics, then a short prioritised list with exact definitions. Each step has a sub-skill that holds its method; open it when you reach that step (they are in `.claude/skills/<name>/SKILL.md`).
+
+There are two ways to run it. Standalone, it produces the full metrics document described below. Inside a product package's PRD phase it runs in **package mode** (its own section below): the same method, used as reasoning, with a small output written straight into the PRD.
+
+**Restraint.** Metric work tends to sprawl: every stage of the journey suggests another number, and each one looks reasonable on its own. A team acts on a few metrics it understands, not on fifteen it half-trusts. Prefer fewer metrics, each interpretable on its own and each tied to a decision; leave the rest as context or leave them out.
 
 ## Inputs
 
@@ -39,7 +43,7 @@ Use what the task gives. Where an input is missing, proceed on a stated assumpti
 
 ## Output
 
-In a product package, the file is `datasets/product/packages/<year>/<slug>/metrics_<slug>.md`. `workflow-launch-monitor` reads the `## Primary Metrics` section (the **Formula**, **Baseline** and **Target** bullets) and skips `## Counter-Metrics`, so keep those two headings and those bullet labels exactly. Outside a package, save where the task says; otherwise `datasets/product/agent-output/YYYY-MM-DD_<feature>-metrics.md`.
+In a product package, the file is `datasets/product/packages/<year>/<slug>/metrics_<slug>.md` (written in package mode only for Enable launches or on request). It is supporting work: the PRD's Metrics and Learning Agenda is the source `workflow-launch-monitor` reads, and when the two disagree the PRD wins. Outside a package, save where the task says; otherwise `datasets/product/agent-output/YYYY-MM-DD_<feature>-metrics.md`.
 
 ```markdown
 # Success Metrics: <Feature>
@@ -79,7 +83,23 @@ In a product package, the file is `datasets/product/packages/<year>/<slug>/metri
 - **Deep dive:** <when and on what, for example monthly cohort and segment review>
 ```
 
-**Feeding a PRD.** The PRD's Metrics and Learning Agenda stays short: the primary metrics become its success metrics, and the one or two most important counter-metrics become its guardrails. The full framework lives in `metrics_<slug>.md`. Product package documents keep the evidence conventions their templates define.
+**Feeding a PRD.** Use package mode, below. The PRD carries the metrics; this document, when it exists, holds the fuller reasoning behind them.
+
+## Package mode (inside a PRD)
+
+A counter-metric's "act if" names the action, and the action is something the team does (pause the rollout, talk to the customer, review the design), never a new limit or control placed on customers.
+
+Used by `workflow-prd-creation` in a product package's PRD phase. The output is the PRD's `## Metrics and Learning Agenda` block and the rows of its Measurement Requirements table, both shaped by `datasets/product/templates/prd-template.md`. Package conventions (evidence labels, IDs, no fabrication, run modes) are in `datasets/product/templates/README.md`.
+
+1. **Start from the outcome we actually want to drive.** Read the context brief, the one-pager's outcome line and the PRD's Why. Ask what a customer or the management company would call success, then find the metric closest to that outcome that the team can move and read early. That is M-1. The business model and North Star come from the brief and the company's own strategy documents; package mode needs no profile.
+2. **Reason through the method, don't write it out.** Steps 1-4 above (North Star chain, journey, proxies, counter-metrics) shape the choice. Only their conclusion appears, as the one-line **Why these metrics** chain.
+3. **Keep it small.** Exactly one primary, up to two supporting, one or two counter-metrics. A supporting metric earns its place by explaining M-1 (where it leaks, or who it reaches); a counter-metric by naming the harm most likely to follow, at a volume large enough to show a change; one whose expected count is too small to move (a handful of tickets a month) is replaced or dropped.
+4. **Check what exists before naming instruments.** Look at the shipped product's source code wherever your setup keeps it (a local checkout, GitHub, Azure DevOps) and at the analytics tool for existing events, pages and features, so instrument names match. Mark a metric `Yes` only when its source already returns data, otherwise `Needs: I-n`. Unshipped or old code is not a baseline or a source.
+5. **Write the measurement requirements.** One I-row per instrument to build or confirm, with its owner role and when it must exist: Milestone 1, or no later than the milestone whose metric it feeds. If the old flow will be removed or replaced, capturing its baseline before cutover is its own row. The aim is numbers readable the day Milestone 1 ships, with no scramble at the end. Choose a tagging approach that survives the change: explicit tracked events for dynamic or changing screens rather than click-tagging that breaks when the page moves.
+6. **Baselines and targets.** A baseline is a value with its window from data, or says how and when it is captured ("first full period after Milestone 1"). Targets use relative dates. With no measured baseline, the target is a direction and size relative to the first period, not a precise number; never rest a target on an open question. Counter-metric thresholds before launch are judgment values, labelled provisional, reset after the first full period.
+7. **Measurement plan.** When the first read happens and how often after, the owner role, and the decision each result informs.
+
+Metric targets are the PM's call: ask when interactive; in a background run write them marked *(proposed)*. Write `metrics_<slug>.md` only for an Enable launch or when asked; it must not contradict the PRD.
 
 ## What good looks like
 
@@ -88,7 +108,7 @@ In a product package, the file is `datasets/product/packages/<year>/<slug>/metri
 - Every metric has a numerator, denominator and period; nobody would compute it two ways.
 - 1-2 primary metrics, chosen for stated reasons; 3-5 supporting.
 - 2-3 counter-metrics per primary, each with a threshold.
-- Baselines from data or honestly marked as first-period; targets with dates.
+- Baselines from data or honestly marked as first-period; targets with dates (relative dates in a package).
 - A monitoring plan someone could run.
 
 ## Common mistakes

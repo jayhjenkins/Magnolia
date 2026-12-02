@@ -1,122 +1,106 @@
-# Fleet Skill Drafts: {FEATURE_NAME}
+# Fleet Skill Drafts: {Feature name}
 
 **Date:** {YYYY-MM-DD}
-**Status:** 🚧 DRAFT — pre-build, unvalidated. This is a v1 sketch of what a fleet skill would look like for this feature, written from the PRD's agentic use cases before any code exists. There is no expectation that it's correct, complete, or runnable — the point is to force the workflow to be thought through now, and to give Fleet a running start instead of a blank page.
+**Status:** DRAFT — pre-build, unvalidated. The jobs to be done design and engineering build from, each a person's job with its agent version, and a first sketch of the skills an AI agent would run for this feature, written before any code exists.
 
 <!--
-Shaped after Fleet's real skill format (hoai-v2, .claude/skills/build-fleet-skill/SKILL.md,
-read 2026-08-25) so the handoff is recognizable to the fleet team: YAML frontmatter, a Goal,
-CRITICAL guards, numbered Steps, values inlined directly in prose (no {{Variable}} placeholders).
-
-What's DIFFERENT from a production skill, on purpose:
-  - No CLI commands or endpoint names — those don't exist yet. Steps describe capabilities in
-    plain language ("retrieves the association's current configuration"), not tool calls.
-  - No fixtures, no QA validation, no Jira/PR. Fleet's own `build-fleet-skill` pipeline (live API
-    verification, SDK/CLI wiring, fixture generation, QA gate against a live tenant) is what turns
-    this draft into something real, once the feature is actually built.
-  - Marked DRAFT throughout so nobody mistakes this for a shipped or even buildable skill.
-
-What's the SAME as production convention, because these are genuine product decisions worth
-making now rather than later:
-  - Halt/refusal prose never names a human recipient — the skill describes what it found and
-    stops; it doesn't know who reviews the note.
-  - Org-specific knobs (dollar thresholds, voice policy, consent rules) are called out separately
-    and default to "policy layer, not skill" unless there's a specific reason to inline them.
-  - Trigger surface is one of: chat-initiated, action-item-triggered, orchestrator-dispatched.
+Readers: design and engineering, who build the screens and APIs from the jobs to be done; the agent team that builds production skills; and the PM.
+The Jobs to be done section is written for the PRD. Phase 4 moves it into the PRD's Jobs to be done section and replaces it here with one line: "The jobs to be done now live in the PRD: [PRD_{slug}.md](PRD_{slug}.md#jobs-to-be-done)."
+The skill drafts force the agent's workflow to be thought through now, and give the skill-building team a running start instead of a blank page. They are not a spec to implement literally: that team's own build process (live API checks, fixtures, QA) turns a draft into a real skill once the feature exists.
+Great: each job shows what the person, and the agent acting for them, reads, decides and does, so design and engineering can build for it; each draft reads like a skill that team would recognise, with guards drawn from real failure modes. Adequate: jobs and steps restate the use case without the decisions and stopping points.
+The draft shape mirrors the production skill format (frontmatter, Goal, CRITICAL Guards, numbered Steps, values written into the prose) so the handoff is familiar. What differs on purpose: no command or endpoint names, since none exist yet; steps describe capabilities in plain language. No fixtures, no validation claims.
+One draft per agent-executed job; two jobs that share entities and decisions are modes of one skill. Jobs only a person or the PM does get no draft.
+Once the PRD exists, each draft cites the PRD's job to be done and requirement IDs.
+Length: about 1,500 words across all jobs to be done as a guide, with the three or four that put distinct demands on the product in full and any near-repeat as a few lines on what differs; about 60 to 120 lines per draft. Italic notes are guidance and do not appear in the finished file.
 -->
 
----
+## Jobs to be done
 
-## How to Use This Document
+*Moves to the PRD in phase 4. The table covers every use case across the whole initiative, one short line each. Each job is a real person's job first, then how an agent does it for them. Full jobs only for those that put distinct demands on the product, not one per use case; a speculative job becomes an open question. No job adds a control between a customer and their own message or action that nobody asked for.*
 
-**For the PM:** writing each draft below is the point, not just reading it back. If a step is hard to write in plain English, that's a sign the scenario in `ai-agent-scenarios.md` is underspecified — fix it there, not here.
+### Agent version of each use case
 
-**For the Fleet team:** treat each draft as a strawman skeleton, not a spec to implement literally. Your own `build-fleet-skill` pipeline still runs in full — live API verification, the real SKILL.md, fixtures, QA validation. This draft exists so you're starting from "here's roughly the shape" instead of "here's a PRD, please reverse-engineer the agent workflow yourself."
+| Brief use case | On behalf of | What the person does | What an agent does for them | Could the shipped product support it today? |
+|---|---|---|---|---|
+| {job from the brief} | {resident, board member, community manager, ...} | {the human path} | {the agent's version, or "No agent version: {why}"} | Yes / Partly / No |
 
----
+### {Job name}
 
-## Skill Draft 1: {Scenario Title}
+- **Who has this job:** {the person: resident, board member, community manager, ...}
+- **Job to be done:** {the outcome they want, in their situation, and why it matters to them}
+- **Trigger:** {what starts it: a need, a request, an event or a schedule}
+- **What they need to know:** {the information the person, or an agent acting for them, must be able to get, in plain language}
+- **Steps:**
+  1. {what happens first}
+  2. {next}
+  3. {how it finishes and what the person sees or is told}
+- **What can go wrong:** {the failures that matter, and what should happen in each}
+- **With an agent:** {how an agent does this job for that person: the authority it acts with, what it may do alone, where it hands back, and anything it does differently from the person, such as doing steps in one go}
+- **What this asks of the product and its API:** {"Agent can..." capabilities; speed, volume or audit needs}
 
-> Maps to Scenario {N} in `ai-agent-scenarios.md`. DRAFT — unvalidated, pre-build.
+## Skill Draft 1: {Job title}
+
+> DRAFT — pre-build, unvalidated. Maps to: {PRD job to be done name; R-n ids, once the PRD exists}.
 
 ```yaml
 ---
-name: {kebab-case-action-verb-name}
-description: "Use when {trigger, in plain English — e.g. 'a community's monthly digest is due and the community manager wants a drafted email ready to review'}."
+name: {kebab-case name from the job's own verb, e.g. draft-community-digest}
+description: "Use when {the trigger, in plain English}."
 status: draft — not yet buildable, no live API to verify against
 ---
 ```
 
+### Job to be done
+
+*Two or three sentences naming the job to be done this draft implements: the job, whose authority the agent acts with, and how fast the person expects a result (realtime, interactive, or background).*
+
 ### Goal
 
-{1-2 sentences: what this skill accomplishes, in plain English. E.g. "Draft a resident-facing monthly digest email from the community's feed activity, using the community's brand voice, and hold it for the community manager to review and send."}
+{One or two sentences: what this skill accomplishes.}
 
 ### Trigger Surface
 
-{One of: chat-initiated (a user asks the agent directly) / action-item-triggered (a workflow step routes to it) / orchestrator-dispatched (a parent skill invokes it for one of its own steps) — or name more than one if the scenario supports it.}
+{Chat-initiated (a person asks the agent), action-item-triggered (a workflow step routes to it), orchestrator-dispatched (a parent skill calls it), or more than one. Pick from the job, not by default.}
 
 ### CRITICAL Guards
 
-{The hard stops, inlined as concrete rules — not placeholders. Never name a human recipient: the skill halts and adds a note describing what it found; it doesn't know who reviews it.}
+*The hard stops, as concrete rules drawn from the job's failure modes. A guard never names a person or team to hand off to: the skill halts and leaves a note describing what it found, because it does not know who reads the note.*
 
-- **Never:** {action the skill must not take, and the condition that makes it a hard stop}
-- **If {condition}:** {halts with a note describing what it found — no named recipient}
-- ...
+- **Never:** {action the skill must not take, and when}
+- **If {condition}:** halts and leaves a note describing what it found.
 
 ### Steps
 
-{Numbered, imperative, plain English — derived from the scenario's steps in `ai-agent-scenarios.md`. Describe capabilities, not CLI calls or endpoints (those don't exist yet).}
+*Numbered, imperative, plain English. Describe capabilities ("retrieves the association's current configuration"), not commands or endpoints.*
 
-1. {First step}
-2. {Next step}
-3. {Next step}
-...
+1. {Step}
 
 ### Org-Specific Knobs
 
-{Values that would plausibly vary by management company. Default assumption: these live in the policy layer, not inlined into the skill, unless there's a specific product reason.}
+*Values that plausibly differ by management company. Default to the policy layer unless there is a product reason to write the value into the skill.*
 
 | Knob | Likely default | Policy layer or inlined? |
-|------|-----------------|---------------------------|
-| {knob} | {default value} | Policy layer (default) |
+|------|----------------|--------------------------|
+| {knob} | {default} | Policy layer |
 
 ### Capabilities This Skill Will Need
 
-{Pulled straight from the API Requirements in `ai-agent-scenarios.md` (Task 3) — plain language, no endpoint shape. These don't exist yet; that's expected at this stage.}
+*Plain language. Once the PRD exists, each maps to an "Agent can..." requirement (R-n).*
 
-- {Capability}
-- ...
+- {Capability} (R-n)
 
 ### Candidate Test Scenarios
 
-{One happy path, one refusal/halt, one edge case — mirrors the shape Fleet's own fixtures will eventually take, without inventing fixture JSON.}
-
-- **Happy path:** {use case} → {expected behavior}
-- **Refusal / halt:** {use case} → {expected behavior}
-- **Edge case:** {use case} → {expected behavior}
+- **Happy path:** {situation} → {expected behaviour}
+- **Refusal / halt:** {situation} → {expected behaviour}
+- **Edge case:** {situation} → {expected behaviour}
 
 ### Open Questions
 
-{Anything the PM doesn't have a confident answer to yet.}
-
-- {Question}
-
----
-
-## Skill Draft 2: {Scenario Title}
-
-{Same structure as Skill Draft 1}
-
----
-
-## Skill Draft 3: {Scenario Title}
-
-{Same structure as Skill Draft 1}
-
----
+- {Question the PM cannot yet answer confidently}
 
 ## Changelog
 
-| Date | Changes | By |
-|------|---------|-----|
-| {YYYY-MM-DD} | Initial drafts from ai-agent-scenarios.md | |
+| Date | Change | By |
+|------|--------|----|
+| {YYYY-MM-DD} | Initial drafts | |

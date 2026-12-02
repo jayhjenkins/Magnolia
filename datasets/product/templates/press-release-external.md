@@ -1,84 +1,30 @@
-# {PRODUCT_NAME} — External Press Release
+# External press release: shape and guidance
 
-**STATUS:** {Draft / Final}
+This file describes the artifact; it is not filled in. Write `press-release-external.md` as a real press release, following the shape below.
 
-> Working-backwards press release for external / customer-facing audiences.
+**Reader and purpose.** A customer who has never seen the product: management-company staff, a board member or a resident, whichever the feature is for. Written before the build, it tests whether the value can be said simply. If it cannot, the idea is not clear yet, and that is worth telling the PM.
 
----
+**What great looks like.** A reader finishes the first paragraph knowing what changed for them and why it matters, and the rest reads like news rather than a feature list. Adequate is accurate but generic: it could describe any product.
 
-## Headline
+**Length.** About 400 to 600 words.
 
-**{HEADLINE — captures outcome, not feature}**
+## Shape
 
-### Subheadline
+The output has no section headers, tables or fill-in bullet lists. In order:
 
-{One sentence expanding on headline — conveys the benefit in plain language}
+1. **Headline** as the document's only heading (`# ...`): the customer outcome, not the feature name.
+2. **Subhead** (optional): one italic sentence that adds the main benefit.
+3. **Dateline and lead paragraph**: `**{City}** —` then who is announcing what, for whom, and the outcome, in two or three sentences. Use the company name the package's sources use; do not invent a city or date.
+4. **Body paragraphs**, usually three or four:
+   - the problem in the customer's own words, drawing on the brief's customer voice;
+   - what the customer can now do, described as an experience, not a list of features;
+   - what the management company gains (staff time, retention, the satisfaction of the boards and residents it serves, an edge in winning associations), stated outright even when the user is a resident or board member;
+   - how to get it, if known.
+5. **Quotes**: one from the company, one from a customer persona. Each is labelled *(simulated quote)* right after the attribution, and the customer quote is attributed to a role, not an invented person or company.
+6. **Closing**: a call to action (where to learn more or how to get started) and, if the sources have one, a one-sentence company boilerplate.
 
----
+## Guidance
 
-## Opening
-
-**{CITY}, {DATE}** — {COMPANY_NAME}, {brief company descriptor}, today announced {PRODUCT_NAME}, {one-sentence description of what was launched and for whom}.
-
----
-
-## Problem
-
-{Customer pain, in their language. Describe the world before this product exists. Use concrete, relatable scenarios. Avoid jargon. Two to four sentences.}
-
----
-
-## Solution
-
-{Product described as experience, not as a list of features. Explain what the customer can now do that they could not do before. Focus on outcome, not mechanism. Two to four sentences.}
-
----
-
-## Value to the Management Company
-
-{State plainly what the management company -- our buyer -- gains from this: operational efficiency, staff time saved, retention/expansion, the client/board/homeowner satisfaction they are accountable for, or a competitive edge when winning new associations. Write it in the management company's language, no jargon. If the primary user is a resident or board member, make the management-company benefit explicit, not implied. Two to three sentences.}
-
----
-
-## Key Benefits
-
-| # | Benefit |
-|---|---------|
-| 1 | {Measurable outcome or capability — e.g., "Reduce onboarding time from weeks to hours"} |
-| 2 | {Second outcome — different dimension of value} |
-| 3 | {Third outcome — addresses a distinct pain point} |
-| 4 | {Optional fourth outcome — delight or differentiation} |
-
----
-
-## Customer Quote
-
-> "{Simulated quote from target persona. Use first person. Describe the before/after. Express relief, delight, or empowerment. Two to three sentences.}"
->
-> — **{PERSONA_NAME}**, {PERSONA_TITLE} at {PERSONA_COMPANY}
-
----
-
-## Call to Action
-
-{What should the reader do next? Be specific. Include placeholder for URL, signup, waitlist, or contact information.}
-
-- **Learn more:** {URL}
-- **Get started:** {URL or action}
-- **Contact:** {EMAIL or sales link}
-
----
-
-## About {COMPANY_NAME}
-
-{Boilerplate company description. Two to three sentences covering mission, scale, and relevance. This should be reusable across press releases.}
-
-For more information, visit {COMPANY_URL}.
-
----
-
-## Changelog
-
-| Date | Changes | By |
-|------|---------|-----|
-| {YYYY-MM-DD} | Initial draft created | |
+- No jargon. A customer with no product knowledge should understand every sentence.
+- Every claim traces to the context brief or the PM. No targets or numbers that the evidence does not give; at most one sentence on the outcome we expect.
+- Keep it consistent with the PRD once one exists. If the PRD changes what ships, correct the release.

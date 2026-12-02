@@ -100,3 +100,31 @@ def test_nonzero_exit_not_marked(tmp_path, monkeypatch):
     f, _ = _setup(tmp_path, monkeypatch, "", rc=1)
     assert tem.process_transcript(str(f)) == 1
     assert not tem.is_processed("datasets/meetings/m.md")
+
+
+# ── opt-in package-update trigger ──────────────────────────────────────────
+
+def _package(root, slug, status):
+    d = root / "datasets" / "product" / "packages" / "2026" / slug
+    d.mkdir(parents=True)
+    (d / f"PRD_{slug}.md").write_text(f"# X\n\n**Status:** {status}\n", encoding="utf-8")
+
+
+def test_package_update_clause_off_by_default(tmp_path, monkeypatch):
+    monkeypatch.setattr(tem, "PM_OS_DIR", tmp_path)
+    _package(tmp_path, "alpha-feature", "🚧 Drafting")
+    monkeypatch.setattr(tem.profile_lib, "config", lambda root=None: {})
+    assert "ACTIVE PRODUCT PACKAGES" not in tem._prompt(tmp_path / "m.md")
+
+
+def test_package_update_clause_lists_only_active_packages(tmp_path, monkeypatch):
+    monkeypatch.setattr(tem, "PM_OS_DIR", tmp_path)
+    _package(tmp_path, "alpha-feature", "🚧 Drafting")
+    _package(tmp_path, "beta-feature", "🏃 Actionable")
+    _package(tmp_path, "gamma-feature", "🔒 Closed")
+    monkeypatch.setattr(tem.profile_lib, "config", lambda root=None: {"meeting_package_updates": True})
+    p = tem._prompt(tmp_path / "m.md")
+    assert "ACTIVE PRODUCT PACKAGES: alpha-feature, beta-feature" in p
+    assert "gamma-feature" not in p
+    assert "workflow-package-update" in p
+    assert p.rstrip().endswith("could not be read)")  # status-line instructions stay last

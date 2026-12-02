@@ -1,49 +1,37 @@
-# {PRODUCT_NAME}
+# {Feature name}
 
-**{Tagline — one sentence that captures the value}**
+**{Tagline: one sentence that captures the value}**
 
----
+<!--
+Reader: a leader or colleague deciding in ten minutes whether this is worth backing. It is the pitch, condensed from the press releases.
+Great: someone who reads only this page can explain the feature, who it is for and why it matters. If it cannot fit on one printed page, the vision is not clear yet.
+Italic notes are guidance and do not appear in the finished page.
+-->
 
 ## Target Audience
 
-{Named customer segment with key characteristics — not "everyone"}
+{A named customer segment with its key characteristics, not "everyone".}
 
 ## The Problem
 
-{Problem statement in 2 sentences. What is the customer's pain? Why does the current solution suck?}
+{Two sentences: the customer's pain, and why today's workaround falls short.} [E#]
 
 ## The Solution
 
-{Solution statement in 2 sentences. What does the user experience after this exists? Describe as an outcome, not a feature list.}
+{Two sentences: what the customer experiences once this exists, as an outcome, not a feature list.}
 
 ## Value to the Management Company
 
-> State plainly, in 1-2 sentences, what the management company (our buyer) gains: operational efficiency, staff time saved, retention/expansion, the client/board/homeowner satisfaction they are accountable for, or a competitive edge when winning new associations. If the primary user is a resident or board member, make the management-company benefit **explicit**, not implied.
+*One or two sentences on what our buyer gains, stated outright even when the user is a resident or board member.*
 
-{Value to the management company goes here.}
+{Value to the management company.}
 
 ## Key Differentiators
 
-1. **{Differentiator 1}** — {Why this matters to the customer}
-2. **{Differentiator 2}** — {Why this matters}
-3. **{Differentiator 3}** — {Why this matters}
+*Up to three.*
 
-## Success Metrics
+1. **{Differentiator}** — {why it matters to the customer}
 
-| Metric | Target | Baseline |
-|--------|--------|----------|
-| {Metric 1} | {Target value} | {Current value} |
-| {Metric 2} | {Target value} | {Current value} |
-| {Metric 3} | {Target value} | {Current value} |
+## Outcome We Expect
 
-## Timeline & Key Milestones
-
-| Milestone | Target Date |
-|-----------|-------------|
-| {Milestone 1} | {Date/Quarter} |
-| {Milestone 2} | {Date/Quarter} |
-| {Milestone 3} | {Date/Quarter} |
-
----
-
-*This document should fit on one printed page. If it can't, the vision isn't clear enough.*
+{One sentence on the outcome. Metrics and targets are set in the PRD.}

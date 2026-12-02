@@ -1,197 +1,173 @@
-# {PROJECT_NAME}
+# {Feature name}
 
 **Product Requirements Document**
 
-**STATUS:** 🚧 Drafting
+**Status:** 🚧 Drafting
 
-> {One to three line description of the project or initiative for the reader's quick context.}
+> {One to three lines: what this is, who it is for, and the outcome it delivers.}
 
----
+<!--
+Readers: engineers and designers build from it, the PM steers with it, go-to-market staff read Why, Use Cases, Milestones and Launch Size.
+A great PRD lets an engineer start Milestone 1 without a meeting: each requirement appears once, every milestone is a slice someone can see working, and the numbers are readable the day Milestone 1 ships. An adequate one is complete but makes the reader assemble that picture.
+Length: as long as the content needs and no longer. Around 3,000 words without the Jobs to be done section is typical, and that section usually takes about 1,500 more; a small feature needs far less. These are guides, not caps: a few hundred words over is fine when every part earns its place, and padding is cut at any length. Write in full, plain sentences in the customer's language; clipped fragments, stacked qualifiers and internal jargon make a PRD hard to read. Milestones cover the whole initiative as it is understood today, including later channels or phases the vision documents describe, with later ones written more briefly. Cite the context brief's [E#] ids; follow the labels and ID rules in templates/README.md. Italic notes below are guidance and do not appear in the finished PRD.
+-->
 
 ## Background
 
-{Add context or additional details about why this project exists and what problem it solves.}
+*Why this exists and what problem it solves, in two or three short paragraphs. Plain language; no requirements here.*
 
-## Value to the Management Company
+## Discovery
 
-> State plainly what the management company (our buyer) gains from this. Tie it to the business outcomes they care about: operational efficiency, staff time saved, retention/expansion, the client/board/homeowner satisfaction they are accountable for, or a competitive edge when winning new associations. If the primary user is a resident or board member, make the management-company benefit **explicit**, not implied -- do not leave it to be inferred.
+*The evidence, compact: the four to eight strongest findings as short bullets, each citing `[E#]`. End with what customers can and cannot do in the shipped product today.*
 
-{Value to the management company goes here -- 1-2 sentences.}
+- {Finding} [E#]
+- **In the product today:** {what customers can and cannot do now that bears on this} [E#]
 
-## Key Resources & Links
+## Why
 
-| Resource | Link |
-|----------|------|
-| Experience Design & Content (Figma) | |
-| Architecture & Technical Design Docs | |
-| Project Plan / Tracking (JIRA) | |
-| Additional Links | |
+### Value to the Management Company
 
----
+*One or two sentences on what our buyer gains: staff time, retention or expansion, the satisfaction of the boards and residents they answer to, or an edge in winning new associations. When the main user is a resident or board member, state the management-company benefit outright.*
 
-## Objectives / Goals
+### Objectives
 
-### For {Customer / Partner / Developer / etc.}
+*One customer statement for each primary persona, side by side in one table: a column per persona, read top to bottom as that person's story. Feelings come from customer voice in the evidence, or are left TBD.*
 
-> {Summary objective / customer statement}
+| | {Persona, e.g. Board member} | {Persona, e.g. Community manager} |
+|---|---|---|
+| **I am** | {a narrow description of this person} | |
+| **I'm trying to** | {the outcome they want} | |
+| **But** | {the problem or barrier} | |
+| **Because** | {the root cause} | |
+| **Which makes me feel** | {from customer voice [E#], or TBD} | |
 
-| Element | Description |
-|---------|-------------|
-| **I am** | {A narrow description of the customer (not you!) that highlights their motivations, attributes and/or characteristics} |
-| **I'm trying to** | {Desired outcome} |
-| **But** | {Problem/barrier} |
-| **Because** | {Root cause} |
-| **Which makes me feel** | {Emotion} |
+### Opportunity
 
-### Success Measure & Opportunity Sizing
+*Who and how many are affected, from evidence or labelled (estimate). Then one line pointing at the primary metric.*
 
-{A criteria or metric which will indicate whether the above objective/goal is successful. Can also include or be limited to an overall Acceptance criteria for the project or product. Includes a rough opportunity sizing which could link to a full analysis spreadsheet.}
+{Reach and opportunity.} Success is measured by **M-1** (see Metrics and Learning Agenda).
 
-| Dimension | Metric/Target |
-|-----------|---------------|
-| User Experience | |
-| Technical Capabilities | |
-| Opportunity Sizing | |
+## Use Cases
 
----
+*Written in the customer's language, in full sentences. A reader who has never seen the product should understand each one. The customer statements under Objectives already say who the people are; do not add a persona table.*
 
-## Use Cases & Input Goals
+### In scope
 
-### In Scope
+*Each use case gets a short name and two or three sentences: who does what, in what situation, and what they get from it.*
 
-{In scope use cases and input goals to be supported with a short description}
+| ID | Use case |
+|---|---|
+| UC-1 | **{Short name}:** {Who does what, in what situation, and the outcome, in plain sentences.} |
 
-| Use Case ID | Description |
-|-------------|-------------|
-| UC-1 | |
-| UC-2 | |
-| UC-3 | |
+### Agent coverage
 
-### Agent / API Scenario Coverage
+*Every use case is also considered for an AI agent acting for one of the people it serves. This table makes the team answer, in one short line each, who the agent would be acting for, what its version of the job is, and whether the product can support it today. "No agent version" is a valid answer when it is true; say why.*
 
-> Every capability described above should also be evaluated for agent and API consumers. For each use case, note whether full API coverage exists, and capture any agent-specific scenarios that differ from the human-user path.
+| Use case | On behalf of | What the person does | What an agent does for them | Can the product support the agent today? |
+|---|---|---|---|---|
+| UC-1 | {resident, board member, community manager, ...} | {the human path} | {the agent's version of the job, or "No agent version: {why}"} | Yes / Partly / No, built here (R-n) |
 
-| Use Case ID | Human Scenario | Agent / API Scenario | Full API Coverage? | Notes |
-|-------------|----------------|----------------------|--------------------|-------|
-| UC-1 | {Human user flow} | {Equivalent API / agent flow} | Yes / No / Partial | |
-| UC-2 | | | | |
-| UC-3 | | | | |
+### Jobs to be done
 
-{Add any agent-only or API-only scenarios that do not have a direct human-user counterpart.}
+*The product narrative: the few jobs that matter most, each walked step by step for the person who has it. Every job is a real person's job first (a resident, a board member, a community manager) and each also says how an agent would do it for that person. Engineering designs the screens and the APIs from this section, so it shows what has to be known, decided and done, not screen clicks. About 1,500 words in total is typical. Write in full the jobs that put distinct demands on the product, usually three or four; the use case and agent coverage tables already cover everything else. A job that mostly repeats another is a few lines on what differs; a speculative one becomes an open question. No job adds a control between a customer and their own message or action that nobody asked for (templates/README.md, No new gatekeeping). Describe capabilities, never API shapes: no endpoints, payloads or schemas; engineering owns those.*
 
-| Agent / API Scenario ID | Description | API Coverage | Notes |
-|-------------------------|-------------|--------------|-------|
-| API-1 | | | |
-| API-2 | | | |
+#### {Job name}
 
-### Out of Scope
+*Use case: UC-n. Requirements: R-n, R-n.*
 
-{Items that are explicitly out of scope}
+- **Who has this job:** {the person: resident, board member, community manager, ...}
+- **Job to be done:** {the outcome they want, in their situation, and why it matters to them}
+- **Trigger:** {what starts it: a need, a request, an event or a schedule}
+- **What they need to know:** {the information the person, or an agent acting for them, must be able to get, in plain language}
+- **Steps:**
+  1. {what happens first}
+  2. {next}
+  3. {how it finishes and what the person sees or is told}
+- **What can go wrong:** {the failures that matter, and what should happen in each}
+- **With an agent:** {how an agent does this job for that person: the authority it acts with, what it may do alone, where it hands back, and anything it does differently from the person, such as doing steps in one go}
+- **What this asks of the product and its API:** {the capabilities this job depends on, as R-n references, plus anything about speed, volume or audit the design must respect}
+
+### Out of scope
+
+*Things this initiative will not do, with the reason. Later milestones are not out of scope; they belong in Milestones.*
 
 | Item | Reason |
-|------|--------|
+|---|---|
 | | |
 
-### Non-Goals
+### Non-goals
 
-> Non-goals are distinct from out-of-scope items. Out-of-scope items are simply not part of this effort. Non-goals define what this product **explicitly does not aim to do**, even if someone might reasonably expect it to. Stating non-goals prevents misaligned expectations and scope drift.
+*What this product does not aim to do even though someone might expect it to.*
 
-| Non-Goal | Why It Is a Non-Goal |
-|----------|----------------------|
+| Non-goal | Why |
+|---|---|
 | | |
-
----
 
 ## Requirements
 
-> **Priority Key (Build Phase):**
-> - **[P0] Foundation phase** — Core capabilities that everything else depends on. Ships first.
-> - **[P1] Expansion phase** — Capabilities that broaden reach, cover more use cases, or add integrations. Ships second.
-> - **[P2] Polish phase** — Refinements, optimizations, and delighters that round out the experience. Ships third.
->
-> All three phases ship. Priority determines **sequence**, not whether something gets built.
->
-> **Slice, don't stack.** Each milestone should map to at least one shippable slice in the Shipping Strategy below. Sequence requirements to deliver customer value early and often -- not to complete a horizontal layer before anyone can use anything.
->
-> Note: Include concept mock-ups, designs, functional flow diagrams as helpful. Note external dependencies.
+*Each requirement listed once, with a stable ID, grouped by capability, in one or two sentences with no stacked parentheses. Say what must be true for the customer, not how to build it. Detail goes on Milestone 1; a later milestone's requirements are one line each until it is next. A requirement comes from customer evidence or a PM decision, including the brief's PM direction. An idea from an internal discussion, or the way existing or unfinished code works, is not a requirement: record it as an open question until the PM confirms it. The No new gatekeeping rule in templates/README.md applies. Keep code identifiers, flags and file names out of this section, apart from Measurement Requirements. When a requirement hides a large or uncertain piece of work, say so in the row and carry the unknown as an open question; a Milestone 1 requirement that needs another team or new infrastructure also gets a short size note and an open question naming the owner. Milestones decide the order; this section does not.*
 
-### Milestone 1: {Name/Summary}
+### {Capability}
 
-| P | Dependent Teams | User Story / Requirement | Acceptance Criteria / Expected Behavior | Figma | JIRA |
-|---|-----------------|--------------------------|----------------------------------------|-------|------|
-| P0 | {Your Team}, {Another Team} | In order to accomplish X, we will build Y. | How we know the requirements are met. | | |
-| P1 | | | | | |
-| P2 | | | | | |
+| ID | Requirement | Accepted when |
+|---|---|---|
+| R-1 | {what the product must do, for whom} | {observable check} |
 
-### Milestone 2: {Name/Summary}
+### Agent capabilities
 
-| P | Dependent Teams | User Story / Requirement | Acceptance Criteria / Expected Behavior | Figma | JIRA |
-|---|-----------------|--------------------------|----------------------------------------|-------|------|
-| P0 | | | | | |
-| P1 | | | | | |
-| P2 | | | | | |
+*What the product must let an agent do, drawn from the jobs to be done above. One line each, "Agent can [verb] [object] to [outcome]", pointing to its scenario rather than restating it. Capabilities, not API shapes or endpoints.*
 
----
+| ID | Requirement | Accepted when |
+|---|---|---|
+| R-{n} | Agent can {verb} {object} to {outcome}. | {observable check} |
 
-## Build Sequence
+### Measurement Requirements (ship in Milestone 1, or before the slice they measure)
 
-> Everything in this PRD ships. The build sequence determines the **relative priority** in which capabilities are delivered, not whether they are delivered. Each phase builds on the previous one, and all phases are planned from the start.
->
-> **Two lenses, reconciled.** The Shipping Strategy below is the *delivery* lens -- vertical slices that put working software in a customer's hands and answer "when does a customer first get value?" The Foundation/Expansion/Polish phases are the *build-order* lens. Ambition governs *what* we build (aim high); slicing governs *when* a customer gets it (ship small, validate, iterate). Each slice cuts across the phases.
+*Check the product source code and the analytics tool first, so names match what exists and each row says whether it is built or only confirmed. A baseline that must be captured on the old flow before cutover is its own row.*
 
-### Shipping Strategy -- Vertical Slices
+| ID | Instrument | Type | Properties | Feeds | Owner | Must exist by | Accepted when |
+|---|---|---|---|---|---|---|---|
+| I-1 | {event, page, feature or table name} | {track event / page / feature / backend record / baseline capture} | {properties carried} | {M-1, C-1} | {role} | {Milestone 1, or before cutover} | {query returns data in the analytics tool} |
 
-> Do not wait for the whole build to be done to put it in front of a customer. A **slice** is a thin, end-to-end cut through the whole stack (not a horizontal layer) that a named audience can actually use and benefit from. Ship the thinnest valuable slice first, learn from it, then widen. Framed by *who gets it and when*, not by calendar dates.
+## Milestones
 
-| Slice | What the customer can do end-to-end (the value) | Who gets it first (dogfood / design partner / early adopter / GA) | What we validate before widening |
-|-------|--------------------------------------------------|-------------------------------------------------------------------|----------------------------------|
-| Slice 1 (thinnest shippable) | | | |
-| Slice 2 | | | |
-| Slice 3 | | | |
+*Milestones are how the work is sliced, and their order is the build order. Each one is something a user can see working end to end, lists the requirement IDs it delivers, and is self-contained enough to translate directly into the units that engineering's spec system creates and runs. Milestone 1 is the thinnest slice that delivers real value on its own; a horizontal layer ("backend first") is not a milestone.*
 
-> **Slice 1 must deliver standalone customer value.** If no customer could use it and benefit on its own, it is not a slice -- it is a layer. Map each slice's requirements back to the Foundation/Expansion/Polish phases below.
+### Milestone 1: {name}
 
-### Foundation (P0)
+- **A user can:** {the end-to-end outcome, in one or two sentences}
+- **First audience:** {internal / design partners / early adopters / everyone}
+- **Delivers:** R-1, R-2, I-1
+- **Depends on:** {other teams or existing pieces, or none}
+- **Learn before widening:** {what we check before Milestone 2}
 
-> The structural core. These capabilities must land first because everything else depends on them. Focus: get the architecture right, deliver the primary user path end-to-end.
+### Milestone 2: {name}
 
-| Seq | Requirement / Capability | Depends On | Target Milestone | JIRA |
-|-----|--------------------------|------------|------------------|------|
-| F-1 | | — | | |
-| F-2 | | F-1 | | |
-| F-3 | | | | |
+- **A user can:**
+- **First audience:**
+- **Delivers:**
+- **Depends on:**
+- **Learn before widening:**
 
-### Expansion (P1)
+## Metrics and Learning Agenda
 
-> Broaden the product surface. These capabilities extend the foundation to more use cases, user types, integrations, or platforms. They ship once the foundation is stable.
+*Start from the outcome we want to drive. Exactly one primary metric, up to two supporting, one or two counter-metrics, each one interpretable on its own. Targets use relative dates ("90 days after Milestone 1"), never calendar dates.*
 
-| Seq | Requirement / Capability | Depends On | Target Milestone | JIRA |
-|-----|--------------------------|------------|------------------|------|
-| E-1 | | F-{n} | | |
-| E-2 | | | | |
-| E-3 | | | | |
+**Why these metrics:** {feature metric} -> {intermediate} -> {North Star}. {One sentence.}
 
-### Polish (P2)
+| ID | Role | Metric | Formula | Baseline | Target | Source | Instrumented? |
+|----|------|--------|---------|----------|--------|--------|---------------|
+| M-1 | Primary | | numerator / denominator, period | value + window, or how and when we get it | value by relative date | named event, page, feature or table | Yes / Needs: I-n |
+| M-2 | Supporting | | | | | | |
+| C-1 | Counter | what could get worse | | | acceptable range; act if {threshold} | | |
 
-> Refinement and delight. These capabilities improve performance, add convenience features, and smooth rough edges. They ship once expansion is in place.
-
-| Seq | Requirement / Capability | Depends On | Target Milestone | JIRA |
-|-----|--------------------------|------------|------------------|------|
-| R-1 | | E-{n} | | |
-| R-2 | | | | |
-| R-3 | | | | |
-
----
+### Measurement plan
+- **First read:** when, then how often, until when. Owner: {role}.
+- **Decision it informs:** what we do if M-1 hits target, falls short, or a counter-metric breaches.
 
 ## Launch Size
 
-> How much the go-to-market teams need to prepare. Size by **customer impact**, not engineering effort. Go-to-market teams use it after the build to pick launch tactics. ship-it copies it into the Jira Feature as a one-line note.
->
-> - **Notify** -- a change customers will see. Needs release notes and demo orgs enabled.
-> - **Show** -- changes a customer workflow; we want to demo it. Adds a product sneak peek, talk track, Pendo tour, and troubleshooting FAQ.
-> - **Enable** -- customers need help or setup to use it. Adds everything in Show, plus the extras below when they apply.
->
-> **Keep every answer short.** Size row: the size only. Why row: 10 words or fewer. Add-on rows: start with Yes, No, TBD, or N/A, then at most 10 words of reason with the source in brackets, e.g. `Yes - MC must enable board roles (PRD F-2)`. No paragraphs.
+*How much the go-to-market teams need to prepare, sized by customer impact (definitions in templates/README.md). Keep cells short: the size alone; a reason of ten words or fewer; each add-on answer starts with Yes, No, TBD or N/A, then at most ten words and the source in brackets, e.g. `Yes - admins must turn on roles (R-4)`.*
 
 | Question | Answer |
 |----------|--------|
@@ -201,82 +177,39 @@
 | Is it a real differentiator? (yes = sell sheet; `N/A (not Enable)` for Notify/Show) | |
 | Does it change the sales/discovery conversation? (yes = updated demo or discovery questions; `N/A (not Enable)` for Notify/Show) | |
 
----
-
-## Metrics and Learning Agenda
-
-> **Keep it tight.** 2-3 primary metrics that directly measure whether this feature works for this user. 1-2 guardrail metrics that catch harm. That's it. Feature PRDs are not the place for enterprise metric frameworks.
-
-| Goal / Hypothesis | Signal | Metric | Baseline | Target | Source |
-|--------------------|--------|--------|----------|--------|--------|
-| {What do you want to happen?} | {What would indicate it?} | {What to measure?} | {Current value or "NEW"} | {Evidence-based target} | {Pendo / instrumentation / etc.} |
-| | | | | | |
-
-> **Baseline rule:** Invoke the `pendo-analytics` skill to populate baselines from existing product analytics. If no baseline exists, mark "NEW — instrument in P0" and express targets as directional thresholds, not precise percentages.
->
-> **Guardrail metrics:** These answer "did we break something?" — not "did we also advance the company mission?"
-
----
-
 ## Open Questions / Tracked Assumptions
 
-> This section inherits unanswered `important` and `tracked` items from the Living FAQ. Review and update this section as the Living FAQ evolves. Items resolved in the Living FAQ should be moved to a "Resolved" sub-table or removed.
+*Open questions start with the FAQ's UNANSWERED items and grow during the PRD. The table holds what blocks Milestone 1; the rest go in a short "Later" list below it, one line each, or are dropped. A question the PM's direction already answers is closed, not reopened. Close a question by recording its answer and applying it where it lands.*
 
 ### Open Questions
 
-| ID | Question | Source (Living FAQ ref) | Status | Owner | Target Resolution Date |
-|----|----------|------------------------|--------|-------|------------------------|
-| OQ-1 | | {living-faq#section} | Open | | |
-| OQ-2 | | | Open | | |
+| ID | Question | Why it matters | Source | Owner | Needed before | Status |
+|----|----------|----------------|--------|-------|---------------|--------|
+| OQ-1 | | | {OPEN-n, E#, RT-n} | {role} | {Milestone n} | Open |
+
+**Later:** {OQ-n: one line per question a later milestone needs, naming that milestone}
 
 ### Tracked Assumptions
 
-> These are assumptions the team is proceeding with that have not yet been validated. If an assumption proves false, the impacted requirements and build sequence should be revisited.
+*What we are proceeding on without proof. If one proves false, revisit the requirements and milestones it touches.*
 
-| ID | Assumption | Risk if Wrong | Validation Plan | Status |
-|----|------------|---------------|-----------------|--------|
+| ID | Assumption | Risk if wrong | How we check | Status |
+|----|------------|---------------|--------------|--------|
 | TA-1 | | | | Unvalidated |
-| TA-2 | | | | Unvalidated |
 
----
+## Appendix: package files
 
-## Future Work and Follow-up
+*Only files that exist in the package.*
 
-> This section captures items that extend beyond the current build sequence, or emerged during development and are better addressed in a subsequent effort.
-
-| Description | Priority | Impact if NOT completed | Timeframe |
-|-------------|----------|------------------------|-----------|
-| | | | |
-
----
-
-## Appendix / Upstream Artifact Links
-
-> Links to all upstream artifacts that informed or feed into this PRD. Keep these current so readers can trace decisions back to their source.
-
-| Artifact | Link | Description |
-|----------|------|-------------|
-| Context Brief | {link} | Background context and strategic framing |
-| Press Release(s) | {link} | Working-backwards press release(s) |
-| One-Pager | {link} | Executive summary / pitch document |
-| Living FAQ | {link} | Running list of questions, answers, and tracked assumptions |
-| API Design | {link} | API specifications and design documents |
-| Agent Scenarios | {link} | Agent and programmatic use case definitions |
-| Expansion Proposals | {link} | Proposals for future expansion beyond current scope |
-| Red Team Report | {link} | Adversarial review findings and mitigations |
-| Business Case / SWAG | {link} | Financial and opportunity sizing estimates |
-
----
+| File | What it holds |
+|------|---------------|
+| [`context-brief.md`](context-brief.md) | Problem, evidence `[E#]`, what customers can do in the product today |
 
 ## Changelog
 
-> **Pro-Tip:** Once PRD is actionable, color changelog entries and corresponding edits in doc to match so changes stand out.
-
-| Date | Changes | By |
-|------|---------|-----|
-| {YYYY-MM-DD} | Initial draft created | |
-
----
+| Date | Change | By |
+|------|--------|----|
+| {YYYY-MM-DD} | Initial draft | |
 
 ## PRD Status Reference
 
