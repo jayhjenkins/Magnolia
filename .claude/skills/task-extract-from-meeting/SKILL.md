@@ -51,11 +51,11 @@ These map to existing PM-OS workflows. When creating agent tasks, note the relev
 | Work type | PM-OS skill/workflow |
 |-----------|---------------------|
 | Product strategy, vision docs | `product-strategy-creation` |
-| PRDs, requirements, user stories | `prd-creation` |
+| PRDs, requirements, user stories | `workflow-prd-creation` |
 | Strategic analysis, decision frameworks | `strategy-session`, `strategy-memo` |
-| Competitive/market research | `research-gathering` (context assembly) |
+| Competitive/market research | `context-research-gathering` (context assembly) |
 | Metric analysis, experiment design | `metrics-definition`, `metric-diagnosis`, `tradeoff-decision` |
-| Meeting synthesis, context summaries | `meeting-synthesis` (context assembly) |
+| Meeting synthesis, context summaries | `context-meeting-synthesis` (context assembly) |
 | Priority scoring, roadmap sequencing | `priority-scoring` (context assembly) |
 
 ### Route to `agent` with `--task-type ticket-creator` when:
@@ -210,7 +210,7 @@ For each item that passes the filter, apply the queue logic:
 # Agent produces research artifact (note the relevant PM-OS skill)
 ./scripts/task.sh add "Research Acme vendor payment solution and write competitive analysis" \
   -q agent -p medium -d strategy \
-  --description "Discussed in vendor strategy meeting. Need to understand Acme's offering, pricing, and weaknesses. Use research-gathering skill. Output to datasets/research/sources/competitive-analysis/" \
+  --description "Discussed in vendor strategy meeting. Need to understand Acme's offering, pricing, and weaknesses. Use the context-research-gathering skill. Output to datasets/research/sources/competitive-analysis/" \
   --source-meeting "2026-02-18_Vendor-Strategy-Discussion.txt"
 
 # Decision that needs agent prep + the operator's judgment

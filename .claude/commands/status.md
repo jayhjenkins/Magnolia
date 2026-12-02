@@ -1,77 +1,31 @@
-# /project:status
+---
+description: Show where each product package stands - which manifest files exist, what is incomplete, what the PM still has to decide, and the next command to run
+argument-hint: [package path or slug]
+---
 
-## Product Workflow Status Check
+# /status
 
-Show the current state of the Shipping Greatness workflow for the active product initiative.
+Report the state of one product package (from the argument) or, with no argument, every package under `datasets/product/packages/*/`, newest first. Read-only.
 
-## Step 1: Locate the Package Folder
+For each package, check the files in the manifest in `datasets/product/templates/README.md`, in phase order, and mark each one:
 
-All Shipping Greatness artifacts live in package folders:
+- **done:** exists and has no TBD gaps that matter
+- **gaps:** exists, with TBD sections or unanswered items (say how many)
+- **missing:** not written yet
+- **not needed:** a file the manifest makes conditional (`metrics_{slug}.md` and `business-case-swag.md` outside Enable launches)
 
-```
-datasets/product/packages/{YYYY}/{slug}/
-```
+Also list launch-monitor files if present (`rollout-monitor_{slug}.json`/`.html`, `adoption-scorecard_{slug}.json`/`.html`) and any file in the folder that the manifest does not name (often left from an older run) as "not in the manifest".
 
-- List all existing package folders under `datasets/product/packages/`
-- If multiple packages exist, show status for each (or ask PM which one)
-- If no packages exist, report that no Shipping Greatness workflows have been started
+Then report what is waiting on the PM:
 
-## Step 2: Check for Artifacts
+- the PRD's status line, launch size and whether Milestone 1 is set
+- `run-decisions.md` Decide First rows still Parked
+- FAQ Open Questions for PM still UNANSWERED, and the PRD's open questions
+- expansion proposals still Proposed
+- critical red-team findings not yet applied or rejected
 
-For each package folder, check for these files:
+End with one suggested next step: `/ship-it` or `/prep` when phase 1-3 files are missing, `/build` when the PRD or later phases are missing, `/ship-it --resume {package}` when decisions are parked or the Jira draft has not been made, `/update-package` when new input has arrived, or a single-phase command for one gap.
 
-| Phase | Artifact | File |
-|-------|----------|------|
-| 1 | Context Brief | `{package}/context-brief.md` |
-| 2 | External Press Release | `{package}/press-release-external.md` |
-| 2 | Internal Press Release | `{package}/press-release-internal.md` |
-| 2 | One-Pager | `{package}/one-pager.md` |
-| 3 | Living FAQ | `{package}/living-faq.md` |
-| 3 | AI Agent Scenarios | `{package}/ai-agent-scenarios.md` |
-| 4 | PRD | `{package}/PRD_{slug}.md` |
-| 4 | Expansion Proposals | `{package}/expansion-proposals.md` |
-| 5 | Red Team Report | `{package}/red-team-report.md` |
-| 6 | Business Case SWAG | `{package}/business-case-swag.md` |
+Keep the output short: one block per package, one line per file.
 
-## Step 3: Report Status
-
-For each artifact:
-- ✅ Exists and appears complete
-- ⚠️ Exists but has gaps (TBD sections, UNANSWERED questions)
-- ❌ Does not exist yet
-
-## Step 4: Check Blockers
-
-- **Living FAQ**: Count UNANSWERED items in the "Open Questions for PM" section
-- **Red Team Report**: Count unresolved critical findings
-
-## Step 5: Suggest Next Action
-
-- If the Context Brief is missing → "Run `/context-brief` (`workflow-context-brief` skill) or `/project:prep`"
-- If Phases 1-3 incomplete → "Run `/project:prep` to complete upstream artifacts"
-- If Phases 1-3 complete, 4-6 incomplete → "Run `/project:build` to generate PRD and validate"
-- If all phases complete → "Product package complete. Review and iterate as needed."
-- If specific gaps exist → Suggest the specific command to fill them
-
-## Output Format
-
-```
-## Workflow Status: {Product Name}
-
-**Package folder**: `datasets/product/packages/{YYYY}/{slug}/`
-
-### Phase Completion
-- Phase 1 (Discovery): {✅/⚠️/❌}
-- Phase 2 (Vision): {✅/⚠️/❌}
-- Phase 3 (Knowledge Base): {✅/⚠️/❌}
-- Phase 4 (PRD): {✅/⚠️/❌}
-- Phase 5 (Red Team): {✅/⚠️/❌}
-- Phase 6 (Business Case): {✅/⚠️/❌}
-
-### Blockers
-- {count} UNANSWERED items in Living FAQ "Open Questions for PM"
-- {count} unresolved critical findings in Red Team Report
-
-### Suggested Next Action
-{recommendation}
-```
+$ARGUMENTS

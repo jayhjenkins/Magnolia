@@ -1,44 +1,15 @@
-# /project:red-team
+---
+description: Run phase 6 of the product package - an adversarial review of the PRD with findings checked against product facts, then a heat check on which fixes to apply
+argument-hint: [package path or slug] [what to focus on]
+---
 
-## MANDATORY: Use the red-team-reviewer Skill
+# /red-team
 
-**You MUST use the `red-team-reviewer` skill located at `.claude/skills/workflow-red-team-reviewer/SKILL.md`**
+Run the `workflow-red-team-reviewer` skill (`.claude/skills/workflow-red-team-reviewer/SKILL.md`). It is phase 6 of `/ship-it`; package conventions, run-mode handling and the heat check are in `datasets/product/templates/README.md`.
 
-## Before Starting
+- **Arguments:** the package (path or slug), plus any focus, such as one job to be done or cross-document consistency.
+- **Reads:** the whole package and the product's source code.
+- **Writes:** `{package}/red-team-report.md` only.
+- **Then, in this session:** decide each finding with the heat check, apply the fixes that pass to the PRD in place, and ask the PM about critical findings (in the background, apply them marked *(proposed)* and park them). Log applied and not-applied findings in `run-decisions.md` and add one PRD changelog line.
 
-1. **Announce**: "I'm using red-team-reviewer for adversarial PRD review"
-2. **Read the skill**: Load `.claude/skills/workflow-red-team-reviewer/SKILL.md`
-3. **Follow exactly**: Execute the skill as written
-
-## Purpose
-
-Conduct a granular, adversarial review of the complete PRD. Walk through every scenario step by step. Find broken edges, missing error states, scaling bottlenecks, and logical contradictions. Make the ambitious plan ROBUST, not smaller.
-
-## Prerequisites
-
-- Complete PRD must exist
-- All upstream artifacts should exist (Context Brief, Press Releases, Living FAQ, API Design)
-- Expansion Proposals (if any were accepted and folded into PRD)
-
-## Arguments
-
-- `--full` — Complete review of entire PRD, all tasks (default)
-- `--scenario "name"` — Review a specific user scenario
-- `--architecture` — Focus on technical architecture stress test
-- `--api` — Focus on agentic API design review
-- `--personas` — Run persona-lens review (adopts 3-5 user profiles)
-- `--consistency` — Focus on cross-document consistency audit
-
-## Output
-
-Written to the initiative's package folder: `datasets/product/packages/{YYYY}/{slug}/`
-
-- `{package}/red-team-report.md` — Severity-classified findings with recommended fixes
-
-## Gate
-
-All `critical` findings must be addressed (fixes incorporated into PRD). `Major` findings tracked but don't block. PRD updated with revisions before proceeding.
-
-## The Rule
-
-Must NOT recommend cutting features. Must recommend FIXING or IMPROVING them.
+$ARGUMENTS

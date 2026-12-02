@@ -1,118 +1,65 @@
 ---
 name: workflow-context-brief
-description: Use when starting a product package (Phase 1 of /project:ship-it or /project:prep, or /context-brief) - runs the PM discovery conversation, gathers cited evidence, and writes context-brief.md
+description: Use when starting a product package (Phase 1 of /ship-it or /prep, or /context-brief), or when a PM says "I want to build X" and no brief exists yet - gathers cited evidence, records what customers can and cannot do in the shipped product today, fills the gaps with the PM, and writes context-brief.md
 ---
 
 # Context Brief
 
-## Purpose
+Phase 1 of the product package. It turns a topic, a task or a transcript into `{package}/context-brief.md`: the customer problem, who has it, the evidence, and what customers can do in the product today. Every later phase reads it in full and cites its `[E#]` rows. It runs in the main session in both run modes, so an interactive run can talk to the PM.
 
-Phase 1 of the product package. Turn a topic, transcript, or hunch into `{package}/context-brief.md`: a cited, evidence-backed statement of the customer problem that every downstream phase reads. **Core principle: no problem without evidence.** Every fact carries a citation; anything uncited is labeled as a PM assertion or assumption.
+The principle is no problem without evidence. Package location, labels, the no-fabrication rule and the run-mode contract are in `datasets/product/templates/README.md`. Fill the template `datasets/product/templates/context-brief.md`; it owns the structure, and this skill gives the judgment. If a brief already exists, revise it in place.
 
-## When to Use
+**What great looks like.** The vision phase could write a press release without asking anything the evidence answers, each number says what it shows and what it does not, and the PRD knows what customers can already do. An adequate brief lists sources and leaves the reader to weigh them. Under about 1,500 words; shorter when the evidence is short.
 
-- Phase 1 of `/project:ship-it` or `/project:prep`
-- `/context-brief` invoked directly
-- A PM says "I want to build X" and no `context-brief.md` exists for it yet
+## 1. Seed
 
-**When NOT to use:** a brief already exists and the PM only wants vision work (go to `workflow-vision-clarifier`); the work is a bug fix.
+Read the topic, task or transcript. Write a one-sentence working problem and a few search terms in the customer's words, not ours. A transcript you were given supplies the first evidence rows (quotes, named customers). Look for an existing package or PRD on the same initiative (`context-search` over product artifacts); if one exists, resume it rather than starting another. An older brief or PRD is not confirmed by having been written: carry over only what still holds, as the conventions file's Weighing evidence says.
 
-## Inputs
+## 2. Gather evidence
 
-- Package folder `datasets/product/packages/{YYYY}/{slug}/` (created by the calling command; create it if invoked standalone)
-- Optional `--topic "..."` and/or `--from-transcript <path>`
-- The PM, for the conversation
-- Operator identity from the profile, never a literal: `python3 -c "import sys; sys.path.insert(0, 'scripts'); import profile_lib as p; print(p.display_name(), '|', p.company())"`
+Use whatever is available; every source is optional.
 
-## Output
+- Meetings, research and earlier artifacts: `context-search`, with concept queries in customer language; Grep for exact customer names.
+- Product usage and customer feedback: `context-pendo-analytics`. Check both Listen areas, feedback and ideas, since they are separate tools; that skill covers how to search each, the result caps and how to read vote counts. An existing idea with votes is demand evidence; if it is already in progress or shipped, say so.
+- Support tickets, sales calls, engineering work items: `context-databricks-analytics`.
+- Research library: `context-research-gathering`.
 
-`{package}/context-brief.md`, following `datasets/product/templates/context-brief.md`. If a brief already exists, revise it in place.
+Each finding becomes an `E#` row with its source, date and what it shows. A source that ran and found nothing is still a row ("0 matches for {terms}"), so later phases can see it was checked. A source that could not run (not connected, an auth error) goes under Sources not available, and the work continues.
 
-## Workflow
+## 3. Record what customers can do in the product today
 
-### Step 1: Seed
+Say what customers can and cannot do in the shipped product today that bears on the problem: who can post, send, approve or see what, and the settings a management company already has. Later phases have built whole findings on a wrong guess about that. Use release notes, the analytics tool's tagged pages and features, support answers, and the product source code wherever your setup keeps it. Describe it in customer terms, not code names.
 
-Read the topic and/or transcript. Draft a one-sentence working problem statement and a short list of search terms (the customer's words, not ours). If a transcript was given, pull its quotes and named customers as the first evidence rows.
+The code check has two uses only: knowing what the shipped product does, and, later, getting instrument names right. Code that is unshipped, behind a flag, abandoned or old is not evidence of what to build, and its capabilities, settings or scope are not a source of scope. Mention it at most in one line ("an earlier unshipped attempt exists; whether any of it is reusable is engineering's call"). If the code is not reachable, say so under Sources not available.
 
-### Step 2: Gather evidence (all sources optional)
+## 4. Weigh the evidence honestly
 
-Run what is available; record each finding as an `E#` row with source, date, and what it shows. If a source is unavailable (tool missing, not connected, auth error), note it under **Sources not available** and continue. A source that ran and returned nothing is not unavailable: record it as an `E#` row whose "What it shows" says `0 matches for {terms}`, so later phases can see it was checked. Never stall on a missing source.
+Say what each piece shows and what it does not.
 
-| Source | How | Feeds |
-|--------|-----|-------|
-| Meetings, research, prior artifacts | `context-search` skill (qmd), concept queries in customer language; grep for exact customer names | Customer voice, named customers, personas, workaround |
-| Product usage | `context-pendo-analytics` skill | Behavioral baselines, reach |
-| Pendo Listen: Feedback and Ideas | `context-pendo-analytics` skill, Patterns 5 and 5b (see below) | Customer voice, named customers, demand, reach |
-| Support tickets / sales calls / eng work items | `context-databricks-analytics` skill | Evidence counts, themes, reach |
-| Research library | `context-research-gathering` skill | Market & competitive context |
+- A count of keyword hits is not demand. Forty tickets that mention a word show the word appears; read a sample and say how many are about this problem.
+- One customer's call is one customer's view. Label it that way rather than presenting it as a market. Their preference about policy (who may send, who is blocked, what needs approval) is recorded as their view, not as a rule to build.
+- An idea from an internal discussion that someone else raised, or that nobody decided, is typed *(internal option)*, not customer evidence. It reaches the PRD only as an open question until the PM confirms it.
+- A decision the PM (the operator) stated in a meeting or on a task is **PM direction**, and it is binding: what is in the first milestone, what is deferred, how something should work, what was rejected. Collect these as a short "PM direction" list at the end of Evidence, one line each with its date and `[E#]`. Record each in the PM's own words and include every one you find; do not add your own reading of what supersedes what. When two plainly conflict, the newer wins and the older is noted as superseded; when a later remark only might replace an earlier decision, keep both and flag it for the PM.
+- Adjacent signals (a related bug, a nearby request) are context, not confirmation.
+- A reach number that was reasoned rather than measured is an *(estimate)*, with how it was reached.
 
-**Pendo Listen (always run both areas when Pendo is connected).** Get the subscription ID with `python3 scripts/profile_lib.py --pendo-subid`; if it returns nothing, list Pendo Listen under **Sources not available**, continue, and raise it in the Step 3 conversation. For Feedback, pass the Step 1 search terms as `filters.similaritySearchTerms`; Ideas need a different approach (below).
+## 5. Fill the gaps
 
-- **Listen Feedback** (what customers submitted): `getFeedbackInsights` for distilled insights with quotes, then `generateFeedbackTopics` for theme counts, then `getFeedbackItems` for verbatim feedback. Record the account name, date, feedback type, and any alert (Churn Risk, High Frustration, Blocker to Sale). Verbatim feedback can go in Customer voice and Named customers.
-- **Listen Ideas** (product ideas customers vote on): `getIdeas`. Semantic search does not narrow ideas (`similaritySearchTerms` returns the newest ideas regardless of topic), so find them two ways: (a) `filters.exactMatchSearchTerms` with short word stems from Step 1 (e.g. `approv`, `invoice`), optionally narrowed by `productAreaIds` or `labels`; (b) collect the `linkedIdeas` IDs from the feedback items above and fetch them with `filters.ideaIds`. Record each relevant idea's title, status, `voteCount`, and `accountVoteCount`. An existing idea with votes is demand evidence. If it is already in progress or shipped, tell the PM. For the top ideas, pull their `linkedFeedbackItems` with `getFeedbackItems` (`filters.feedbackIds`) for the quotes behind the votes.
+Draft the brief from the evidence, then look at what is still empty or weak: usually the segment, the cost of the workaround, why now, or a fixed constraint. In an interactive run, ask the PM about those gaps only, one at a time, and follow up on vague answers; record answers that have no data behind them as *(PM assertion)*. In a background run, answer from the evidence and the task text labelled *(assumption: from E#)*, and leave the rest TBD.
 
-Results are capped; read the cap and the total match count from the response rather than assuming a number. Record the total, not just what came back. If either area returns nothing, record an `E#` row (Type `Listen feedback` or `Listen idea`, "What it shows": `0 matches for {terms}`) and say so in the evidence summary. An empty result is a finding, not a missing source.
+The Success Signal is qualitative: what a customer would say or do if this worked, plus the baselines that exist today. Targets belong to the PRD.
 
-Check for an existing package or PRD on the same topic (`context-search` over product artifacts). If one exists, tell the PM and link it.
+Discovery is often half done. Write what is known, mark each gap TBD where it sits, and add it to Open Questions with the evidence that would close it (for example "usage of the existing approval screen over 90 days" or "two calls with customers in the large-portfolio segment"). A gap stays a gap; do not fill it with something plausible.
 
-### Step 3: Discovery conversation
+## Gate 1
 
-Present a short evidence summary, then ask only what the evidence did not answer. One question at a time; follow up on vague answers.
+PASS needs at least one customer problem backed by a real source (meeting, usage data, ticket, sales call, Listen feedback or idea, research) and cited in the Problem Statement. A PM assertion alone does not pass, and a "0 matches" row shows a check, not a problem.
 
-1. Who exactly has this problem? (named segment, 3–5 personas)
-2. What do they do today, and what does it cost them?
-3. Why now? What changes if we wait a quarter?
-4. What jobs are they trying to get done?
-5. What constraints are fixed (data, platform, commercial, compliance, dates)?
-6. What signal would tell us this worked, and from what baseline?
-7. What do we not know yet?
+Thin evidence passes with its weakness stated in the Gate 1 line (for example "PASS, thin: one customer call [E1]"), so the orchestrator can judge how far to take the package. Only a problem with no evidence at all fails. On FAIL, tell the PM what is missing and where you looked (interactive), or follow the background rule in the conventions file and stop.
 
-Record PM answers that have no evidence as *(PM assertion)*.
+## Done when
 
-### Step 4: Write the brief
-
-Fill every template section. Use `[E#]` citations inline. Keep it under ~1,500 words; downstream agents read it in full.
-
-### Step 5: Gate 1 self-check
-
-PASS requires **at least one clearly stated customer problem backed by data**: the Problem Statement cites at least one `E#` that is a real source (meeting, usage, ticket, call, Listen feedback or idea, research), not a PM assertion. A `0 matches` row shows a source was checked; it does not back a problem. Write the result in the header's Gate 1 field. On FAIL, tell the PM what evidence is missing and ask for it before the caller proceeds.
-
-## Running without a PM
-
-When this runs inside a background task (dispatched from a task, no PM in the conversation), Steps 1, 2, 4, and 5 run in full. In Step 3, answer each discovery question from the evidence and the task text and label each answer *(assumption: from {source})*, not *(PM assertion)*. Do not ask the questions. Gate 1 still needs a real data source: on FAIL, leave the brief in place, run `./scripts/task.sh agent:ask <TASK-ID> "<what evidence is missing and where you looked>"`, and stop. With a PM present, nothing here applies.
-
-## Downstream Consumers
-
-| Consumer | Reads |
-|----------|-------|
-| `workflow-vision-clarifier` | Problem, who has it, workaround, customer voice |
-| `workflow-devils-advocate` | Problem, evidence, personas |
-| `workflow-agentic-api-designer` | Problem, use cases / jobs |
-| `workflow-prd-creation` | Problem, evidence, behavioral baselines, open questions |
-| `workflow-ambition-expander` | Evidence, competitive context |
-| `workflow-red-team-reviewer` | Personas (3–5) |
-| `workflow-swag-modeler` | Evidence, reach, market context |
-
-## Common Mistakes
-
-| Mistake | Fix |
-|---------|-----|
-| Writing a solution as the problem | Restate as the customer's barrier; solutions go to Phase 2 |
-| Uncited claims stated as fact | Add `[E#]` or label *(PM assertion)* / *(assumption)* |
-| Blocking because analytics is not connected | Note it under Sources not available; continue |
-| Checking Listen Feedback but skipping Listen Ideas (or the reverse) | Run both; they are separate areas with separate tools |
-| Passing Gate 1 on PM assertion alone | Gate 1 needs at least one real data source |
-| Writing `context-brief-v2.md` | Revise the existing `context-brief.md` in place |
-| Hardcoding a person, team, or company name | Read it from the profile |
-
-## Success Criteria
-
-- `{package}/context-brief.md` exists with all template sections filled or explicitly marked n/a
-- Every evidence row has a resolvable source
-- Gate 1 field reads PASS, or the PM was told exactly what is missing
-
-## Related Skills
-
-- **context-search**, **context-pendo-analytics**, **context-databricks-analytics**, **context-research-gathering** — evidence sources
-- **context-meeting-synthesis** — for deeper multi-transcript signal extraction
-- **workflow-vision-clarifier** — the next phase
+- `context-brief.md` exists, each section filled or marked TBD with a reason
+- every `E#` row resolves to a source someone else could open or rerun, and the PM direction list holds every dated decision found
+- In the Product Today says what customers can and cannot do in the shipped product, or why it could not be checked
+- the Gate 1 field is filled

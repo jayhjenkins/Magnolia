@@ -1,248 +1,62 @@
 ---
 name: workflow-prd-creation
-description: Use when creating standalone PRD from user input or upstream artifacts - gathers requirements through interactive session, ingests Shipping Greatness artifacts (context brief, press releases, FAQ, AI agent scenarios), validates with prd-validation, and writes PRD file using template
+description: Use when writing or filling a PRD, alone or as phase 4 of /ship-it - fills the PRD template from the package's upstream files, customer evidence and PM direction, asks the PM only about the calls that are theirs (launch size, Milestone 1 scope, metric targets, real gaps), writes use cases with their agent coverage, the jobs to be done, testable requirements, milestones for the whole initiative and the metrics block, and self-reviews with quality-prd-validation
 ---
 
-# PRD Creation
+# PRD creation
 
-## Purpose
+The PRD is the package's canonical document. Engineers and designers build from it, the PM steers with it, and go-to-market staff read Why, Use Cases, Milestones and Launch Size. A great PRD lets an engineering lead start Milestone 1 without a meeting: every requirement appears once with a check anyone can run, Milestone 1 is small enough to estimate and still worth shipping, the agent is designed in rather than bolted on, and the numbers are readable the day Milestone 1 ships. An adequate PRD is complete but long, makes the reader assemble that picture, and leaves measurement for later.
 
-Create individual Product Requirements Document through interactive session:
-- Ingest and cross-reference upstream Shipping Greatness artifacts when available
-- Structured requirements gathering across 9 phases
-- Apply PRD validation rubric
-- Generate PRD file from template
-- No fabrication - leave unknown sections as TBD
+Fill `datasets/product/templates/prd-template.md`; it owns the structure, the italic notes under each heading, and the length target. Package location, IDs, evidence labels, the no-fabrication rule and the run-mode contract are in `datasets/product/templates/README.md`; follow it rather than restating it. This skill runs in the main session in both run modes.
 
-## When to Use
+## How it reads
 
-Activate when:
-- User invokes `/project:create-prd`
-- `/project:build` or `/project:ship-it` invokes this skill as part of the pipeline
-- Manual PRD creation needed
-- Capturing product requirements from conversation
+Write full, plain sentences in the customer's language, one idea per sentence, so a reader who has never seen the product can follow, to the writing standard in the conventions file's Using the templates: no telegraphic fragments, semicolon chains, stacked parentheticals or internal code names in prose. There is no separate persona table; the customer statements under Objectives, one column per persona, say who the people are.
 
-## Guiding Principles
+## Where the content comes from
 
-1. **PRD is a living document** — It will evolve through collaboration and discovery
-2. **Ambitious by default** — Set the ceiling as high as possible. Build the fully-featured version. Code is cheap — ambiguity and timidity are expensive
-3. **Ambitious scope, incremental delivery** — Ambition governs *what* is built; slicing governs *when* a customer gets value. Set the ceiling high for WHAT we build. Use vertical slices for HOW we ship it. These are different questions.
-4. **Sequence as shippable slices, don't cut** — Start with the thinnest end-to-end slice that delivers standalone customer value. Each delivery slice must stand alone as a useful product for a named audience. "Phase 1 = backend only" is not a slice; "Phase 1 = end-to-end for segment X" is.
-5. **Value to the Management Company** — Every PRD must articulate how this feature creates or protects value for management companies (our customers). If you cannot answer "why does a management company care?", the PRD is not ready.
-6. **Share and link** — PRDs should be accessible with links to Slack channels
-7. **No fabrication** — Leave sections blank/TBD rather than making up information
-8. **Reflect what was delivered** — At close, PRD should document actual outcomes
+Work in the package folder the caller gives you. With none, set one up following the conventions file's Package location rule. If a PRD already exists there, revise it in place; never start a second copy. If it is older or off the current template, rebuild it on the template; its requirements are not confirmed by having been written, so carry forward only what still holds, as the conventions file's Weighing evidence says.
 
-## Product Package Folder
+Read what the package has: `context-brief.md` (problem, evidence `[E#]`, PM direction, what customers can do in the product today), the two press releases and `one-pager.md` (the promise and who it is for), `living-faq.md` (its UNANSWERED Open Questions for PM become PRD open questions, citing `OPEN-n`; answered items shape requirements), and `fleet-skill-drafts.md` (the jobs to be done and the skills an agent would run). Read any vision documents for the wider initiative too; they set the later milestones. Most of the PRD should come from these files. Do not ask the PM for anything they already answer.
 
-All Shipping Greatness artifacts for a given initiative live in a single package folder:
+Requirements come from customer evidence and PM decisions. The brief's PM direction list is binding: each item becomes a requirement, a milestone placement or a closed question, and departs from that only as a parked decision under Decide First that quotes the direction and says why. Moving a PM-placed item to another milestone, changing how it works, or leaving it out are all departures; logging one as an assumption is not enough. Product source code tells you only what the shipped product does today and what instruments are called. Unshipped or old code is at most one line in Discovery; its features are not scope and no milestone depends on enabling it (Weighing evidence in the conventions file).
 
-```
-datasets/product/packages/{YYYY}/{slug}/
-```
+## Judgment calls, section by section
 
-The slug is derived from the product/feature name (lowercase, hyphens, no special chars). If this skill is invoked as part of `/project:build` or `/project:ship-it`, the package folder already exists from earlier phases. If invoked standalone, create the folder if it doesn't exist.
+**Discovery and Why.** Cite evidence and weigh it honestly: one customer is one customer, and an *(internal option)* is an open question until the PM confirms it. Leave feelings and sizes TBD when the evidence does not hold them.
 
-**Preflight -- check for an existing initiative before scaffolding a new folder.** Creating a duplicate package for work that already has one is a known failure mode (it splits the PRD across two folders and orphans the older one). Before creating:
-1. Glob existing packages: `datasets/product/packages/{YYYY}/*/` (and adjacent years if this could be a continuation). Read the slugs.
-2. Match semantically, not just by slug -- the same initiative is often named differently ("FTUE redesign" vs "new-resident onboarding"). If no obvious slug match, run `context-search` over `product_artifacts` for the topic.
-3. If a plausible match exists, **STOP and ask the PM**: *"This overlaps with `{existing-slug}` -- resume that package, or start a new one?"* Default to resuming. Only scaffold a new folder once the PM confirms it's genuinely new.
+**Use Cases.** Plain, recognisable use cases a reader would nod at, each a short name and two or three sentences, as the template asks. Then the agent content, following `workflow-agentic-api-designer`: the Agent coverage table, one short line per use case naming who the agent acts on behalf of, and the Jobs to be done, usually about 1,500 words in total. Phase 3 wrote the jobs in the "Jobs to be done" section of `fleet-skill-drafts.md`. Move them into the PRD, trimming padding as that skill describes. Map them to UC and R IDs, turn their "Agent can..." lines into Agent capabilities requirements, and leave the one-line pointer the drafts template gives. With no drafts file, write the jobs to be done here using that skill.
 
-The PRD is written to a **single canonical location**:
-- `{package}/PRD_{slug}.md` — the only copy; do not mirror to `prds/{YYYY}/` (mirror retired). Backlog/roadmap tooling discovers PRDs by globbing `datasets/product/packages/{YYYY}/*/PRD_*.md`.
+**Requirements.** Each requirement once, grouped by capability, saying what must be true rather than how to build it, in one or two sentences with no stacked parentheses. "Accepted when" is an observable check (a person or a query can see it pass or fail), not a restatement of the requirement. Detail goes on Milestone 1; a later milestone's requirements are one line each until that milestone is next, and a later milestone's agent capabilities are named in its Delivers line rather than written as requirement rows with TBD acceptance. An "Agent can..." row is one line and points to its job to be done instead of restating it. A policy choice defaults to a setting the management company already has, or to an open question, and no requirement adds a control the conventions file's No new gatekeeping rule forbids. A requirement that hides a large or uncertain piece of work says so in its row, names the unknown as an open question, and sits in a milestone after the unknown is resolved, or in one that includes the spike explicitly. Each Milestone 1 requirement that needs another team or new infrastructure carries a short size note in its row and an open question naming who owns that work. Fewer, sharper requirements beat a long list; a capability the evidence does not call for is left out, not hedged in.
 
-## Upstream Artifact Ingestion
+**Hidden work.** A Milestone 1 requirement that needs another team, new infrastructure, a new data store or a link between two existing features carries a short size note in its row and an open question naming who owns it.
 
-Before starting the interactive session, check the package folder for these artifacts and ingest them if they exist. Pre-populate PRD sections from them — don't re-ask the PM for information already captured upstream:
+**Milestones.** This is the part engineering uses most: each milestone becomes the units their spec system creates and runs. Milestones cover the whole initiative as the vision documents, the brief and the PM's direction describe it, including later channels and phases. What the PM placed in Milestone 1 stays there unless a parked decision says otherwise. Milestone 1 is the thinnest slice that delivers real value on its own, written in full detail: often a handful of requirements, not a dozen. If it grows past what one team could estimate in a sitting, split it. Later milestones are written briefly (what a user can do, what it depends on) and marked as less certain. "Backend first" or "foundations" is a layer, not a milestone. Every requirement belongs to exactly one milestone. Out of scope is for what the initiative will not do, not for later milestones.
 
-| Artifact | Path | What to Extract |
-|----------|------|----------------|
-| Context Brief | `{package}/context-brief.md` | Customer problems, evidence, behavioral baselines, open questions |
-| External Press Release | `{package}/press-release-external.md` | Product vision, customer outcome, key benefits, emotional hook |
-| Internal Press Release | `{package}/press-release-internal.md` | Stakeholder impact, implementation considerations, support implications |
-| One-Pager | `{package}/one-pager.md` | Tagline, target audience, differentiators, success metrics, timeline |
-| Living FAQ | `{package}/living-faq.md` | Import all items in the "Open Questions for PM" section that are still UNANSWERED into the PRD Open Questions. Use answered items to inform requirements and customer-facing positioning. |
-| AI Agent Scenarios | `{package}/ai-agent-scenarios.md` | Use Case Inventory, scenarios, and API Requirements → populate Agent/API Scenarios section. Do NOT prescribe endpoint shape in the PRD — engineering owns that. |
+**Metrics and Learning Agenda, and Measurement Requirements.** Follow `workflow-metrics-definition` in package mode: run its method as reasoning, then write only the template's metrics block and the I-rows. Check the shipped product's code and the analytics tool before naming an instrument, so names match and each row says whether it is built or only confirmed. Each I-row lands in Milestone 1 or no later than the slice whose metric it feeds; a baseline that must be captured on the old flow before cutover is its own row. No target rests on an unanswered question or an unmeasured baseline: until the baseline exists, the target is a direction relative to the first full period.
 
-If upstream artifacts exist, announce what was imported and which sections were pre-populated. Only ask the PM to confirm or refine pre-populated content, not re-enter it.
+**Launch Size.** Propose Notify, Show or Enable by customer impact (definitions in the conventions file), with the short answers the template asks for. Size by what customers must learn or set up, not by engineering effort; do not over-call it.
 
-## Workflow
+**Open Questions and Tracked Assumptions.** Start from the FAQ's UNANSWERED items, then add what drafting surfaced. Each open question says what it blocks and which milestone needs the answer; those that do not block Milestone 1 go in a short "Later" list of one line each, or are dropped. A question the PM's direction already answers is closed, not reopened. An assumption you proceed on goes in Tracked Assumptions with how you will check it.
 
-### Phase 1: Core Identity
+**Appendix and Changelog.** List only package files that exist. Add one changelog line for this draft.
 
-**Ask user:**
-- **Project Name**: What is this PRD called?
-- **One-liner Description**: 1-3 sentence summary for quick context
-- **Background**: Why does this project exist? What problem does it solve?
+## Asking the PM
 
-### Phase 2: Objectives
+When every section has its first draft, collect the real gaps and ask about them together, once. Ask only about decisions that are the PM's: launch size, Milestone 1 scope, metric targets, a contested scope item, or a fact the evidence cannot settle. Normally no more than six. Offer your recommendation with each question so the PM can just agree. Apply the answers in place and record them in `run-decisions.md` under PM Answers. Anything you can reasonably decide, decide and log yourself.
 
-**Ask user:**
-- **Target Customer/User**: Who is this for? (Customer/Partner/Developer/etc.)
-- **Customer Statement**:
-  - I am: (narrow description of customer with motivations/attributes)
-  - I'm trying to: (desired outcome)
-  - But: (problem/barrier)
-  - Because: (root cause)
-  - Which makes me feel: (emotion)
-- **Success Metrics**: How will we measure success? (User Experience, Technical Capabilities)
-- **Opportunity Sizing**: What's the potential impact?
+In a background run, follow the run-mode contract: write your proposal in place marked *(proposed)*, and return each one under **Parked decisions** (decision, recommendation, one-line reason, where in the PRD) so the orchestrator records it under Decide First. A question that lives in Open Questions is parked as a link to its OQ-n, not restated. With no orchestrator, add them to `run-decisions.md` yourself.
 
-*Source from meeting signals if available. Leave blank if not known.*
+## When discovery is thin
 
-### Phase 3: Scope & Non-Goals
+Still write the PRD. A section the evidence cannot fill says `TBD` with what is missing, or carries an open question; it is never padded. A thin PRD that is honest about its gaps is the useful starting point the pipeline needs, and new input is folded in later with `workflow-package-update`. Status stays 🚧 Drafting.
 
-**Ask user:**
-- **Use Cases In Scope**: What specific use cases will be supported? Include descriptions.
-- **Agent/API Scenarios**: For each human use case, what is the equivalent agent scenario? Reference the use cases and scenarios in `ai-agent-scenarios.md`. (Pre-populate from `ai-agent-scenarios.md` if available. The PRD references the scenarios; it does NOT duplicate endpoint-level API design.)
-- **Out of Scope**: What are we explicitly NOT doing? Include reasons.
-- **Non-Goals**: What does this product explicitly NOT aim to do? (Distinct from out-of-scope — non-goals define philosophical boundaries, not just "not in this release.")
+## Finish
 
-*Be specific. Think through edge cases.*
+Self-review against `quality-prd-validation`; where its wording and the template disagree, follow the template. Length is part of that review: the PRD is as long as its content needs, and padding is cut at any length before you finish, but substance is never cut to hit a number. Around 3,000 words for the body without the Jobs to be done is typical, not a cap. Cut padding in this order: later-milestone requirements down to one line each, open questions that do not block Milestone 1, then repeated explanation and near-duplicate jobs. Also check the writing standard above, and that no requirement rests on an internal option, a single customer's policy preference or unshipped code. Fix every failure you can from the evidence; turn the rest into open questions. The PRD stays 🚧 Drafting; only the PM, with engineering's agreement, moves it to 🏃 Actionable, and the rubric is the gate for that move.
 
-### Phase 4: Requirements
-
-**For each milestone, ask:**
-- **Milestone Name/Summary**: What does this milestone deliver?
-- **Requirements** with:
-  - Priority: P0 = Foundation phase (build first), P1 = Expansion phase (build second), P2 = Polish phase (build third). All phases ship — priority determines sequence, not whether something gets built.
-  - Dependent Teams
-  - User Story: "In order to accomplish X, we will build Y"
-  - Acceptance Criteria: How we know requirements are met
-  - Figma links (if available)
-  - JIRA tickets (if available)
-
-*Only include requirements that are known. Don't fabricate.*
-
-### Phase 4b: Build Sequence
-
-**Organize all requirements into build phases:**
-- **Foundation (P0)**: Core capabilities that everything else depends on
-- **Expansion (P1)**: Features that extend and enrich the foundation
-- **Polish (P2)**: Delight features, optimizations, and refinements
-
-All phases ship. This is sequencing, not cutting. Include dependency tracking between phases.
-
-**Fill the Launch Size section** (its own section after Build Sequence in the template). Propose a size from the upstream artifacts -- Notify, Show, or Enable, judged by customer impact, not engineering effort -- with a one-line reason, then confirm it with the PM. Answer the setup question for every size. Answer the differentiator and discovery-conversation questions only for Enable; for Notify or Show write `N/A (not Enable)`. Mark any you can't source `TBD` rather than guessing. Keep every cell short: the size row is the size only; the reason is 10 words or fewer; each add-on answer starts with Yes, No, TBD, or N/A followed by at most 10 words and the source in brackets (e.g. `Yes - MC must enable board roles (PRD F-2)`). No paragraphs in this table. Go-to-market teams use it after the build to pick launch tactics, and ship-it carries it into the Jira Feature as a one-line note; nothing is sent anywhere at this stage.
-
-### Phase 5: Timeline
-
-**Ask user:**
-- **Milestones**: List of major milestones (e.g., Architecture, Design, Development, Testing, Launch)
-- **Expected Delivery Timeline**: Target dates/quarters for each milestone
-- **Teams Leading Each Phase**: Who owns each milestone?
-
-*If timeline is not yet determined, leave as TBD.*
-
-### Phase 6: Links and Resources
-
-**Ask user:**
-- **Slack Channels**: Related Slack channels for discussion
-- **Figma/Design Links**: Experience design and content
-- **Architecture/Technical Design Docs**: Lucidcharts, Miro, etc.
-- **JIRA Project/Tracking Links**: Project plan / tracking
-- **Any Other Relevant Links**
-
-*Only include links that exist. Don't create placeholder URLs.*
-
-### Phase 7: Metrics and Learning Agenda
-
-**Ask user:**
-- **Goals and Hypotheses**: What do you want to happen?
-- **Signals**: What would indicate success or validation?
-- **Metrics**: What to measure to see these signals?
-
-### Phase 8: Open Questions / Tracked Assumptions
-
-**Populate from Living FAQ:**
-- Import every item from the "Open Questions for PM" section of `living-faq.md` that is still UNANSWERED
-- Add any new questions surfaced during PRD creation
-- Track assumptions the PRD is built on — what happens if they're wrong?
-
-### Phase 9: Appendix / Upstream Artifact Links
-
-**Link to all upstream artifacts** for traceability:
-- Context Brief, Press Releases, One-Pager, Living FAQ, AI Agent Scenarios
-- Any expansion proposals or red team reports (if they exist from a previous `/build` run)
-
-*Only link artifacts that actually exist. Don't create placeholder links.*
-
-### Fact-Checking Requirements
-
-**CRITICAL**: Do not fabricate information. For any section where information is not provided:
-- Leave the section blank or marked "TBD"
-- Note in changelog that section needs input
-- Prompt user: "Do you have this information available?"
-
-### Validate PRD
-
-**Invoke:** `prd-validation` skill
-
-- Apply 5-point rubric
-- Drafting PRDs may have warnings but not blockers
-- Actionable PRDs must pass all criteria
-
-### Write PRD File
-
-**Use template:** `datasets/product/templates/prd-template.md`
-
-**Output (single canonical location):**
-- `datasets/product/packages/{YYYY}/{slug}/PRD_{slug}.md` — the only copy; do not mirror to `prds/{YYYY}/` (mirror retired)
-
-**Set initial status:** 🚧 Drafting
-
-**Add changelog entry:**
-```markdown
-| {YYYY-MM-DD} | Initial draft created | {user} |
-```
-
-### Optionally Update Backlog
-
-**Ask user:**
-"Add to backlog.md? (yes/no)"
-
-If yes: Prepend to `datasets/product/backlog.md`
-
-## Running without a PM
-
-When your brief says `Run mode: background` (or you were dispatched from a task with no PM in the conversation), run every phase above in full and do not wait for answers:
-- Pre-populate from upstream artifacts as usual; where the PM would confirm, keep the content and treat it as unconfirmed.
-- Mark sections you cannot source TBD and note them in the changelog; do not ask "Do you have this information available?"
-- Fill the Launch Size section and the Shipping Strategy (vertical slices) and mark both proposed: the size row as e.g. `Show (proposed)`, and the slices with the line "Proposed, not yet confirmed by the PM".
-- Skip the backlog question; do not edit `backlog.md`.
-- Preflight: use the package you were given; if you were given none and a match exists, resume it and say so in your report.
-- Report which sections are TBD and which are proposed.
-
-With a PM present, nothing here applies.
-
-## PRD Statuses
-
-| Status | When to Use |
-|--------|-------------|
-| 🚧 Drafting | Initial creation, known to be incomplete |
-| 🏃 Actionable | Eng has agreed there's enough to start work |
-| 🔒 Closed | Represents what was finally delivered |
-| ❗ Abandoned | Project cancelled or superseded |
-
-## Success Criteria
-
-- PRD created with all provided information
-- Unknown sections marked as TBD (not fabricated)
-- PRD file written to correct location
-- Template structure followed
-- Changelog entry added
-- Optionally added to backlog
-
-## Related Skills
-
-- `prd-validation`: Validates PRD quality
-- `meeting-synthesis`: Gathers evidence from meeting transcripts
-- `vision-clarifier`: Produces press releases and one-pager (upstream)
-- `devils-advocate`: Produces Living FAQ (upstream)
-- `agentic-api-designer`: Produces AI Agent Scenarios (upstream)
-- `ambition-expander`: Reviews PRD and proposes scope expansion (downstream)
-- `red-team-reviewer`: Adversarial PRD validation (downstream)
-
-
-
-
+Return to the caller:
+- the PRD path and status
+- the validation result, one line per criterion, plus any warnings
+- what came from upstream, what you decided, and what the PM answered
+- **Parked decisions** (background runs) and the sections left TBD

@@ -1,95 +1,33 @@
-# Expansion Proposals: {PRODUCT_NAME}
+# Expansion Proposals: {Feature name}
 
-**PRD Reference:** `{path to PRD}`
+**PRD:** [`PRD_{slug}.md`](PRD_{slug}.md)
 **Date:** {YYYY-MM-DD}
-**Status:** Awaiting PM Review
 
-> These proposals push scope UP, not down. The PM accepts or rejects each one. No requirement to cut — only to confirm scope is intentional.
+<!--
+Reader: the PM, deciding whether the PRD aims high enough. Proposals push customer value up: the moments just before and after the user's task, things the product could do before being asked, a leap past what competitors offer, or a different approach to a key capability. Defensive hardening is not ambition; it belongs in the red team.
+Great: a few strong proposals, each with evidence and a user outcome the PM can accept in one read. Adequate: many ideas, thinly argued.
+Length: a few proposals, typically three to six. Kinds: adjacent need, anticipatory, leapfrog, alternative approach.
+The agent fills Recommendation; the PM fills Decision (Accepted or Rejected, with a reason). In a background run Decision stays Proposed and the item is parked in run-decisions.md. Accepted items are folded into the PRD as new requirements.
+Italic notes are guidance and do not appear in the finished file.
+-->
 
----
+## Proposals
 
-## Adjacent Need Proposals
+| ID | Kind | Proposal | User outcome | Evidence | Effort | Recommendation | Decision |
+|----|------|----------|--------------|----------|--------|----------------|----------|
+| EX-1 | {kind} | {what to add or change} | {what the user gets} | [E#] | S / M / L | {accept or reject, one-line reason} | Proposed |
 
-*Features that extend into the moments before and after the user interacts with this product.*
+## Alternative approach (optional)
 
-| ID | Proposal | User Outcome | Evidence | Effort | Status |
-|----|----------|-------------|----------|--------|--------|
-| ADJ-1 | {What to add or change} | {What the user gets — outcome, not feature} | {Why this matters — from Context Brief, user scenarios} | {S/M/L} | Proposed |
-| ADJ-2 | | | | | Proposed |
-| ADJ-3 | | | | | Proposed |
+*Only when a key capability has a fundamentally different way to be built that is worth testing.*
 
----
-
-## Delight Feature Proposals
-
-*Features that make users say "holy shit, this is amazing" — not just "this works."*
-
-### Anticipatory Features
-*The product does something before the user asks.*
-
-| ID | Proposal | User Outcome | Evidence | Effort | Status |
-|----|----------|-------------|----------|--------|--------|
-| DLT-A1 | | | | | Proposed |
-
-### Personalization Features
-*The product adapts to individual usage patterns.*
-
-| ID | Proposal | User Outcome | Evidence | Effort | Status |
-|----|----------|-------------|----------|--------|--------|
-| DLT-P1 | | | | | Proposed |
-
-### Integration Hooks
-*The product connects to tools the user already uses.*
-
-| ID | Proposal | User Outcome | Evidence | Effort | Status |
-|----|----------|-------------|----------|--------|--------|
-| DLT-I1 | | | | | Proposed |
-
-### Social/Collaborative Features
-*The product gets better with multiple users.*
-
-| ID | Proposal | User Outcome | Evidence | Effort | Status |
-|----|----------|-------------|----------|--------|--------|
-| DLT-S1 | | | | | Proposed |
-
----
-
-## Competitive Leapfrog Proposals
-
-*Capabilities that skip ahead of competitors' roadmaps, not just match their features.*
-
-| ID | Proposal | User Outcome | Competitor Gap | Evidence | Effort | Status |
-|----|----------|-------------|----------------|----------|--------|--------|
-| CMP-1 | {What to build} | {User outcome} | {What competitors don't have / can't easily copy} | {Market evidence} | {S/M/L} | Proposed |
-| CMP-2 | | | | | | Proposed |
-
----
-
-## Alternative Approach Variants
-
-*For key capabilities, 2-3 fundamentally different approaches that could be built in parallel and tested.*
-
-### Capability: {Capability Name}
-
-| Variant | Approach | Trade-offs | What We'd Learn |
-|---------|----------|------------|-----------------|
-| **A (Current PRD)** | {Current approach} | {Pros and cons} | {What testing this validates} |
-| **B** | {Alternative approach} | {Pros and cons} | {What testing this validates} |
-| **C (10x bigger)** | {Ambitious alternative} | {Pros and cons} | {What testing this validates} |
-
----
-
-## PM Decision Log
-
-| Proposal ID | Decision | Rationale | Date | By |
-|-------------|----------|-----------|------|----|
-| {ID} | {Accepted/Rejected} | {Why} | {YYYY-MM-DD} | {PM name} |
-| | | | | |
-
----
+| Capability | Approach | Trade-off | What we would learn |
+|------------|----------|-----------|---------------------|
+| {capability} | A (current PRD): {approach} | | |
+| | B: {alternative} | | |
 
 ## Changelog
 
-| Date | Changes | By |
-|------|---------|-----|
-| {YYYY-MM-DD} | Initial proposals generated | |
+| Date | Change | By |
+|------|--------|----|
+| {YYYY-MM-DD} | Initial proposals | |

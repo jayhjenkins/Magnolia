@@ -1,29 +1,15 @@
-# /project:context-brief
+---
+description: Run phase 1 of the product package - the discovery conversation and cited evidence, written to context-brief.md
+argument-hint: [--topic "..."] [--from-transcript <path>] [--package <path>]
+---
 
-## MANDATORY: Use the workflow-context-brief Skill
+# /context-brief
 
-**You MUST use the `workflow-context-brief` skill located at `.claude/skills/workflow-context-brief/SKILL.md`**
+Run the `workflow-context-brief` skill (`.claude/skills/workflow-context-brief/SKILL.md`) in this session. It is phase 1 of `/ship-it`; package location, labels and run-mode handling are in `datasets/product/templates/README.md`.
 
-## Before Starting
+- **Arguments:** `--topic "..."`, `--from-transcript <path>`, `--package <path>` (otherwise the package is found or set up by the conventions file's rules).
+- **Reads:** the topic or transcript, and whatever evidence sources the setup has.
+- **Writes:** `{package}/context-brief.md`, revised in place if it exists.
+- **Next:** `/prep` continues with vision and the FAQ; it keeps a brief that passes Gate 1.
 
-1. **Announce**: "I'm using workflow-context-brief to produce the Context Brief"
-2. **Read the skill**: Load `.claude/skills/workflow-context-brief/SKILL.md`
-3. **Follow exactly**: Execute the skill as written
-
-## Purpose
-
-Run the PM discovery conversation and gather cited evidence (meetings, plus product analytics, support, and sales data when connected) into `{package}/context-brief.md`, the Phase 1 artifact every later phase reads.
-
-## Arguments
-
-- `--topic "feature X"` — Starting topic or problem statement
-- `--from-transcript ./path/to/transcript` — Seed from a meeting transcript
-- `--package <path>` — Use an existing package folder
-
-## Output
-
-`datasets/product/packages/{YYYY}/{slug}/context-brief.md` (template: `datasets/product/templates/context-brief.md`). An existing brief is revised in place.
-
-## Gate
-
-At least one clearly stated customer problem backed by data. Next step: `/project:press-release` or `/project:prep --skip-discover`.
+$ARGUMENTS

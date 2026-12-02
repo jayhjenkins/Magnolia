@@ -1,41 +1,14 @@
-# /project:press-release
+---
+description: Run phase 2 of the product package - external and internal press releases and the one-pager, from the context brief
+argument-hint: [package path or slug] [what to focus on or revise]
+---
 
-## MANDATORY: Use the vision-clarifier Skill
+# /press-release
 
-**You MUST use the `vision-clarifier` skill located at `.claude/skills/workflow-vision-clarifier/SKILL.md`**
+Run the `workflow-vision-clarifier` skill (`.claude/skills/workflow-vision-clarifier/SKILL.md`) in this session. It is phase 2 of `/ship-it`; package conventions and run-mode handling are in `datasets/product/templates/README.md`.
 
-## Before Starting
+- **Arguments:** the package (path or slug), plus anything to focus on, such as revising one release with new input.
+- **Reads:** `{package}/context-brief.md`. Without a brief, suggest `/context-brief` first.
+- **Writes:** `{package}/press-release-external.md`, `{package}/press-release-internal.md`, `{package}/one-pager.md`, revised in place if they exist.
 
-1. **Announce**: "I'm using vision-clarifier to produce press releases and one-pager"
-2. **Read the skill**: Load `.claude/skills/workflow-vision-clarifier/SKILL.md`
-3. **Follow exactly**: Execute the skill as written
-
-## Purpose
-
-Articulate the product vision through dual press releases (external customer-facing, internal team-facing with persona sections) and a condensed one-pager.
-
-## Prerequisites
-
-- A Context Brief should exist (from `/context-brief` — the `workflow-context-brief` skill — or manual input)
-- The PM must have a rough vision, problem statement, or feature idea
-
-## Arguments
-
-- `--external` — Generate external press release only
-- `--internal` — Generate internal press release only
-- `--both` — Generate both press releases and the one-pager (default)
-- `--refine` — Iterate on existing drafts with new input
-
-## Output
-
-All artifacts are written to the initiative's package folder: `datasets/product/packages/{YYYY}/{slug}/`
-
-- `{package}/press-release-external.md` — Customer-facing press release
-- `{package}/press-release-internal.md` — Team-facing press release with Sales, PMM, PS, CSM sections
-- `{package}/one-pager.md` — 10-minute pitch summary
-
-If the package folder doesn't exist yet, create it (derive slug from the product/feature name).
-
-## Gate
-
-Both press releases must exist and be reviewed by the PM. The one-pager must be producible from the press release content — if it can't be condensed into a 10-minute pitch, the vision isn't clear enough.
+$ARGUMENTS

@@ -1,82 +1,43 @@
-# Living FAQ: {PRODUCT_NAME}
+# Living FAQ: {Feature name}
 
-**Last Updated:** {YYYY-MM-DD}
+**Last updated:** {YYYY-MM-DD}
 
 <!--
-Audience: internal business users (CSM, Professional Services, Support) and end customers.
-NOT engineering. Engineers surface their own questions during tech spec.
-
-Hard limits:
-  - ≤ 20 questions total
-  - ≤ 50 words per answer
-  - ≤ 2,000 words total
-  - No HTTP, JSON, architecture, security-implementation, or performance-scaling questions
+Readers: customer-facing colleagues (account management and success, services and implementation, support) and the customers they talk to. Not engineering; engineers raise their own questions in the tech spec, and misuse and harm go in the red-team report.
+Great: the questions a colleague would really ask on a customer call, each answered in a sentence or two they could say out loud. Adequate: every audience is covered, but the questions are generic or restate the press release.
+Length: about 20 questions at most, answers under about 50 words. An audience with nothing real to ask gets no rows; delete its table.
+Tags: internal-csm, internal-ps, internal-support, customer-new, customer-existing.
+Italic notes are guidance and do not appear in the finished FAQ.
 -->
 
 ## TL;DR
 
 - **What it is:** {one sentence}
-- **Who it's for:** {internal teams and customer segments}
-- **When it ships:** {target launch window or TBD}
-
----
+- **Who it's for:** {customer segments, and the internal teams who need to know}
+- **What changes for customers:** {one sentence}
 
 ## For Internal Teams
 
-### CSM / Account Management
-
-| ID | Question | Answer |
-|----|----------|--------|
-| CSM-1 | {Question — how do I position this, what's the pitch, what objections should I expect?} | {≤50 words} |
-| CSM-2 | | |
-
-### Professional Services / Implementation
-
-| ID | Question | Answer |
-|----|----------|--------|
-| PS-1 | {Question — how does this change setup, what training is needed, what are rollout edge cases?} | {≤50 words} |
-| PS-2 | | |
-
-### Support
-
-| ID | Question | Answer |
-|----|----------|--------|
-| SUP-1 | {Question — what issues will come in, how do we self-serve, what's the escalation path?} | {≤50 words} |
-| SUP-2 | | |
-
----
+| ID | Tag | Question | Answer |
+|----|-----|----------|--------|
+| FAQ-1 | internal-csm | {a question a colleague would really ask} | {short answer, drawn from the package} |
 
 ## For Customers
 
-### New Users
-
-| ID | Question | Answer |
-|----|----------|--------|
-| NEW-1 | {Question — what can I do with this, how do I start, where do I get help?} | {≤50 words} |
-| NEW-2 | | |
-
-### Existing Users
-
-| ID | Question | Answer |
-|----|----------|--------|
-| EXIST-1 | {Question — does this replace X, is my data still here, is there a price change?} | {≤50 words} |
-| EXIST-2 | | |
-
----
+| ID | Tag | Question | Answer |
+|----|-----|----------|--------|
+| FAQ-{n} | customer-new | {question} | {short answer} |
 
 ## Open Questions for PM
 
-*These items need a PM answer before the PRD can be finalized or before engineering begins. This section replaces the old blocking/important/tracked/deferred taxonomy.*
+*Questions only the PM can answer, usually because the answer is a product decision. Record the PM's answer and set ANSWERED; the PRD carries every UNANSWERED item into its Open Questions. In a background run the agent writes its proposal in the Answer cell marked (proposed) and leaves the status UNANSWERED.*
 
-| ID | Question | Why It Matters | Status |
-|----|----------|----------------|--------|
-| OPEN-1 | {Question} | {1 sentence — what decision depends on this} | UNANSWERED |
-| OPEN-2 | | | |
-
----
+| ID | Question | Why it matters | Answer | Status |
+|----|----------|----------------|--------|--------|
+| OPEN-1 | {question} | {the decision that depends on it, one sentence} | | UNANSWERED |
 
 ## Changelog
 
-| Date | Changes | By |
-|------|---------|-----|
-| {YYYY-MM-DD} | Initial FAQ generated from devils-advocate review | |
+| Date | Change | By |
+|------|--------|----|
+| {YYYY-MM-DD} | Initial FAQ | |

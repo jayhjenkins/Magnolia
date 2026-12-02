@@ -1,38 +1,14 @@
-# /project:swag
+---
+description: Build a product package's business case - which value lever applies (retention, expansion, cost to serve), what decision it informs, labelled assumptions and sensitivity
+argument-hint: [package path or slug] [what to focus on or change]
+---
 
-## MANDATORY: Use the swag-modeler Skill
+# /swag
 
-**You MUST use the `swag-modeler` skill located at `.claude/skills/workflow-swag-modeler/SKILL.md`**
+Run the `workflow-swag-modeler` skill (`.claude/skills/workflow-swag-modeler/SKILL.md`). In `/ship-it` it is phase 7 and runs only for Enable launches; this command runs it on request for a launch of any size. Package conventions and run-mode handling are in `datasets/product/templates/README.md`.
 
-## Before Starting
+- **Arguments:** the package (path or slug), plus any focus, such as changing one assumption and rerunning the sensitivity.
+- **Reads:** the PRD, context brief, press releases and red-team report if present.
+- **Writes:** `{package}/business-case-swag.md`, revised in place if it exists.
 
-1. **Announce**: "I'm using swag-modeler to build the business case"
-2. **Read the skill**: Load `.claude/skills/workflow-swag-modeler/SKILL.md`
-3. **Follow exactly**: Execute the skill as written
-
-## Purpose
-
-Build a simple, transparent financial model that validates the business opportunity. The model's primary purpose is to expose assumptions, not to produce precise forecasts.
-
-## Prerequisites
-
-- Complete PRD must exist
-- Context Brief should exist
-- Red Team Report should exist (optional but recommended)
-
-## Arguments
-
-- `--generate` — Build full model from PRD and context (default)
-- `--sensitivity` — Run sensitivity analysis on existing model
-- `--scenario "pessimistic"` — Generate a specific scenario
-- `--adjust "assumption=value"` — Modify a specific assumption and re-run
-
-## Output
-
-Written to the initiative's package folder: `datasets/product/packages/{YYYY}/{slug}/`
-
-- `{package}/business-case-swag.md` — Financial model with labeled assumptions, market sizing, revenue/cost models, sensitivity analysis, and executive summary
-
-## Principle
-
-Understandable by a non-financial PM in 5 minutes. Every assumption labeled. Sensitivity shown. The value is making hidden assumptions visible, not false precision.
+$ARGUMENTS

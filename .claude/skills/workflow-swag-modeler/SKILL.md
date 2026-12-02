@@ -1,180 +1,42 @@
 ---
 name: workflow-swag-modeler
-description: Use when building business case models - creates transparent financial models with labeled assumptions, TAM/SAM/SOM market sizing, revenue/cost models, sensitivity analysis showing assumption impact, and executive summary narrative
+description: Use when an Enable-size launch needs a business case (Phase 7 of /ship-it or /build, or /swag) - names the decision the case informs, picks the value lever that fits a feature included in a B2B subscription (retention, expansion, cost to serve, win rate), and builds a short model with labelled assumptions, three scenarios, sensitivity and break-even
 ---
 
 # SWAG Modeler
 
-## Purpose
+Phase 7 of the product package, run as a sub-agent and only for Enable launches; on a direct `/swag` request, run it whatever the size. Fill the template `datasets/product/templates/business-case-swag.md`; it sets the shape and the one-page length. Package location, labels, the no-fabrication rule and the run-mode contract are in `datasets/product/templates/README.md`.
 
-Build a simple, transparent financial model for the product:
-- Expose assumptions, not produce precise forecasts
-- TAM/SAM/SOM market sizing with sources
-- Revenue and cost models with labeled variables
-- Sensitivity analysis showing which assumptions matter most
-- Executive summary readable in 5 minutes
+## Purpose and reader
 
-## Governing Principle
+A SWAG is a simple model that makes the assumptions visible so they can be tested. Its value is not precision. The readers are the PM and leadership deciding whether, and how much, to invest. The case exposes the arithmetic; it does not make a go or no-go call.
 
-> You don't need a 300-page economic analysis. You need a simple model that exposes your assumptions and shows whether the math works. The SWAG's value is not precision — it's making hidden assumptions visible and testable.
+Great: a reader sees in a minute which lever moves, roughly how far, and the one or two assumptions everything rests on. Adequate: a full model whose answer nobody can trace.
 
-## When to Use
+## Decide two things first
 
-Activate when:
-- User invokes `/project:swag`
-- Phase 6 of `/project:build` or `/project:ship-it`
-- PM needs to justify a product investment to leadership
-- Evaluating whether a product opportunity is worth pursuing
+1. **The decision this informs.** For example: whether to build past Milestone 1, whether to include it or price it, or where to rank it against other work. If no answer the model could give would change a decision, say so and keep the case very short.
+2. **The value lever.** Most features in a B2B product are included in the subscription rather than priced, so value seldom shows up as new revenue. Pick the lever that applies and say why:
+   - **Retention**: fewer customers leave, or fewer are at risk at renewal.
+   - **Expansion**: more units, a higher tier or an add-on at renewal.
+   - **Cost to serve**: fewer support tickets, less implementation or services time.
+   - **Win rate**: deals won against named alternatives.
+   - **New revenue**: only when the feature is actually priced.
 
-## Product Package Folder
+   Name a second lever only if it is material.
 
-All artifacts are read from and written to the initiative's package folder:
+## Build the model
 
-```
-datasets/product/packages/{YYYY}/{slug}/
-```
+- Take reach and baselines from the context brief, scope and milestones from the PRD, and risks from the red-team report.
+- Every number is an A-n assumption with its basis (`[E#]`, or *(estimate)* with how it was reached) and a confidence. When the evidence gives no number, do not reach for a plausible one: use a wide range with Low confidence, or TBD with the data that would set it.
+- Keep the arithmetic to a short chain, one step per row, rounded.
+- Cost covers build (from engineering, or TBD), run cost, and support and services time.
+- Sensitivity covers only the two or three assumptions that move the answer most. The low, base and high columns are the pessimistic, baseline and optimistic scenarios. State the break-even as one sentence: what would have to be true.
 
-## Inputs Required
+Leave out what does not fit an included B2B feature: top-down market sizing (unless the decision is about entering a new market), consumer funnels, virality, search and content acquisition, paid acquisition, content moderation.
 
-- **Complete PRD** — `{package}/PRD_{slug}.md` (single canonical location)
-- **Context Brief** (`{package}/context-brief.md`) — customer evidence, market context
-- **Press Releases** (`{package}/press-release-*.md`) — value proposition and target market
-- **Red Team Report** (`{package}/red-team-report.md`) — risk factors (optional but recommended)
-- Minimum: Complete PRD and Context Brief
+On a rerun or an adjusted assumption, change it in place, recompute what depends on it, and add a changelog line.
 
-## Outputs Produced
+## Hand-off
 
-- `{package}/business-case-swag.md` — Financial model with assumptions, sizing, models, sensitivity, and executive summary
-
-## Workflow
-
-### Task 1: Market Sizing
-
-Estimate the addressable market with clearly labeled sources:
-
-| Level | Question | Requirement |
-|-------|----------|-------------|
-| **TAM** | Everyone who could theoretically use this | Estimate with source |
-| **SAM** | The segment you can realistically reach | Estimate with source |
-| **SOM** | The segment you'll capture in year 1 | Estimate with source and rationale |
-
-Every estimate must be labeled with:
-- **Source**: Where did this number come from?
-- **Confidence**: High / Medium / Low
-- **Methodology**: Top-down, bottom-up, or analogous
-
-### Task 2: Revenue Model Construction
-
-Build the revenue calculation with each variable as an explicit, labeled assumption:
-
-**Pricing model**: Per user, per transaction, subscription, freemium conversion, usage-based, etc.
-
-**Conversion funnel**:
-```
-Awareness → Trial/Signup → Activation → Retention → Revenue
-   ↓            ↓              ↓            ↓          ↓
- [rate]       [rate]         [rate]       [rate]    [ARPU]
-```
-Each conversion rate is a labeled assumption with source.
-
-**Growth model**:
-- Paid acquisition (CAC by channel, expected volume)
-- Organic (SEO, word of mouth, content)
-- Viral/referral (k-factor if applicable)
-- Channel partnerships
-
-### Task 3: Cost Model Construction
-
-Build the cost calculation:
-
-**Infrastructure costs**:
-- Compute (per-user or per-transaction cost)
-- Storage (data growth rate)
-- Third-party APIs (per-call costs, volume estimates)
-
-**Support costs**:
-- Cost per support ticket
-- Expected ticket volume (per 100 users)
-- Staffing implications
-
-**Operational costs**:
-- Monitoring and maintenance
-- Content moderation (if applicable)
-- Compliance and audit
-
-**Customer acquisition cost (CAC)** by channel:
-- Paid channels (cost per lead, conversion to customer)
-- Sales-assisted (rep time per deal)
-- Self-serve (infrastructure cost per signup)
-
-### Task 4: Sensitivity Analysis
-
-For each key assumption:
-
-| Assumption | Baseline | -25% | +25% | Break-Even | Sensitivity |
-|------------|----------|------|------|------------|-------------|
-| {name} | {value} | {impact} | {impact} | {value where unprofitable} | High/Med/Low |
-
-**Identify the 2–3 assumptions the model is most sensitive to.** These are the assumptions that deserve the most validation effort.
-
-**Scenario comparison**:
-
-| Metric | Pessimistic | Baseline | Optimistic |
-|--------|-------------|----------|------------|
-| Year 1 Revenue | | | |
-| Year 1 Costs | | | |
-| Break-even Timeline | | | |
-| Users at Year 1 | | | |
-
-### Task 5: Executive Summary
-
-Produce a one-paragraph narrative:
-
-> "This product targets [X] users in the [segment] market, priced at [Y] per [unit]. With [Z]% conversion from trial to paid, we estimate [revenue] in year 1 revenue against [costs] in costs. The model is most sensitive to [assumption A] and [assumption B]. If those assumptions hold, the product reaches profitability by [timeline]. The primary risk is [risk]; the primary upside is [upside]."
-
-This paragraph must be understandable by a non-financial PM in under 60 seconds.
-
-## Arguments
-
-- `--generate` — Build full model from PRD and context (default)
-- `--sensitivity` — Run sensitivity analysis on existing model
-- `--scenario "pessimistic"` — Generate a specific scenario
-- `--adjust "assumption=value"` — Modify a specific assumption and re-run
-
-## Quality Criteria
-
-- [ ] All assumptions explicitly labeled with source and confidence level
-- [ ] Sensitivity analysis for every key assumption (at least 5)
-- [ ] Both optimistic and pessimistic scenarios present
-- [ ] Cost model includes support AND operational costs, not just infrastructure
-- [ ] Executive summary is one readable paragraph
-- [ ] Market sizing has TAM/SAM/SOM with distinct sources
-- [ ] Revenue model shows complete funnel with conversion rates
-- [ ] Break-even value identified for most sensitive assumptions
-- [ ] No false precision — estimates rounded appropriately with confidence levels
-
-## Failure Modes
-
-| Failure | Detection | Fix |
-|---------|-----------|-----|
-| Hidden assumptions | Numbers appear without source or rationale | Label every assumption with source |
-| Revenue-only model | No cost analysis | Add full cost model |
-| No sensitivity | Single-point estimates without range | Add ±25% analysis for every assumption |
-| False precision | "$1,234,567 in revenue" | Round appropriately, add confidence level |
-| Missing cost-to-serve | Infrastructure only, no support/ops | Add support costs, operational costs, CAC |
-| Optimism bias | Only best-case shown | Add pessimistic scenario and break-even analysis |
-
-## Interaction Model
-
-- **Agent builds the model autonomously** from PRD and upstream artifacts
-- **PM validates assumptions** — are the numbers in the right ballpark?
-- **Agent highlights most sensitive assumptions** — PM decides how much validation they need
-- **PM decides**: Whether the business case is strong enough to proceed
-- **Agent does NOT make go/no-go recommendations** — just exposes the math
-
-## Related Skills
-
-- `prd-creation`: Provides scope and target audience for sizing
-- `red-team-reviewer`: Risk factors inform pessimistic scenarios
-- `vision-clarifier`: Market positioning informs pricing model
-- `research-gathering`: May have market data for sizing inputs
+Return the file path, the decision and lever, the summary paragraph, the two most sensitive assumptions, and a **Questions for PM** list: assumptions only the PM or leadership can confirm (for example whether the feature will be priced), each with your recommended answer. Do not ask the PM yourself.

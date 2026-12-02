@@ -78,6 +78,8 @@ A unified task system with four queues. Route work by who acts and whether appro
 
 **Output artifacts** are markdown by default. A task can declare `output_format: html` (set with `task add --format html`, or by a human ask that says "as HTML" / "as a page"; a worker may declare a default). HTML tasks get the `context-html-artifact` contract plus the operator's `profile/voice/html.md` visual style at dispatch, render in a sandboxed preview and a full tab at `/artifact/<id>`, are edited in place (chat or source), and are searchable via the `html_artifacts` qmd mirror. All HTML rules live in `scripts/html_artifact_lib.py`.
 
+**Product packages** are kept current in place: new input for an initiative that already has a package goes through `workflow-package-update` rather than a new document. With `meeting_package_updates: true` in `profile/config.yaml` (off by default), meeting extraction (`scripts/task_extract_meetings.py`) also queues an agent task to update any active package (PRD Drafting or Actionable) the meeting clearly concerns.
+
 **Canonical source:** `scripts/task.sh`; `scripts/html_artifact_lib.py` for HTML artifacts.
 
 ## 10. Cadence — the second organ

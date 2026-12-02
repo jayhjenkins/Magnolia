@@ -1,153 +1,61 @@
-# Red Team Report: {PRODUCT_NAME}
+# Red Team Report: {Feature name}
 
-**PRD Reference:** `{path to PRD}`
-**Review Date:** {YYYY-MM-DD}
-**Reviewer:** Red Team Reviewer Agent
+**PRD:** [`PRD_{slug}.md`](PRD_{slug}.md)
+**Reviewed:** {YYYY-MM-DD}
 
----
+**Verdict:** {One line: whether anything blocks Milestone 1, and the single most important fix.}
 
-## Summary Statistics
+<!--
+Reader: the orchestrator, who applies fixes after a heat check, and the PM, who decides criticals.
+Great: only the findings that matter, each checked against product facts (the source code, the PRD, existing behaviour) before it is written, each one the reviewer would defend, each with a fix short enough to paste into the PRD. Adequate: many plausible findings, some resting on premises nobody checked.
+Length: usually under ten findings; quality over count. No opening praise. Fixes improve the plan; they do not cut scope.
+Severity: critical (harm to users or data, or a milestone cannot ship), major (the experience degrades badly), minor (polish), question (needs the PM).
+Italic notes are guidance and do not appear in the finished report.
+-->
 
-| Severity | Count |
-|----------|-------|
-| Critical | {N} |
-| Major | {N} |
-| Minor | {N} |
-| Questions | {N} |
-| **Total** | **{N}** |
+## Findings
 
-## Executive Summary
+*Ordered critical, major, minor, question.*
 
-{One paragraph summarizing the overall health of the PRD, key risk areas, and the most important findings. This should give the PM a 30-second read on whether there are show-stoppers.}
+| ID | Severity | Where | Finding | Checked against | Fix |
+|----|----------|-------|---------|-----------------|-----|
+| RT-1 | critical | {R-n, UC-n, Milestone n, or file} | {what is wrong and why it matters} | {the code, PRD text or existing behaviour that confirms it} | {one or two sentences to paste} |
 
----
+## Harm Scenarios
 
-## Critical Findings
+*Realistic ways the feature could hurt someone: misuse, abuse, privacy, a message sent at the wrong moment. Only those with a real path.*
 
-*Product breaks, data loss, or security vulnerabilities. Must be fixed before proceeding.*
+| Scenario | Who is harmed | Covered by |
+|----------|---------------|------------|
+| {what happens} | {resident, board, management company, us} | {R-n that already prevents it, or RT-n} |
 
-| ID | PRD Section | Finding | Recommended Fix | Status |
-|----|-------------|---------|-----------------|--------|
-| C-1 | {Section ref} | {What's wrong} | {How to fix — NOT "cut this feature"} | Open |
-| C-2 | | | | Open |
+## Persona Lens
 
----
+*Read the PRD as each persona from the context brief. One line each, only where someone would struggle.*
 
-## Major Findings
+- **{Persona}:** {where they would struggle, and why} ({RT-n or OK})
 
-*User experience degrades significantly. Track and fix before launch.*
+## Consistency Across Documents
 
-| ID | PRD Section | Finding | Recommended Fix | Status |
-|----|-------------|---------|-----------------|--------|
-| M-1 | {Section ref} | {What's wrong} | {How to fix} | Open |
-| M-2 | | | | Open |
+| Check | Result |
+|-------|--------|
+| Press releases promise only what the PRD delivers | {OK or RT-n} |
+| FAQ answers agree with the PRD | |
+| Every use case has requirements, and every requirement sits in a milestone | |
+| Jobs to be done, "Agent can..." requirements and fleet skill drafts agree | |
+| Non-goals do not conflict with requirements | |
 
----
+## Metrics and Instrumentation
 
-## Minor Findings
-
-*Polish issues, not directly user-facing.*
-
-| ID | PRD Section | Finding | Recommended Fix | Status |
-|----|-------------|---------|-----------------|--------|
-| m-1 | {Section ref} | {What's wrong} | {How to fix} | Open |
-| m-2 | | | | Open |
-
----
-
-## Questions / Clarifications
-
-*Needs PM clarification — not clearly a bug.*
-
-| ID | PRD Section | Question | Context |
-|----|-------------|----------|---------|
-| Q-1 | {Section ref} | {What needs clarification} | {Why this matters} |
-| Q-2 | | | |
-
----
-
-## Slow Walk Results
-
-### Scenario: {Scenario Name}
-
-| Step | What Can Go Wrong | Finding | Severity |
-|------|-------------------|---------|----------|
-| {Step 1} | {Failure mode} | {Finding ID or "OK"} | {C/M/m/Q} |
-| {Step 2} | | | |
-
-### Scenario: {Scenario Name}
-
-{Same structure}
-
----
-
-## Architecture Stress Test
-
-| Dimension | Current Design | At 10x | At 100x | At 1000x | Finding |
-|-----------|---------------|--------|---------|----------|---------|
-| {Throughput} | {Current approach} | {Impact} | {Impact} | {Impact} | {Finding ID or "OK"} |
-| {Storage} | | | | | |
-| {Dependencies} | | | | | |
-
----
-
-## Agentic API Review
-
-| Check | Result | Finding |
-|-------|--------|---------|
-| Agent can complete all scenarios via API? | {Yes/No} | {Finding ID or "OK"} |
-| Error responses actionable for agents? | {Yes/No} | |
-| UI-only capabilities exist? | {Yes/No — list any} | |
-| Agent scenarios realistic and complete? | {Yes/No} | |
-| Endpoints match PRD capabilities? | {Yes/No} | |
-
----
-
-## Persona-Lens Results
-
-*Included when `--personas` flag is used.*
-
-### Persona: {Name — e.g., "First-time admin with limited technical background"}
-
-| PRD Section | Experience Assessment | Friction Points |
-|-------------|---------------------|-----------------|
-| {Section} | {How this persona experiences this part} | {Where they'd struggle and why} |
-
-### Persona: {Name}
-
-{Same structure}
-
-### Cross-Persona Conflicts
-
-| Scenario | Persona A Needs | Persona B Needs | Conflict | Finding |
-|----------|----------------|-----------------|----------|---------|
-| {Scenario} | {What A needs} | {What B needs} | {How they conflict} | {Finding ID} |
-
----
-
-## Consistency Audit
-
-| Check | Result | Finding |
-|-------|--------|---------|
-| User scenarios match capability specs? | {Yes/No} | {Finding ID or "OK"} |
-| Success metrics align with stated goals? | {Yes/No} | |
-| Non-goals conflict with proposed features? | {Yes/No} | |
-| API design supports all user flows? | {Yes/No} | |
-| Press releases match PRD commitments? | {Yes/No} | |
-| Living FAQ answers consistent with PRD? | {Yes/No} | |
-
----
-
-## Resolution Tracker
-
-| Finding ID | Resolution | Date | By |
-|------------|-----------|------|----|
-| {ID} | {What was done to fix it} | {YYYY-MM-DD} | |
-
----
+| Check | Result |
+|-------|--------|
+| One primary metric with a formula, a baseline or a method to get one, and a target | {OK or RT-n} |
+| Each counter-metric has a threshold that triggers action | |
+| Every "Needs: I-n" has an I-row with an owner | |
+| Every I-row lands in Milestone 1 or before the milestone it measures | |
 
 ## Changelog
 
-| Date | Changes | By |
-|------|---------|-----|
-| {YYYY-MM-DD} | Initial red team review | |
+| Date | Change | By |
+|------|--------|----|
+| {YYYY-MM-DD} | Initial review | |

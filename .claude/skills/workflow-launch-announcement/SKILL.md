@@ -7,6 +7,8 @@ description: Use when creating internal product launch announcements - gathers i
 
 An internal announcement of a shipped feature or experiment, for cross-functional teams (product, eng, design, data, sales, CS, marketing, leadership). Not for external comms (press releases, blog posts) or pre-launch teasers.
 
+Target length: about one screen. Readers skim it in a channel, so cut detail before adding sections; the PRD holds the rest.
+
 ## Sources
 
 Read before writing: the feature's PRD (`datasets/product/packages/{YYYY}/{slug}/PRD_*.md`), related roadmap files (`datasets/product/roadmaps/`), and meetings about the feature (`context-search`, meetings collections). The PRD supplies background, the customer statement and planned metrics; meetings tell you what actually shipped, rollout status and who worked on it.
@@ -58,7 +60,7 @@ WHICH MAKES ME FEEL [emotional impact]
 Actual values only; `[TBD]` where a baseline or target isn't set.
 
 **7. What's Next?**
-Current status (experiment, phase 1, etc.), what is being monitored, future phases or related initiatives, dependencies.
+Current status (experiment, phase 1, etc.), what is being monitored, future phases or related initiatives, dependencies. Then one line per team that has to act, `**{Team}:** what you do now` (for example sales, success, support, services); a team with nothing to do is left out.
 
 **8. Early Success Story** (optional)
 2-4 sentences of real, observed customer impact, sourced. Omit if there is none.
