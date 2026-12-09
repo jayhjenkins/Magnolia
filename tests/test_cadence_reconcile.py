@@ -4412,3 +4412,69 @@ def test_closed_question_reasked_when_state_changes(tmp_path, monkeypatch):
     _judge(monkeypatch, verdict="unknown", suggested=None, changed=True)
     _reconcile(root, pid, now=date(2026, 6, 17))
     assert len(_question_cards()) == 1
+
+
+# ─── Missing tracker dates ────────────────────────────────────────────────────
+
+_MISSING_DATES_TYPE = {
+    "id": "roadmap-initiative", "state_model": "pipeline",
+    "phases": [
+        {"id": "discovery", "exit_checkpoint": "discovery-exit"},
+        {"id": "execution", "exit_checkpoint": "ship"},
+        {"id": "shipped"},
+    ],
+}
+
+
+def _tracker_obs(*claims):
+    return "## Observations\n\n" + "".join(
+        f"### 2026-12-01 - sentinel:tracker-truth [{k}]\n"
+        f"source: adapter:project_management:PROJ-1\nclaim: {c}\n\n"
+        for k, c in claims)
+
+
+def _missing_fm(phase="execution"):
+    return {"phase": phase, "bindings": [
+        {"role": "truth", "kind": "project_management", "anchor": "PROJ-1"}]}
+
+
+def test_missing_dates_flagged_and_drifts():
+    fm = _missing_fm()
+    body = _tracker_obs(("status-signal", "Tracker reports status 'In Development'."))
+    assert reconcile._refresh_missing_dates(
+        fm, _MISSING_DATES_TYPE, body, datetime(2026, 12, 2)) is True
+    assert fm["dates_missing"]["fields"] == ["ea_date", "ga_date"]
+    verdict, facts = reconcile._verdict_pipeline(
+        fm, _MISSING_DATES_TYPE, datetime(2026, 12, 2))
+    assert verdict == "drifting"
+    assert facts["reason"] == "no EA or GA date on the tracker"
+
+
+def test_one_tracker_date_is_not_a_gap():
+    fm = _missing_fm()
+    body = _tracker_obs(("date-change", "GA date is 2027-01-15."))
+    reconcile._refresh_missing_dates(
+        fm, _MISSING_DATES_TYPE, body, datetime(2026, 12, 2))
+    assert "dates_missing" not in fm
+
+
+def test_missing_dates_clears_when_tracker_reports_them():
+    fm = _missing_fm()
+    fm["dates_missing"] = {"fields": ["ea_date", "ga_date"], "asked": "TASK-1"}
+    body = _tracker_obs(("date-change", "EA date is 2026-12-15."),
+                        ("date-change", "GA date is 2027-01-15."))
+    reconcile._refresh_missing_dates(
+        fm, _MISSING_DATES_TYPE, body, datetime(2026, 12, 2))
+    assert "dates_missing" not in fm
+
+
+def test_missing_dates_not_flagged_when_unread_first_phase_or_shipped():
+    now = datetime(2026, 12, 2)
+    read = _tracker_obs(("status-signal", "Tracker reports status 'Now'."))
+    fm = _missing_fm()
+    reconcile._refresh_missing_dates(fm, _MISSING_DATES_TYPE, "## Observations\n", now)
+    assert "dates_missing" not in fm  # tracker never read: unknown, not empty
+    for phase in ("discovery", "shipped"):
+        fm = _missing_fm(phase)
+        reconcile._refresh_missing_dates(fm, _MISSING_DATES_TYPE, read, now)
+        assert "dates_missing" not in fm
