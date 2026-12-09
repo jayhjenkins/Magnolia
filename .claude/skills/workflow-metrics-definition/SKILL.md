@@ -43,7 +43,7 @@ Use what the task gives. Where an input is missing, proceed on a stated assumpti
 
 ## Output
 
-In a product package, the file is `datasets/product/packages/<year>/<slug>/metrics_<slug>.md` (written in package mode only for Enable launches or on request). It is supporting work: the PRD's Metrics and Learning Agenda is the source `workflow-launch-monitor` reads, and when the two disagree the PRD wins. Outside a package, save where the task says; otherwise `datasets/product/agent-output/YYYY-MM-DD_<feature>-metrics.md`.
+In a product package, the file is `datasets/product/packages/<year>/<slug>/metrics_<slug>.md` (written in package mode only for Heavy launches or on request). It is supporting work: the PRD's Metrics and Learning Agenda is the source `workflow-launch-monitor` reads, and when the two disagree the PRD wins. Outside a package, save where the task says; otherwise `datasets/product/agent-output/YYYY-MM-DD_<feature>-metrics.md`.
 
 ```markdown
 # Success Metrics: <Feature>
@@ -99,7 +99,7 @@ Used by `workflow-prd-creation` in a product package's PRD phase. The output is 
 6. **Baselines and targets.** A baseline is a value with its window from data, or says how and when it is captured ("first full period after Milestone 1"). Targets use relative dates. With no measured baseline, the target is a direction and size relative to the first period, not a precise number; never rest a target on an open question. Counter-metric thresholds before launch are judgment values, labelled provisional, reset after the first full period.
 7. **Measurement plan.** When the first read happens and how often after, the owner role, and the decision each result informs.
 
-Metric targets are the PM's call: ask when interactive; in a background run write them marked *(proposed)*. Write `metrics_<slug>.md` only for an Enable launch or when asked; it must not contradict the PRD.
+Metric targets are the PM's call: ask when interactive; in a background run write them marked *(proposed)*. Write `metrics_<slug>.md` only for a Heavy launch or when asked; it must not contradict the PRD.
 
 ## What good looks like
 

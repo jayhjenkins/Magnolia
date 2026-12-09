@@ -1,11 +1,11 @@
 ---
 name: workflow-swag-modeler
-description: Use when an Enable-size launch needs a business case (Phase 7 of /ship-it or /build, or /swag) - names the decision the case informs, picks the value lever that fits a feature included in a B2B subscription (retention, expansion, cost to serve, win rate), and builds a short model with labelled assumptions, three scenarios, sensitivity and break-even
+description: Use when a Heavy-size launch needs a business case (Phase 7 of /ship-it or /build, or /swag) - names the decision the case informs, picks the value lever that fits a feature included in a B2B subscription (retention, expansion, cost to serve, win rate), and builds a short model with labelled assumptions, three scenarios, sensitivity and break-even
 ---
 
 # SWAG Modeler
 
-Phase 7 of the product package, run as a sub-agent and only for Enable launches; on a direct `/swag` request, run it whatever the size. Fill the template `datasets/product/templates/business-case-swag.md`; it sets the shape and the one-page length. Package location, labels, the no-fabrication rule and the run-mode contract are in `datasets/product/templates/README.md`.
+Phase 7 of the product package, run as a sub-agent and only for Heavy launches; on a direct `/swag` request, run it whatever the size. Fill the template `datasets/product/templates/business-case-swag.md`; it sets the shape and the one-page length. Package location, labels, the no-fabrication rule and the run-mode contract are in `datasets/product/templates/README.md`.
 
 ## Purpose and reader
 

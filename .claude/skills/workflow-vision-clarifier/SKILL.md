@@ -27,7 +27,7 @@ Most of it is already in the context brief: the segment and personas, the proble
 - **Framing**: the outcome as the customer would experience it (not a feature list), and why it lasts beyond launch.
 - **Positioning**: how it sits against what customers use today and within the existing product story.
 - **Value to the management company**, when the user is a resident or board member.
-- **Launch size** (Notify, Show or Enable, sized by customer impact), which the internal release states in prose.
+- **Launch size** (Light, Medium or Heavy, sized by customer impact), which the internal release states in prose.
 
 In an interactive run, ask the PM about those gaps only, one at a time; do not re-ask what the brief answers, and push back on a vague answer ("everyone", a list of features). Segment, framing and launch size are PM-owned: in a background run, write your proposal from the brief, mark it *(proposed)* with its basis, and list it in your hand-off so the orchestrator can park it. If the brief cannot support a segment or a problem at all, say so instead of inventing one.
 

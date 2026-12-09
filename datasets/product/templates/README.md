@@ -23,10 +23,10 @@ Every artifact for one initiative lives in one folder: `datasets/product/package
 | `living-faq.md` | `living-faq.md` | 3 FAQ and agent work | Customer-facing teams; PRD takes its open questions |
 | `fleet-skill-drafts.md` | `fleet-skill-drafts.md` | 3 FAQ and agent work | The agent team that builds production skills; PRD |
 | `PRD_{slug}.md` | `prd-template.md` | 4 PRD | Engineering, design, PM, go-to-market; canonical |
-| `metrics_{slug}.md` | none (supporting work) | 4 PRD, Enable launches or on request only | PM, analytics |
+| `metrics_{slug}.md` | none (supporting work) | 4 PRD, Heavy launches or on request only | PM, analytics |
 | `expansion-proposals.md` | `expansion-proposals.md` | 5 Expansion | PM |
 | `red-team-report.md` | `red-team-report.md` | 6 Red team | Orchestrator, PM |
-| `business-case-swag.md` | `business-case-swag.md` | 7 Business case, Enable launches only | PM, leadership |
+| `business-case-swag.md` | `business-case-swag.md` | 7 Business case, Heavy launches only | PM, leadership |
 | `run-decisions.md` | `run-decisions.md` | Orchestrator, every phase, both run modes | PM first, then anyone resuming the run |
 
 Phase 8 (Jira draft) writes a draft task outside the package, never in the background; the Feature's description follows `jira-feature-card.md`, a self-contained summary for executives, customer teams and engineering. The PRD is the canonical document: when two package files disagree, the PRD wins and the other file is corrected. `fleet-skill-drafts.md` is written in phase 3 from the brief and vision, with the full jobs to be done (each a person's job with its agent version) in their own section. Phase 4 moves that section into the PRD's Jobs to be done, trimmed of any padding, leaves a one-line pointer behind, and builds the Agent coverage table and "Agent can..." requirements from it; the drafts then cite the PRD's requirement IDs.
@@ -67,7 +67,7 @@ Unknowns are written as `TBD` or as an explicit, labelled assumption. Do not inv
 
 | Term | Values |
 |---|---|
-| Launch size | **Notify**: customers will see a change; needs release notes and demo environments enabled. **Show**: changes a customer workflow and is worth demoing; adds a sneak peek, talk track, in-app tour and troubleshooting FAQ. **Enable**: customers need help or setup to use it; adds everything in Show, plus a sell sheet if it is a real differentiator and updated demo or discovery questions if it changes the sales conversation. At any size, needed setup means an implementation guide. Size by customer impact, not engineering effort. |
+| Launch size | **Light**: customers will see a change; needs release notes and demo environments enabled. **Medium**: changes a customer workflow and is worth demoing; adds a sneak peek, talk track, in-app tour and troubleshooting FAQ. **Heavy**: customers need help or setup to use it; adds everything in Medium, plus a sell sheet if it is a real differentiator and updated demo or discovery questions if it changes the sales conversation. At any size, needed setup means an implementation guide. Size by customer impact, not engineering effort. |
 | Red-team severity | critical, major, minor, question |
 | Confidence | High, Medium, Low |
 | FAQ status | UNANSWERED, ANSWERED |

@@ -35,7 +35,7 @@ Requirements come from customer evidence and PM decisions. The brief's PM direct
 
 **Metrics and Learning Agenda, and Measurement Requirements.** Follow `workflow-metrics-definition` in package mode: run its method as reasoning, then write only the template's metrics block and the I-rows. Check the shipped product's code and the analytics tool before naming an instrument, so names match and each row says whether it is built or only confirmed. Each I-row lands in Milestone 1 or no later than the slice whose metric it feeds; a baseline that must be captured on the old flow before cutover is its own row. No target rests on an unanswered question or an unmeasured baseline: until the baseline exists, the target is a direction relative to the first full period.
 
-**Launch Size.** Propose Notify, Show or Enable by customer impact (definitions in the conventions file), with the short answers the template asks for. Size by what customers must learn or set up, not by engineering effort; do not over-call it.
+**Launch Size.** Propose Light, Medium or Heavy by customer impact (definitions in the conventions file), with the short answers the template asks for. Size by what customers must learn or set up, not by engineering effort; do not over-call it.
 
 **Open Questions and Tracked Assumptions.** Start from the FAQ's UNANSWERED items, then add what drafting surfaced. Each open question says what it blocks and which milestone needs the answer; those that do not block Milestone 1 go in a short "Later" list of one line each, or are dropped. A question the PM's direction already answers is closed, not reopened. An assumption you proceed on goes in Tracked Assumptions with how you will check it.
 

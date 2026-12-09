@@ -1,5 +1,5 @@
 ---
-description: Run phases 4-8 of the product package (PRD with metrics, expansion, red team, business case for Enable launches, Jira draft) on an existing package
+description: Run phases 4-8 of the product package (PRD with metrics, expansion, red team, business case for Heavy launches, Jira draft) on an existing package
 argument-hint: [--package <path>] [--skip-expand] [--skip-swag] [--skip-jira]
 ---
 

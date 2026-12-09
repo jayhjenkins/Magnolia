@@ -1,5 +1,5 @@
 ---
-description: Build a product package end to end - context brief, press releases and one-pager, FAQ and fleet skill drafts, PRD with metrics, expansion, red team, business case (Enable launches), Jira draft - or resume one
+description: Build a product package end to end - context brief, press releases and one-pager, FAQ and fleet skill drafts, PRD with metrics, expansion, red team, business case (Heavy launches), Jira draft - or resume one
 argument-hint: [--topic "..."] [--from-transcript <path>] [--package <path>] [--skip-expand] [--skip-swag] [--skip-jira] [--resume <package>]
 ---
 
@@ -14,7 +14,7 @@ Read `datasets/product/templates/README.md` before starting. It owns the package
 - `--topic "..."`: starting problem statement.
 - `--from-transcript <path>`: seed discovery from a meeting transcript.
 - `--package <path>`: use this package folder.
-- `--skip-expand`: skip phase 5. `--skip-swag`: skip phase 7 even for an Enable launch. `--skip-jira`: skip phase 8.
+- `--skip-expand`: skip phase 5. `--skip-swag`: skip phase 7 even for a Heavy launch. `--skip-jira`: skip phase 8.
 - `--resume <package>`: walk the parked decisions, then run phase 8 (see Resume). This also covers what `--jira-only` used to do.
 
 **Which phases run.** A full `/ship-it` run always runs phases 1, 2, 3, 4 and 6; on a rerun, a phase whose artifact already passes counts as run. Only phases 5, 7 and 8 may be skipped, and only for the reasons their sections state. A run never shortens the pipeline on its own judgment. If it cannot complete a phase, it says which and why in `run-decisions.md` and on the task, and never describes that as something the operator asked for.
@@ -81,7 +81,7 @@ Both read the brief and the three vision files. Neither reads the other's output
 ## Phase 4: PRD (main session)
 
 - **Skill:** `workflow-prd-creation`, which reads every file above and fills `prd-template.md`. It uses `workflow-metrics-definition` (package mode) as the reasoning for the Metrics and Learning Agenda block and the Measurement Requirements, and `workflow-agentic-api-designer` as the reference for the Agent coverage table and "Agent can..." requirements. It moves the jobs to be done from `fleet-skill-drafts.md` into the PRD, and carries the FAQ's UNANSWERED items into Open Questions.
-- **Writes:** `PRD_{slug}.md`, status 🚧 Drafting. When the launch size is Enable (or the PM asks), `workflow-metrics-definition` also writes `metrics_{slug}.md` as supporting work. Afterwards, in `fleet-skill-drafts.md`, replace the Jobs to be done section with its one-line pointer to the PRD and add the PRD's R-n IDs to the drafts' capabilities, in place.
+- **Writes:** `PRD_{slug}.md`, status 🚧 Drafting. When the launch size is Heavy (or the PM asks), `workflow-metrics-definition` also writes `metrics_{slug}.md` as supporting work. Afterwards, in `fleet-skill-drafts.md`, replace the Jobs to be done section with its one-line pointer to the PRD and add the PRD's R-n IDs to the drafts' capabilities, in place.
 - **PM decides:** launch size, Milestone 1 scope, metric targets.
 - **Gate 4:** `quality-prd-validation` passes, with padding cut; length is a guide, not a cap. The PRD is always written, however thin discovery was: thin sections say TBD or name the open question.
 
@@ -99,9 +99,9 @@ Both read the brief and the three vision files. Neither reads the other's output
 - **Then, here:** read the report and the PRD and decide each finding with the heat check in the contract. Apply fixes that pass, concisely, in place; reject over-engineering, speculative hardening, findings on false premises, findings about unshipped code, any fix that adds a control the conventions file's No new gatekeeping rule forbids, and any fix that would settle an open question or contradict the PM's recorded direction (that becomes an open question instead). Critical findings are the PM's: interactive, present each with its fix before applying; background, apply the fix marked *(proposed)* and park it. Findings of severity question go to the PRD's Open Questions if not already there. Log applied and not-applied findings in `run-decisions.md` and add one PRD changelog line naming those applied.
 - **Gate:** the skill's criteria.
 
-## Phase 7: Business case (sub-agent, Enable launches only)
+## Phase 7: Business case (sub-agent, Heavy launches only)
 
-Run only when the PRD's launch size is Enable, proposed or confirmed, and `--skip-swag` was not given; otherwise log "skipped: launch size {size}". `/swag` builds a case on request for any size.
+Run only when the PRD's launch size is Heavy, proposed or confirmed, and `--skip-swag` was not given; otherwise log "skipped: launch size {size}". `/swag` builds a case on request for any size.
 
 - **Skill:** `workflow-swag-modeler`, reading the PRD, brief, vision files and red-team report.
 - **Writes:** `business-case-swag.md`.
@@ -150,7 +150,7 @@ Print the task ID and the task-board link, and end with: "Draft saved at TASK-NN
 
 ## Finish
 
-Check that every manifest file this run requires exists (all of them, less those of phases skipped for a stated reason and `metrics_{slug}.md` when not called for). Name any missing file as incomplete, in the summary and on the task, rather than reporting the run complete. Bring `run-decisions.md` up to date, then give the PM a short summary: the package folder; each file written, one line each; the Decide First items; the launch size, Milestone 1 and the primary metric; the critical findings and what happened to them; the business case's headline if phase 7 ran. For an Enable launch, mention that `/launch-monitor` sets up rollout and adoption tracking once Milestone 1 is close to shipping. Background runs finish on the task card as described above.
+Check that every manifest file this run requires exists (all of them, less those of phases skipped for a stated reason and `metrics_{slug}.md` when not called for). Name any missing file as incomplete, in the summary and on the task, rather than reporting the run complete. Bring `run-decisions.md` up to date, then give the PM a short summary: the package folder; each file written, one line each; the Decide First items; the launch size, Milestone 1 and the primary metric; the critical findings and what happened to them; the business case's headline if phase 7 ran. For a Heavy launch, mention that `/launch-monitor` sets up rollout and adoption tracking once Milestone 1 is close to shipping. Background runs finish on the task card as described above.
 
 ## Resume
 

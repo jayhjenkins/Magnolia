@@ -38,7 +38,7 @@ Use exactly these headings, at this level (`####`), with short paragraphs and fl
 - **Watching for:** {the counter-metric, in words}
 
 #### For customer teams
-- **Launch size:** {Notify / Show / Enable}: {why, in customer terms}
+- **Launch size:** {Light / Medium / Heavy}: {why, in customer terms}
 - **Customer setup:** {what a customer must do to get it, or "none"}
 - **What to tell customers now:** {what is safe to say today; what is not yet decided}
 - **Expect questions about:** {the two or three things customers will ask, with the short answer or "being decided"}

@@ -2,10 +2,10 @@
 
 **PRD:** [`PRD_{slug}.md`](PRD_{slug}.md)
 **Date:** {YYYY-MM-DD}
-**Launch size:** Enable
+**Launch size:** Heavy
 
 <!--
-Written only for Enable launches. Reader: the PM and leadership deciding whether, and how much, to invest. The value is not precision; it is making the assumptions visible so they can be tested.
+Written only for Heavy launches. Reader: the PM and leadership deciding whether, and how much, to invest. The value is not precision; it is making the assumptions visible so they can be tested.
 Most features are included in the product rather than priced, so value usually shows up as retention, expansion, or a lower cost to serve, not new revenue. Decide which lever applies and what decision the case informs before modelling anything.
 Great: a reader sees in one minute which lever moves, how big it might be, and the one or two assumptions everything rests on. Adequate: a full model whose answer nobody can trace.
 Length: about one page. Every number traces to an assumption below; the no-fabrication rule and labels are in templates/README.md.
