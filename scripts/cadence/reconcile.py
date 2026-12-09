@@ -284,6 +284,15 @@ def _verdict_pipeline(fm, type_entry, now):
                          "source": "date-check"}
             verdict = _worse(verdict, "drifting")
 
+    # Tracker dates that are not set at all (see _refresh_missing_dates).
+    missing = _missing_dates_label(fm)
+    if missing:
+        if verdict == "holding":
+            facts = {"reason": f"no {missing} date on the tracker",
+                     "next": f"set an {missing} date",
+                     "source": "date-check"}
+        verdict = _worse(verdict, "drifting")
+
     return verdict, facts
 
 
@@ -869,24 +878,32 @@ def _llm_evaluate_proposal(program_title, current_phase, target_phase,
     if body:
         raw_intent = program_lib._parse_intent(body)
         if raw_intent:
-            intent_section = f"\nSuccess criteria / Intent:\n{raw_intent}\n"
+            intent_section = (
+                "\nBackground - what the program is (context only, NOT the "
+                f"test):\n{raw_intent}\n")
     prompt = (
-        "You are evaluating whether a product initiative should advance to "
-        "the next phase. You must weigh ALL the evidence -- including "
-        "negative signals (risks, blockers, overdue checkpoints, broken "
-        "drift) -- not just the latest positive observations. Pay close "
-        "attention to the success criteria / intent: if KRs or metric "
-        "targets are not met, the program is NOT ready to advance.\n\n"
+        "You are evaluating whether a program has reached its next phase. "
+        "The ONLY test is the definition of the proposed phase below: does "
+        "the evidence show the program now matches that definition?\n\n"
+        "A phase describes where the work stands, not whether the program "
+        "has succeeded. Goals, KRs, north stars, and metric targets in the "
+        "background are tracked separately; an unmet goal or target is NOT "
+        "a reason to say NO unless the phase definition itself asks for it. "
+        "Remaining milestones, a partial rollout, follow-up work, and open "
+        "risks do not block the move either, unless they mean the "
+        "definition is not yet true. The background may be out of date; "
+        "when it conflicts with dated evidence, trust the evidence. Say NO "
+        "when the evidence does not show the definition is met, or when "
+        "later evidence contradicts it.\n\n"
         f"Program: {program_title}\n"
         f"Current phase: {current_phase}\n"
         f"Proposed phase: {target_phase}\n"
-        f"What '{target_phase}' means: {phase_description}\n"
+        f"Definition of '{target_phase}': {phase_description}\n"
         f"{intent_section}"
         f"{context_section}\n"
         f"Evidence (oldest to newest):\n{obs_text}\n\n"
-        "Based on ALL the evidence above -- including success criteria, "
-        "health status, checkpoint progress, and cycle history -- does the "
-        f"program meet the criteria for '{target_phase}'?\n"
+        f"Does the evidence show the program meets the definition of "
+        f"'{target_phase}'?\n"
         "Reply with exactly YES or NO on the first line, "
         "then a one-sentence reason on the second line."
     )
@@ -1240,6 +1257,58 @@ def _latest_tracker_dates(body):
             if parsed:
                 dates["ea_date" if m.group(1) == "EA" else "ga_date"] = parsed
     return dates
+
+
+def _refresh_missing_dates(fm, type_entry, body, now):
+    """Record on the program that its tracker item has NO EA or GA date.
+
+    A date that does not exist cannot drift, so without this a program with no
+    dates at all reads as on track forever. State, like `date_checks`: stored in
+    fm["dates_missing"] = {"fields": [...], "since": <iso date>, "asked": <task>}
+    so the verdict and the emitter read it deterministically. Cleared as soon as
+    the tracker reports the dates.
+
+    Flagged only when the absence is known and matters:
+      - the program has a tracker anchor the adapter has actually read (an
+        unread tracker is unknown, not empty);
+      - the current phase is past the first one and still has an exit
+        checkpoint (work is committed and something is left to deliver).
+    Returns True when the stored state changed.
+    """
+    before = json.dumps(fm.get("dates_missing") or {}, sort_keys=True, default=str)
+    missing = []
+    anchor = program_lib.tracker_anchor(fm)
+    phases = [p for p in (type_entry.get("phases") or []) if isinstance(p, dict)]
+    phase = fm.get("phase")
+    phase_def = next((p for p in phases if p.get("id") == phase), None)
+    committed = bool(phase_def and phases and phase_def is not phases[0]
+                     and phase_def.get("exit_checkpoint")
+                     and not phase_def.get("terminal"))
+    if anchor and committed:
+        tracker_read = any(
+            source.startswith("adapter:") and source.endswith(str(anchor))
+            for _d, _k, source, _c in _iter_observations(body or ""))
+        if tracker_read:
+            current = _latest_tracker_dates(body)
+            # Only a program with NO date at all: one of EA/GA alone is a
+            # normal plan (many launches skip EA), not a gap.
+            if all(current.get(f) is None for f in _DATE_FIELDS):
+                missing = list(_DATE_FIELDS)
+    if missing:
+        rec = dict(fm.get("dates_missing") or {})
+        rec["fields"] = missing
+        rec.setdefault("since", _to_date(now).isoformat())
+        fm["dates_missing"] = rec
+    else:
+        fm.pop("dates_missing", None)
+    after = json.dumps(fm.get("dates_missing") or {}, sort_keys=True, default=str)
+    return before != after
+
+
+def _missing_dates_label(fm):
+    """'EA or GA' when the program's tracker item has no date at all, else ''."""
+    fields = (fm.get("dates_missing") or {}).get("fields") or []
+    return " or ".join(f.split("_")[0].upper() for f in _DATE_FIELDS if f in fields)
 
 
 def _latest_child_summary(body):
@@ -2249,6 +2318,27 @@ def _evaluate_emitters(program, type_entry, verdict, facts, body=None, root=None
                 continue
             child_summary = _latest_child_summary(body or "")
             import task_lib
+            missing_rec = fm.get("dates_missing")
+            if isinstance(missing_rec, dict) and not missing_rec.get("asked"):
+                # A plain question card, asked once while the dates stay unset.
+                label = _missing_dates_label(fm)
+                task_id, _ = task_lib.create_task(
+                    title=f"{title}: no {label} date on {anchor}",
+                    queue="human",
+                    priority="high",
+                    creator="cadence",
+                    task_type="cadence-date-question",
+                    tags=[program_id, "cadence"],
+                    description=(
+                        f"{program_id} is in {fm.get('phase', '?')} but its "
+                        f"tracker item {anchor} has no {label} date, so "
+                        "Cadence cannot check whether the dates hold.\n"
+                        f"Set an {label} date on {anchor}. Cadence picks it "
+                        "up on the next tracker read and this flag clears."
+                    ),
+                )
+                emitted.append(task_id)
+                missing_rec["asked"] = task_id
             for field, rec, days in _date_check_signals(fm, now):
                 verdict_ = rec.get("verdict")
                 if rec.get("source") == "human" or rec.get("acknowledged"):
@@ -2775,6 +2865,8 @@ def reconcile_program(program, registry, now=None, force=False, root=None):
                     fresh_fm.pop("date_checks", None)
             program = dict(program, frontmatter=fresh_fm, body=fresh_body)
             fm, body = fresh_fm, fresh_body
+        if _refresh_missing_dates(fm, type_entry, body, now):
+            dates_changed = True
 
     verdict, facts = compute_verdict(program, registry, now)
 
