@@ -33,7 +33,7 @@ Fail: a precise target on an unvalidated or estimated baseline (set a direction 
 
 **6. Length fits the content.** The PRD is as long as its content needs. Around 3,000 words for the body, counted without the Jobs to be done section, and about 1,500 for that section are typical, not caps. Fail only for padding: repeated explanation, later-milestone detail written out in full, open questions that do not matter yet, or near-duplicate jobs. A word count on its own is never a failure. Padding is cut in this order: later-milestone requirements to one line each, open questions that do not block Milestone 1 moved to a short "Later" list or dropped, then repeated explanation. A note that the PRD is long is not a fix.
 
-**Launch Size (warning only).** The size is Notify, Show or Enable (a trailing *(proposed)* is fine), the reason is filled, and each add-on answer starts with Yes, No, TBD or N/A. Note gaps under Warnings; they never change the result.
+**Launch Size (warning only).** The size is Light, Medium or Heavy (a trailing *(proposed)* is fine), the reason is filled, and each add-on answer starts with Yes, No, TBD or N/A. Note gaps under Warnings; they never change the result.
 
 ## Applying it
 

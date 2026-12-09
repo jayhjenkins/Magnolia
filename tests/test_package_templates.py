@@ -67,5 +67,13 @@ def test_no_tier_vocabulary_in_templates():
     offenders = sorted(rel for rel, text in _text_files(TEMPLATES)
                        if re.search(r"\bTier [123]\b", text))
     assert not offenders, (
-        "Launch size is Notify / Show / Enable; 'Tier 1/2/3' must not appear in templates: "
+        "Launch size is Light / Medium / Heavy; 'Tier 1/2/3' must not appear in templates: "
         + ", ".join(offenders))
+
+
+def test_no_retired_launch_size_names_in_templates():
+    offenders = sorted(rel for rel, text in _text_files(TEMPLATES)
+                       if re.search(r"\b(Notify|Show|Enable)\b\s*(/|,|launch|-size)", text))
+    assert not offenders, (
+        "Launch size is Light / Medium / Heavy; the retired names Notify / Show / Enable "
+        "must not appear in templates: " + ", ".join(offenders))

@@ -171,11 +171,11 @@ Length: as long as the content needs and no longer. Around 3,000 words without t
 
 | Question | Answer |
 |----------|--------|
-| Launch size (Notify / Show / Enable) | |
+| Launch size (Light / Medium / Heavy) | |
 | Why this size (one line, in customer terms) | |
 | Do customers need setup? (yes = implementation guide, any size) | |
-| Is it a real differentiator? (yes = sell sheet; `N/A (not Enable)` for Notify/Show) | |
-| Does it change the sales/discovery conversation? (yes = updated demo or discovery questions; `N/A (not Enable)` for Notify/Show) | |
+| Is it a real differentiator? (yes = sell sheet; `N/A (not Heavy)` for Light/Medium) | |
+| Does it change the sales/discovery conversation? (yes = updated demo or discovery questions; `N/A (not Heavy)` for Light/Medium) | |
 
 ## Open Questions / Tracked Assumptions
 

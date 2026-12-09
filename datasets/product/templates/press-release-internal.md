@@ -22,7 +22,7 @@ The output has no section headers, tables or fill-in bullet lists. In order:
    - what changes for customer success: who to tell, what to say, whether existing customers must do anything;
    - what changes for support: what customers will ask, what is a known limitation, where to send problems.
    When nothing changes for a team, one sentence says so. Teams can share a paragraph when their changes are small.
-5. **Launch size** in prose: the size (Notify, Show or Enable, as defined in templates/README.md), why, and what it means for go-to-market preparation. Once the PRD exists, this matches its Launch Size section.
+5. **Launch size** in prose: the size (Light, Medium or Heavy, as defined in templates/README.md), why, and what it means for go-to-market preparation. Once the PRD exists, this matches its Launch Size section.
 6. **Quote**: from the sponsoring leader or the PM, by role, labelled *(simulated quote)*.
 7. **Closing**: the package by its feature name (never a local file path) and who to ask, by role.
 
