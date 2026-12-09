@@ -112,13 +112,12 @@ Run only when the PRD's launch size is Enable, proposed or confirmed, and `--ski
 
 In the background, skip it and park a decision: "Draft the Jira Feature: run `/ship-it --resume {package}` interactively."
 
-The Jira Feature carries the work to engineering and drives downstream comms through three fields: Spec Reference, GTM Date and EA Date. This phase saves a draft task; the PM publishes it from the task board.
+The Jira Feature is the shared record of the initiative for everyone who cannot see the package: executives, sales, customer success, support and engineering. Its description stands on its own, so nobody needs a linked document to understand the work. This phase saves a draft task; the PM publishes it from the task board. It never creates, syncs or asks about Word copies.
 
 1. **Confirm**, once, in plain language: "Draft the Jira Feature for `{package}` now?" On no, end with "Run `/ship-it --resume {package}` when you are ready."
-2. **Spec Reference URL.** Never create or sync a Word copy here (no `doc_sync.py sync-one`, `sync-folder` or `sync-all`); Word copies are made only from the board editor's 3-dot menu. Offer: (a) existing Word links, (b) paste URLs, (c) skip and leave blank. For (a), run `python3 scripts/doc_sync.py urls {package} --json` (read-only; shape `{"folder": "...", "files": [{"file": "...", "url": "..."}]}`) and take the URLs for `PRD_{slug}.md` (Spec Reference and the "Full PRD" line) and `press-release-internal.md` (the "Internal Press Release" line). Treat a missing entry, an empty `url`, or the value `(URL not configured)` as no URL. For a missing entry, tell the PM to use **Publish to Word** in the board editor's 3-dot menu, then rerun this step or pick (b) or (c); for `(URL not configured)`, say the Word copy exists but doc sync has no URL for it, so paste the link instead.
-3. **Fields.** Ask in order: Feature Name (default `{slug}` title-cased); Summary (default the Feature Name; use the PM's wording); GTM Date and EA Date (`YYYY-MM-DD`, or `TBD`/empty to leave blank; these are Jira's own fields, so the PRD's no-dates rule does not apply); Client Commitment (one of the team's values from the profile conventions, or none). Do not ask about release notes, priority, components or regression area; those are set in Jira later.
-4. **Description**, in this order: an outcome paragraph of one to three sentences from the one-pager's Outcome We Expect or the external press release's lead; `Full PRD: {url}` and `Internal Press Release: {url}`, each omitted when there is no URL; `Launch Size: {Notify/Show/Enable} - {why}. Setup needed: {Yes/No/TBD}.` from the PRD; three to five acceptance-criteria seed bullets from Milestone 1's requirements. Leave out meeting framing, people's names, task IDs, local paths and transcript filenames.
-5. **Save** the draft task. `scripts/jira_publish.py` parses this block, so keep its markers exactly:
+2. **Fields.** Ask in order: Feature Name (default `{slug}` title-cased); Summary (default the Feature Name; use the PM's wording); GTM Date and EA Date (`YYYY-MM-DD`, or `TBD`/empty to leave blank; these are Jira's own fields, so the PRD's no-dates rule does not apply); Client Commitment (one of the team's values from the profile conventions, or none). Do not ask about release notes, priority, components, regression area or a spec link; those are set in Jira later if wanted.
+3. **Description.** Write it from the package following `datasets/product/templates/jira-feature-card.md`: its readers, its headings (`####`, never `###`, which would end the description block), its length and its rules. Show it to the PM and apply their edits before saving.
+4. **Save** the draft task. `scripts/jira_publish.py` parses this block, so keep its markers exactly:
 
 ```
 ./scripts/task.sh add "Publish Jira Feature: {Feature Name}" \
@@ -131,21 +130,13 @@ The Jira Feature carries the work to engineering and drives downstream comms thr
 <!-- JIRA_FEATURE_NAME:{feature name} -->
 <!-- JIRA_GTM_DATE:{YYYY-MM-DD or empty} -->
 <!-- JIRA_EA_DATE:{YYYY-MM-DD or empty} -->
-<!-- JIRA_SPEC_REFERENCE:{PRD Word URL or empty} -->
 <!-- JIRA_CLIENT_COMMITMENT:{value or empty} -->
 
 ### Summary
 {summary}
 
 ### Description
-{outcome paragraph}
-
-Full PRD: {PRD Word URL}
-Internal Press Release: {press-release-internal Word URL}
-Launch Size: {Notify/Show/Enable} - {why}. Setup needed: {Yes/No/TBD}.
-
-**Acceptance Criteria (seed)**
-- {AC bullet}
+{the card, per jira-feature-card.md}
 
 ### Fields
 - Type: Feature
