@@ -156,12 +156,15 @@ def parse_jira_draft(body):
     }
 
     # Extract the description from the ### Description section
-    desc_match = re.search(r"### Description\s*\n(.*?)(?=\n### |\n<!-- /JIRA_DRAFT)", block, re.DOTALL)
+    # `block` excludes the closing marker, so the section ends at the next
+    # "### " heading or at the end of the block (\Z). Description is often the
+    # last section; without \Z it parsed empty and published a blank ticket.
+    desc_match = re.search(r"### Description\s*\n(.*?)(?=\n### |\Z)", block, re.DOTALL)
     if desc_match:
         draft["description"] = desc_match.group(1).strip()
     else:
         # Fallback: use everything between ### Summary and ### Fields
-        fallback = re.search(r"### Summary\s*\n.*?\n(.*?)(?=\n### Fields|\n<!-- /JIRA_DRAFT)", block, re.DOTALL)
+        fallback = re.search(r"### Summary\s*\n.*?\n(.*?)(?=\n### Fields|\Z)", block, re.DOTALL)
         draft["description"] = fallback.group(1).strip() if fallback else ""
 
     if not draft["summary"]:

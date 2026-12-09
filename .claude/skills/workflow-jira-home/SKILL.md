@@ -145,7 +145,7 @@ Context, then steps to reproduce / acceptance criteria / outcome.
 
 Parser contract (`jira_publish.py`):
 - Each `<!-- JIRA_X:value -->` must sit on its own line. `JIRA_SUMMARY` is required (no summary → no draft). Missing `JIRA_TYPE` defaults to Bug, so always set it.
-- The issue body is `### Description` up to the next `### ` heading; anything under another `###` heading is dropped. Use bold lines (e.g. **Acceptance Criteria**) for structure inside it.
+- The issue body is `### Description` up to the next `### ` heading or the end of the block; anything under another `###` heading is dropped. An empty description is refused at publish. Use bold lines (e.g. **Acceptance Criteria**) for structure inside it.
 - `JIRA_TYPE`: Bug, Regression Defect, Story, Unit, Epic, Feature, Spike, Hotfix. `JIRA_LABELS` is comma-separated.
 - `JIRA_FEATURE_NAME`, `JIRA_GTM_DATE`, `JIRA_EA_DATE`, `JIRA_SPEC_REFERENCE`, `JIRA_CLIENT_COMMITMENT`: Feature/Epic only; leave empty for other types. `JIRA_ASSIGNEE` stays empty unless the task names someone.
 - The draft carries semantic values; the publisher maps them onto `fields.<name>` ids and drops any the profile leaves unmapped.

@@ -24,7 +24,7 @@ def test_attempt_publish_needs_confirm_when_unconfirmed(srv, monkeypatch):
     import adapters
     monkeypatch.setattr(adapters, "publish",
                         lambda *a, **k: (_ for _ in ()).throw(adapters.NeedsConfirmation("project_management")))
-    status, payload = srv._attempt_publish("TASK-0001", {"summary": "x"})
+    status, payload = srv._attempt_publish("TASK-0001", {"summary": "x", "description": "d"})
     assert status == "needs_confirm"
 
 
@@ -32,7 +32,7 @@ def test_attempt_publish_ok_records_and_returns_keypair(srv, monkeypatch):
     import adapters, task_lib
     monkeypatch.setattr(adapters, "publish", lambda *a, **k: ("ACM-9", "https://x/ACM-9"))
     tid, _ = task_lib.create_task("draft", queue="human", domain="ops", creator="agent")
-    status, payload = srv._attempt_publish(tid, {"summary": "x"})
+    status, payload = srv._attempt_publish(tid, {"summary": "x", "description": "d"})
     assert status == "ok" and payload == ("ACM-9", "https://x/ACM-9")
 
 
@@ -42,7 +42,7 @@ def test_attempt_publish_skips_when_task_already_done(srv, monkeypatch):
     monkeypatch.setattr(adapters, "publish", lambda *a, **k: calls.append(1) or ("ACM-1", "u"))
     tid, _ = task_lib.create_task("draft", queue="human", domain="ops", creator="agent")
     task_lib.complete_task(tid, actor="system")        # already published once
-    status, payload = srv._attempt_publish(tid, {"summary": "x"})
+    status, payload = srv._attempt_publish(tid, {"summary": "x", "description": "d"})
     assert status == "already_published"
     assert calls == []                                 # NO duplicate external write
     # The skip must be visible in the task's activity log so a duplicate-publish

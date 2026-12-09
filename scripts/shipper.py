@@ -151,6 +151,10 @@ def _attempt_publish(task_id, draft):
     comment so the duplicate-publish skip is visible in the task log."""
     if draft is None:
         return ("error", (400, "No JIRA_DRAFT block found in task body"))
+    if not (draft.get("description") or "").strip():
+        # Never create a title-only ticket: an empty description means the draft
+        # is malformed or failed to parse, not that the issue should be blank.
+        return ("error", (400, "The Jira draft's ### Description is empty; nothing was published"))
     # Guard against re-publishing a task that already produced a ticket (double-confirm,
     # retry, separate tab). A JIRA_DRAFT task is marked done only by a successful publish
     # below, so status == "done" means it was already published — never publish twice.
