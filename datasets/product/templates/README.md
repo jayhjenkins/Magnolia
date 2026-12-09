@@ -19,7 +19,7 @@ Every artifact for one initiative lives in one folder: `datasets/product/package
 | `context-brief.md` | `context-brief.md` | 1 Discovery | Every later phase |
 | `press-release-external.md` | `press-release-external.md` | 2 Vision | PM, go-to-market, red team |
 | `press-release-internal.md` | `press-release-internal.md` | 2 Vision | Sales, services, success, support, PM |
-| `one-pager.md` | `one-pager.md` | 2 Vision | Leadership, PM; Jira draft takes its outcome line |
+| `one-pager.md` | `one-pager.md` | 2 Vision | Leadership, PM; the Jira Feature card opens with its outcome |
 | `living-faq.md` | `living-faq.md` | 3 FAQ and agent work | Customer-facing teams; PRD takes its open questions |
 | `fleet-skill-drafts.md` | `fleet-skill-drafts.md` | 3 FAQ and agent work | The agent team that builds production skills; PRD |
 | `PRD_{slug}.md` | `prd-template.md` | 4 PRD | Engineering, design, PM, go-to-market; canonical |
@@ -29,7 +29,7 @@ Every artifact for one initiative lives in one folder: `datasets/product/package
 | `business-case-swag.md` | `business-case-swag.md` | 7 Business case, Enable launches only | PM, leadership |
 | `run-decisions.md` | `run-decisions.md` | Orchestrator, every phase, both run modes | PM first, then anyone resuming the run |
 
-Phase 8 (Jira draft) writes a draft task outside the package, never in the background. The PRD is the canonical document: when two package files disagree, the PRD wins and the other file is corrected. `fleet-skill-drafts.md` is written in phase 3 from the brief and vision, with the full jobs to be done (each a person's job with its agent version) in their own section. Phase 4 moves that section into the PRD's Jobs to be done, trimmed of any padding, leaves a one-line pointer behind, and builds the Agent coverage table and "Agent can..." requirements from it; the drafts then cite the PRD's requirement IDs.
+Phase 8 (Jira draft) writes a draft task outside the package, never in the background; the Feature's description follows `jira-feature-card.md`, a self-contained summary for executives, customer teams and engineering. The PRD is the canonical document: when two package files disagree, the PRD wins and the other file is corrected. `fleet-skill-drafts.md` is written in phase 3 from the brief and vision, with the full jobs to be done (each a person's job with its agent version) in their own section. Phase 4 moves that section into the PRD's Jobs to be done, trimmed of any padding, leaves a one-line pointer behind, and builds the Agent coverage table and "Agent can..." requirements from it; the drafts then cite the PRD's requirement IDs.
 
 ## Using the templates
 

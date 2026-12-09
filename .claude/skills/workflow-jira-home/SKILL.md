@@ -74,7 +74,7 @@ Resolve each id from `fields.<name>`; if empty, leave the field out.
 | Epic Name | `fields.epic_name` | string | **Epic only**; the Feature create screen rejects it. From `JIRA_FEATURE_NAME` (legacy `JIRA_EPIC_NAME`). A Feature's title is its summary. |
 | GTM / GA Date | `fields.ga_date` | date `YYYY-MM-DD` | Feature / Epic |
 | EA Date | `fields.ea_date` | date `YYYY-MM-DD` | Feature / Epic; early access, usually before GTM |
-| Spec Reference | `fields.spec_reference` | URL | Feature / Epic. The PRD's Word/SharePoint URL goes here, not in the description. Set it whenever a published PRD URL exists. |
+| Spec Reference | `fields.spec_reference` | URL | Feature / Epic. Optional: set it only when the operator gives a URL. The description carries the summary of the work, so nothing depends on this link. |
 | Client Commitment | `fields.client_commitment` | labels array | Feature / Epic; values from profile `conventions` |
 | Release Notes | `fields.release_notes` | select | `None` / `Internal Only` / `External` |
 | Regression Area | — | multiselect | Not set from PM-OS; set in the Jira UI |
@@ -107,7 +107,7 @@ The description and comments are read by engineers, QA and stakeholders who can'
 - No task IDs (`TASK-NNNN`), "sibling task" phrasing, local paths (`datasets/`, `scripts/`, `.claude/`), transcript file names, or engine vocabulary (cadence, program, sentinel, judge). Refer to a meeting by date, customer and attendees. Cross-link with Jira keys, Confluence URLs, customer names, dates and verbatim quotes. Task cross-links go in the task body above the draft.
 - State what's needed; don't narrate how the decision was reached.
 - Carry acceptance criteria, definition-of-done items and enumerated requirements over word for word.
-- Bugs: context, steps to reproduce, expected vs actual. Units: what changes plus acceptance criteria. Features: the outcome and why, kept lean.
+- Bugs: context, steps to reproduce, expected vs actual. Units: what changes plus acceptance criteria. Features: a self-contained summary for executives, customer teams and engineering, following `datasets/product/templates/jira-feature-card.md` (use `####` headings inside a draft's description; `###` ends the block).
 
 ## 7. The JIRA_DRAFT block (new issue)
 
@@ -177,7 +177,7 @@ The comment, in markdown.
 ## 9. Direct mode (interactive)
 
 1. Pick the type from the table (flags: `--feature`, `--unit`, `--bug`, `--regression`, `--spike`, `--hotfix`, `--epic`, `--story`). With no flag and no clear type, ask once which type fits.
-2. Collect what the type needs, skipping anything already given: summary and description always; source (client vs internal) only if Bug vs Regression Defect is unclear; parent for Units; for Features the Spec Reference URL, GTM/EA dates, client commitment. Priority and release notes are optional. Don't ask about Regression Area or volunteer labels.
+2. Collect what the type needs, skipping anything already given: summary and description always; source (client vs internal) only if Bug vs Regression Defect is unclear; parent for Units; for Features the GTM/EA dates and client commitment (a Spec Reference URL only if offered). Priority and release notes are optional. Don't ask about Regression Area or volunteer labels.
 3. Call the Jira MCP:
 
 ```
@@ -204,4 +204,3 @@ createJiraIssue(
 ## Related
 
 - `workflow-prd-creation`: PRDs that Features link to.
-- `workflow-publish-package`: read-only lookup of a package's Word URLs for Spec Reference.
