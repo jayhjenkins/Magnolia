@@ -526,3 +526,43 @@ def test_write_identity_writes_role_team_products(profile_root):
     assert profile_lib.team(root=profile_root) == "Core"
     assert profile_lib.products(root=profile_root) == ["Search"]
     assert profile_lib.persona(root=profile_root) == "pm"   # untouched
+
+
+# --- Knowledge base (Notion) ---
+
+
+def test_notion_config_empty_when_not_notion(profile_root):
+    assert profile_lib.notion_config(root=profile_root) == {}
+
+
+def test_notion_config_reads_block_with_defaults(tmp_path):
+    (tmp_path / "profile").mkdir()
+    (tmp_path / "profile" / "integrations.yaml").write_text(
+        "knowledge_base:\n"
+        "  provider: notion\n"
+        "  notion:\n"
+        "    hub_page: \"https://example.com/hub\"\n"
+        "    packages_page: \"https://example.com/packages\"\n"
+    )
+    nc = profile_lib.notion_config(root=str(tmp_path))
+    assert nc["hub_page"] == "https://example.com/hub"
+    assert nc["packages_page"] == "https://example.com/packages"
+    assert nc["guide_page"] == "" and nc["conventions"] == ""
+
+
+def test_set_notion_config_sets_provider_and_preserves_siblings(profile_root):
+    profile_lib.set_notion_config({"hub_page": "https://example.com/hub",
+                                   "packages_page": "https://example.com/packages"},
+                                  root=profile_root)
+    profile_lib.set_notion_config({"guide_page": "https://example.com/guide"},
+                                  root=profile_root)
+    nc = profile_lib.notion_config(root=profile_root)
+    assert profile_lib.provider("knowledge_base", root=profile_root) == "notion"
+    assert nc["hub_page"] == "https://example.com/hub"        # earlier key kept
+    assert nc["guide_page"] == "https://example.com/guide"
+    assert profile_lib.jira_config(root=profile_root)["project_key"] == "ACM"  # sibling untouched
+
+
+def test_set_notion_config_rejects_unknown_key(profile_root):
+    with pytest.raises(ValueError):
+        profile_lib.set_notion_config({"hub": "x"}, root=profile_root)

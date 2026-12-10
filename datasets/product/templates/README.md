@@ -28,8 +28,9 @@ Every artifact for one initiative lives in one folder: `datasets/product/package
 | `red-team-report.md` | `red-team-report.md` | 6 Red team | Orchestrator, PM |
 | `business-case-swag.md` | `business-case-swag.md` | 7 Business case, Heavy launches only | PM, leadership |
 | `run-decisions.md` | `run-decisions.md` | Orchestrator, every phase, both run modes | PM first, then anyone resuming the run |
+| `notion-publish.md` | `notion-publish.md` | 9 Publish, interactive only | The PM and any later sync |
 
-Phase 8 (Jira draft) writes a draft task outside the package, never in the background; the Feature's description follows `jira-feature-card.md`, a self-contained summary for executives, customer teams and engineering. The PRD is the canonical document: when two package files disagree, the PRD wins and the other file is corrected. `fleet-skill-drafts.md` is written in phase 3 from the brief and vision, with the full jobs to be done (each a person's job with its agent version) in their own section. Phase 4 moves that section into the PRD's Jobs to be done, trimmed of any padding, leaves a one-line pointer behind, and builds the Agent coverage table and "Agent can..." requirements from it; the drafts then cite the PRD's requirement IDs.
+Phase 8 (Jira draft) writes a draft task outside the package, never in the background; the Feature's description follows `jira-feature-card.md`, a self-contained summary for executives, customer teams and engineering. Phase 9 (Publish to Notion) copies the package to the team's Notion hub when the PM asks, never in the background, and records what it published in `notion-publish.md` (see Publishing to Notion). The PRD is the canonical document: when two package files disagree, the PRD wins and the other file is corrected. `fleet-skill-drafts.md` is written in phase 3 from the brief and vision, with the full jobs to be done (each a person's job with its agent version) in their own section. Phase 4 moves that section into the PRD's Jobs to be done, trimmed of any padding, leaves a one-line pointer behind, and builds the Agent coverage table and "Agent can..." requirements from it; the drafts then cite the PRD's requirement IDs.
 
 ## Using the templates
 
@@ -111,7 +112,7 @@ One contract, used by every command and skill in the pipeline.
 - metric targets
 - expansion proposals, accept or reject
 - red-team critical findings
-- anything that writes outside the repo (Jira, Word, the backlog): never in the background; one plain-language confirm when interactive.
+- anything that writes outside the repo (Jira, Notion, Word, the backlog): never in the background; one plain-language confirm when interactive.
 
 **Agent decisions.** Everything else the agent decides and logs in `run-decisions.md`: slug, evidence sources, wording, structure, which FAQ questions to include, major and minor red-team findings, and labelled business-case assumptions. Park only real PM calls, normally no more than six; the rest are decided and logged. A question lives in one place, the PRD's Open Questions once it exists; `run-decisions.md` links to its OQ-n instead of repeating it.
 
@@ -121,7 +122,16 @@ One contract, used by every command and skill in the pipeline.
 
 **The decisions file.** `run-decisions.md` is written in both modes and revised in place on every run. It holds, in order: decisions for the PM to make first, assumptions taken, red-team fixes applied and not applied, and PM answers given during an interactive run.
 
-**Resuming.** `/ship-it --resume {package}` walks the parked decisions in phase order with the recommendations pre-filled, applies each answer in place across the package, marks the decision decided, and finishes with the Jira draft phase.
+**Resuming.** `/ship-it --resume {package}` walks the parked decisions in phase order with the recommendations pre-filled, applies each answer in place across the package, marks the decision decided, and finishes with the Jira draft phase. After the Jira draft phase, the publish phase is offered.
+
+## Publishing to Notion
+
+Engineers and go-to-market staff read the package in the team's Notion hub, by hand or through an MCP. The `workflow-notion-publish` skill (phase 9 of `/ship-it`, or `/publish-notion`) copies it there when the PM decides it is ready to share. The hub's pages come from the profile (`python3 scripts/profile_lib.py --notion-config`).
+
+- **Published by default:** the PRD, `one-pager.md`, `press-release-internal.md`, `press-release-external.md`, `living-faq.md`, `fleet-skill-drafts.md`, `context-brief.md`, and `metrics_{slug}.md` when it exists.
+- **Kept local by default:** the working papers: `expansion-proposals.md`, `red-team-report.md`, `run-decisions.md`, `business-case-swag.md`, the Jira draft, `notion-publish.md`, and anything under `_research/` or `_archive/`. The PM can add or remove files when confirming.
+- **Recorded locally:** `notion-publish.md` lists each published file with its Notion page and date, and the PRD gets one line under its status line: `**Published:** [Notion]({PRD page URL}), {YYYY-MM-DD}`. Published is a separate fact from the PRD's status, which publishing does not change.
+- **After publishing, the Notion copy is what engineering reads.** Later edits to local files do not reach Notion until the PM publishes again. There is no automatic sync in either direction.
 
 ## Updating a package
 

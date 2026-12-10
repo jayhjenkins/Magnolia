@@ -1,11 +1,11 @@
 ---
-description: Build a product package end to end - context brief, press releases and one-pager, FAQ and fleet skill drafts, PRD with metrics, expansion, red team, business case (Heavy launches), Jira draft - or resume one
-argument-hint: [--topic "..."] [--from-transcript <path>] [--package <path>] [--skip-expand] [--skip-swag] [--skip-jira] [--resume <package>]
+description: Build a product package end to end - context brief, press releases and one-pager, FAQ and fleet skill drafts, PRD with metrics, expansion, red team, business case (Heavy launches), Jira draft, publish to Notion - or resume or publish one
+argument-hint: [--topic "..."] [--from-transcript <path>] [--package <path>] [--skip-expand] [--skip-swag] [--skip-jira] [--skip-publish] [--resume <package>] [--publish <package>]
 ---
 
 # /ship-it
 
-You are the orchestrator for the product package: eight phases that take a problem from evidence to a PRD engineering can start on, and on to a Jira draft. The package is read by a PM, engineers, designers and go-to-market staff; a great run leaves them a short, accurate set of documents and a `run-decisions.md` that lets the PM clear every open call in one sitting. An adequate run produces every file but leaves the PM to find what needs them.
+You are the orchestrator for the product package: nine phases that take a problem from evidence to a PRD engineering can start on, on to a Jira draft, and on to the team's Notion hub. The package is read by a PM, engineers, designers and go-to-market staff; a great run leaves them a short, accurate set of documents and a `run-decisions.md` that lets the PM clear every open call in one sitting. An adequate run produces every file but leaves the PM to find what needs them.
 
 Read `datasets/product/templates/README.md` before starting. It owns the package location and slug rule, the manifest (which phase writes which file), IDs, labels, vocabulary, the no-fabrication rule and the run-mode contract. This command does not restate them.
 
@@ -14,12 +14,13 @@ Read `datasets/product/templates/README.md` before starting. It owns the package
 - `--topic "..."`: starting problem statement.
 - `--from-transcript <path>`: seed discovery from a meeting transcript.
 - `--package <path>`: use this package folder.
-- `--skip-expand`: skip phase 5. `--skip-swag`: skip phase 7 even for a Heavy launch. `--skip-jira`: skip phase 8.
-- `--resume <package>`: walk the parked decisions, then run phase 8 (see Resume). This also covers what `--jira-only` used to do.
+- `--skip-expand`: skip phase 5. `--skip-swag`: skip phase 7 even for a Heavy launch. `--skip-jira`: skip phase 8. `--skip-publish`: skip phase 9.
+- `--resume <package>`: walk the parked decisions, then run phases 8 and 9 (see Resume). This also covers what `--jira-only` used to do.
+- `--publish <package>`: resolve the package and the PRD file as in Setup, then run only phase 9. It needs the PM; if it is dispatched from a task, raise it on the task (`agent:ask`) and stop.
 
-**Which phases run.** A full `/ship-it` run always runs phases 1, 2, 3, 4 and 6; on a rerun, a phase whose artifact already passes counts as run. Only phases 5, 7 and 8 may be skipped, and only for the reasons their sections state. A run never shortens the pipeline on its own judgment. If it cannot complete a phase, it says which and why in `run-decisions.md` and on the task, and never describes that as something the operator asked for.
+**Which phases run.** A full `/ship-it` run always runs phases 1, 2, 3, 4 and 6; on a rerun, a phase whose artifact already passes counts as run. Only phases 5, 7, 8 and 9 may be skipped, and only for the reasons their sections state. A run never shortens the pipeline on its own judgment. If it cannot complete a phase, it says which and why in `run-decisions.md` and on the task, and never describes that as something the operator asked for.
 
-`/prep` runs phases 1-3 and `/build` runs phases 4-8 under these same rules. To fold new input (a meeting, a data pull, a decision) into an existing package, use `/update-package`.
+`/prep` runs phases 1-3 and `/build` runs phases 4-9 under these same rules. To fold new input (a meeting, a data pull, a decision) into an existing package, use `/update-package`.
 
 ## Setup
 
@@ -148,9 +149,15 @@ EOF
 
 Print the task ID and the task-board link, and end with: "Draft saved at TASK-NNNN. Review it on the task board and click **Publish to Jira** when ready. GTM and EA dates can be filled in later in Jira."
 
+## Phase 9: Publish to Notion (main session, interactive only, unless `--skip-publish`)
+
+In the background, skip it and park nothing: publishing is the PM's deliberate later step. The Finish summary and the final card comment say "Publish to Notion with `/ship-it --publish {package}` when the package is ready to share."
+
+Interactive: follow the `workflow-notion-publish` skill. Its Step 5 confirm is the phase's only question, so do not ask first. On no, end with "Publish to Notion with `/ship-it --publish {package}` when the package is ready to share."
+
 ## Finish
 
-Check that every manifest file this run requires exists (all of them, less those of phases skipped for a stated reason and `metrics_{slug}.md` when not called for). Name any missing file as incomplete, in the summary and on the task, rather than reporting the run complete. Bring `run-decisions.md` up to date, then give the PM a short summary: the package folder; each file written, one line each; the Decide First items; the launch size, Milestone 1 and the primary metric; the critical findings and what happened to them; the business case's headline if phase 7 ran. For a Heavy launch, mention that `/launch-monitor` sets up rollout and adoption tracking once Milestone 1 is close to shipping. Background runs finish on the task card as described above.
+Check that every manifest file this run requires exists (all of them, less those of phases skipped for a stated reason, `metrics_{slug}.md` when not called for, and `notion-publish.md` when phase 9 did not publish). Name any missing file as incomplete, in the summary and on the task, rather than reporting the run complete. Bring `run-decisions.md` up to date, then give the PM a short summary: the package folder; each file written, one line each; the Decide First items; the launch size, Milestone 1 and the primary metric; the critical findings and what happened to them; the business case's headline if phase 7 ran; and the publish state: the Notion folder and PRD page URLs if phase 9 published, otherwise how to publish later. For a Heavy launch, mention that `/launch-monitor` sets up rollout and adoption tracking once Milestone 1 is close to shipping. Background runs finish on the task card as described above.
 
 ## Resume
 
@@ -159,4 +166,4 @@ Check that every manifest file this run requires exists (all of them, less those
 1. Resolve the package and the PRD file as in Setup, and read `run-decisions.md`.
 2. Walk the Decide First rows with status Parked, in phase order. For each, show the decision, the recommendation already filled in, and the link. The PM accepts, changes or defers it.
 3. Apply each answer in place across the package, following `workflow-package-update` (the PRD is canonical; other files change only where they would now be wrong): remove the *(proposed)* mark, update the expansion Decision column and fold accepted proposals into the PRD, keep or revert a proposed critical fix. Mark the row Decided, record it under PM Answers, and add one PRD changelog line for the session.
-4. Finish with phase 8. With nothing parked, go straight to phase 8.
+4. Finish with phase 8, then phase 9. With nothing parked, go straight to phase 8.
