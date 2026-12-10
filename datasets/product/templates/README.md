@@ -129,7 +129,8 @@ One contract, used by every command and skill in the pipeline.
 Engineers and go-to-market staff read the package in the team's Notion hub, by hand or through an MCP. The `workflow-notion-publish` skill (phase 9 of `/ship-it`, or `/publish-notion`) copies it there when the PM decides it is ready to share. The hub's pages come from the profile (`python3 scripts/profile_lib.py --notion-config`).
 
 - **Published by default:** the PRD, `one-pager.md`, `press-release-internal.md`, `press-release-external.md`, `living-faq.md`, `fleet-skill-drafts.md`, `context-brief.md`, and `metrics_{slug}.md` when it exists.
-- **Kept local by default:** the working papers: `expansion-proposals.md`, `red-team-report.md`, `run-decisions.md`, `business-case-swag.md`, the Jira draft, `notion-publish.md`, and anything under `_research/` or `_archive/`. The PM can add or remove files when confirming.
+- **Never published:** `expansion-proposals.md`, `red-team-report.md` and `run-decisions.md`. They are the PM's working papers and stay out of Notion.
+- **Kept local by default:** `business-case-swag.md`, the Jira draft, `notion-publish.md`, and anything under `_research/` or `_archive/`. The PM can add these, or remove files from the published set, when confirming.
 - **Recorded locally:** `notion-publish.md` lists each published file with its Notion page and date, and the PRD gets one line under its status line: `**Published:** [Notion]({PRD page URL}), {YYYY-MM-DD}`. Published is a separate fact from the PRD's status, which publishing does not change.
 - **After publishing, the Notion copy is what engineering reads.** Later edits to local files do not reach Notion until the PM publishes again. There is no automatic sync in either direction.
 
