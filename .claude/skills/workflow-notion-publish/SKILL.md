@@ -54,7 +54,7 @@ The conventions README owns the default published set and the working papers tha
 
 - **Record exists.** If `{package}/notion-publish.md` exists, this is a republish. Update the recorded pages in place and never create duplicates. Create pages only for files that were not published before.
 - **No record.** Fetch `packages_page` and look for a folder for this package, by name and by meaning. If one exists, adopt it: match its child pages to files by title, update those, and create the missing ones. Do not create a second folder.
-- **Working papers already in Notion.** If the folder holds a page for a file that is never published (expansion proposals, red-team report, run decisions), do not update it. Name it at the confirm and offer to move it to Notion's Trash; do so only if the PM agrees, then turn any link to it in the other pages into plain text.
+- **Working papers already in Notion.** If the folder holds a page for a file that is never published (expansion proposals, red-team report, run decisions), or for a file kept local that the PM did not add this time (the business case, the Jira draft), do not update it. Name it at the confirm and offer to move it to Notion's Trash; do so only if the PM agrees, then turn any link to it in the other pages into plain text.
 - **Edited in Notion.** On a republish or an adoption, fetch each target page first. If it was last edited after its recorded publish date, or there is no record, tell the PM which pages were edited in Notion and ask before overwriting them, because the Notion copy is what engineering reads.
 
 ## Step 5: Confirm
