@@ -13,6 +13,7 @@ For each package, check the files in the manifest in `datasets/product/templates
 - **gaps:** exists, with TBD sections or unanswered items (say how many)
 - **missing:** not written yet
 - **not needed:** a file the manifest makes conditional (`metrics_{slug}.md` and `business-case-swag.md` outside Heavy launches)
+- **published / not published:** `notion-publish.md`; when it exists, show its last published date, otherwise "not published" (publish with `/publish-notion`)
 
 Also list launch-monitor files if present (`rollout-monitor_{slug}.json`/`.html`, `adoption-scorecard_{slug}.json`/`.html`) and any file in the folder that the manifest does not name (often left from an older run) as "not in the manifest".
 

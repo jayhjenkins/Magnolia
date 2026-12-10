@@ -181,6 +181,24 @@ def jira_public_config(root=None):
     return cfg
 
 
+# The team's knowledge-base hub (Notion), where finished product packages are
+# published for engineering and go-to-market to read. Page URLs are per-team.
+NOTION_KEYS = ("hub_page", "packages_page", "guide_page", "conventions")
+
+
+def notion_config(root=None):
+    """The knowledge_base.notion block, every key in NOTION_KEYS present ("" when
+    unset). Returns {} unless knowledge_base.provider is notion."""
+    kb = integration("knowledge_base", root)
+    if kb.get("provider") != "notion":
+        return {}
+    raw = kb.get("notion") or {}
+    out = {k: "" for k in NOTION_KEYS}
+    for k, v in raw.items():
+        out[str(k)] = str(v or "").strip()
+    return out
+
+
 def doc_sync_config(root=None):
     d = integration("doc_sync", root)
     return {
@@ -414,6 +432,30 @@ def set_integration_confirmed(category, confirmed, provider=None, root=None):
     _update_yaml("integrations.yaml", mutate, root)
 
 
+def set_notion_config(values, root=None):
+    """Save knowledge-base pages: sets knowledge_base.provider to notion and each
+    given key under knowledge_base.notion. Only NOTION_KEYS are accepted; keys not
+    given, siblings and comments are preserved."""
+    unknown = [k for k in values if k not in NOTION_KEYS]
+    if unknown:
+        raise ValueError("unknown notion key(s): " + ", ".join(unknown)
+                         + " (expected: " + ", ".join(NOTION_KEYS) + ")")
+
+    def mutate(doc):
+        kb = doc.get("knowledge_base")
+        if not isinstance(kb, dict):
+            kb = {}
+            doc["knowledge_base"] = kb
+        kb["provider"] = "notion"
+        sub = kb.get("notion")
+        if not isinstance(sub, dict):
+            sub = {}
+            kb["notion"] = sub
+        for k, v in values.items():
+            sub[k] = str(v)
+    _update_yaml("integrations.yaml", mutate, root)
+
+
 def set_active_packs(packs, root=None):
     """Set config.yaml['active_skill_packs'] to the given list."""
     def mutate(doc):
@@ -619,3 +661,14 @@ if __name__ == "__main__":
         print(databricks_config().get("catalog", ""))
     if "--jira-config" in sys.argv:
         print(json.dumps(jira_public_config(), indent=2))
+    if "--notion-config" in sys.argv:
+        print(json.dumps(notion_config(), indent=2))
+    if "--set-notion" in sys.argv:
+        pairs = [a for a in sys.argv[sys.argv.index("--set-notion") + 1:] if "=" in a]
+        if not pairs:
+            sys.exit("usage: profile_lib.py --set-notion key=value [key=value ...]")
+        try:
+            set_notion_config(dict(a.split("=", 1) for a in pairs))
+        except ValueError as e:
+            sys.exit(str(e))
+        print(json.dumps(notion_config(), indent=2))

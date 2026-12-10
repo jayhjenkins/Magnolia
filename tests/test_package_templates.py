@@ -77,3 +77,12 @@ def test_no_retired_launch_size_names_in_templates():
     assert not offenders, (
         "Launch size is Light / Medium / Heavy; the retired names Notify / Show / Enable "
         "must not appear in templates: " + ", ".join(offenders))
+
+
+def test_notion_publish_wired_in():
+    conventions = _read(CONVENTIONS)
+    assert re.search(r"^\|\s*`notion-publish\.md`\s*\|\s*`notion-publish\.md`\s*\|", conventions, re.MULTILINE), (
+        "templates/README.md manifest must list notion-publish.md (written in phase 9)")
+    assert os.path.isfile(os.path.join(SKILLS, "workflow-notion-publish", "SKILL.md"))
+    assert "workflow-notion-publish" in _read(os.path.join(COMMANDS, "ship-it.md")), (
+        "ship-it.md phase 9 must point at the workflow-notion-publish skill")

@@ -29,6 +29,7 @@ Never run `doc_sync.py sync-one`, `sync-folder`, `sync-all`, or `sync-back` from
 - After `/ship-it` or `/build`, when the PM needs URLs to hand to stakeholders or Jira
 
 **When NOT to use:**
+- The PM wants the package published to the team's Notion hub - use the `workflow-notion-publish` skill (`/publish-notion`).
 - The PM wants a document put into Word for the first time, or wants Word refreshed from markdown - point them to the editor 3-dot menu ("Publish to Word" / "Sync with Word").
 
 ## Workflow

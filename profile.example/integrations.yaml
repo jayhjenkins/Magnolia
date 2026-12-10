@@ -43,3 +43,10 @@ analytics:
     provider: "none"      # databricks | none
     catalog: ""
     sources: {}           # logical source -> schema, e.g. {gong: "gongio"}
+knowledge_base:
+  provider: "none"        # notion | none — where /ship-it phase 9 publishes finished packages
+  notion:
+    hub_page: ""          # URL of the team's hub page
+    packages_page: ""     # URL of the page under which package folders are created
+    guide_page: ""        # optional: URL of the hub's own instructions for agents
+    conventions: ""       # optional free text: naming or header rules the hub guide does not cover

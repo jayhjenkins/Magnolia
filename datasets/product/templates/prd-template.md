@@ -219,3 +219,5 @@ Length: as long as the content needs and no longer. Around 3,000 words without t
 | 🏃 Actionable | While it will continue to evolve with discovery through the process, Eng partners have agreed that there is enough to get going. |
 | 🔒 Closed | The PRD represents what was finally delivered. Comments have been closed with outcomes incorporated in the document. |
 | ❗ Abandoned | It shouldn't happen often, but when it does, flag a PRD this way so others will know the content may not represent a current state. |
+
+Publishing to Notion does not change the status. It is recorded on its own `**Published:**` line under the status line, added when the package is first published.
